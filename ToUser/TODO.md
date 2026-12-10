@@ -1,19 +1,34 @@
 # To do for you (owner)
 
-Updated: 2026-11-24, stage 5 (M1) closed after your phone test. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
+Updated: 2026-12-10, stage 6 (Bot AI and the ant art) built. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
 
-**Stage 5 (M1) passed your phone test.** Your feel notes are kept in R-07 for later. Until you answer the other items, the build follows the docs as written.
+**Stage 6 is built: the bot and the final ants.** Fill in the stage 6 checklist page (C-06); stage 7 waits for it. Your feel notes are kept in R-07 for later. Until you answer the other items, the build follows the docs as written.
 
 **Summary**
 
 | ID | Short name | Type | Needed before |
 |---|---|---|---|
+| C-06 | Stage 6 checklist (D13–D16, T09, T13, T14, T16–T21) | checklist | stage 7 |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | Q-17 | Double-tap to find your ant | answer | stage 11 |
 | Q-01 | Back-flip fall damage | answer | stage 8 |
 | Q-02 | Mound Plop on water | answer | stage 8 |
 | Q-03 | Dewdrop on bouncy ground | answer | stage 8 |
 | R-02 | Phone speed check (ms) | check | stage 13 |
+
+---
+
+## Checklist
+
+### C-06 · Stage 6 checklist page
+- **Status:** open. **Needed before:** stage 7.
+- **Where:** the stage 6 checklist page (link in the chat; source `ToUser/checklists/stage-06.html`). Answers save on the page.
+- **What is on it:**
+  - **D13 (OVR-021):** the bot may think longer on a slow phone.
+  - **D14 (OVR-022):** the bot avoids knocking out its own ants.
+  - **D15 (review M-1):** build the small ▲ ▼ on the dial and power slider, or drop them.
+  - **D16 (R-03):** approve the ant art.
+  - **Tests:** T16–T21 (the bot, the new ants), and T09, T13, T14 carried from stage 5b.
 
 ---
 

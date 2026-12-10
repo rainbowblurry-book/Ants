@@ -367,7 +367,8 @@ export class Hud extends Phaser.Scene {
       this.nudgeAim(0, -(c ? POWER_STEP.coarse : POWER_STEP.fine)),
     );
     // Layout A (OVR-019): no big steppers on screen. The keys keep them (DR-121), and the
-    // dial and slider keep their own small ▲ ▼.
+    // small ▲ ▼ on the dial and slider that OVR-019 lists are not built yet (review M-1,
+    // a question on the stage 6 checklist).
     hold(
       'walkL',
       { icon: 'ui.icon.chevron-l' },

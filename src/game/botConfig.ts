@@ -1,5 +1,5 @@
 /**
- * A bot match before the stage 7 menus (proposed OVR-020).
+ * A bot match before the stage 7 menus (OVR-020).
  *
  * `?bot=N` on the M1 hot-seat battle makes team 1 (Amber) a bot at AI level
  * N (0..100, clamped); `&boss=1` makes it a boss (DR-063: level + 5, true
