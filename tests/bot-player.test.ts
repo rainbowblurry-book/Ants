@@ -5,6 +5,8 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { BotPlan, BotPlanJob } from '../src/ai/bot.ts';
+import { shotOutcome } from '../src/ai/botMatch.ts';
+import { botParams } from '../src/ai/botParams.ts';
 import type { ShotOutcome } from '../src/ai/error.ts';
 import type { BotMove } from '../src/ai/solver.ts';
 import { type BotMemory, type BotParams, freshMemory } from '../src/ai/types.ts';
@@ -16,7 +18,9 @@ import { defaultTwoPlayer } from '../src/save/schema.ts';
 import { Match } from '../src/sim/match.ts';
 import { createAnt } from '../src/sim/movement.ts';
 import { Material, TerrainGrid } from '../src/sim/terrain.ts';
+import type { Shot, ShotEvent } from '../src/sim/weapons/index.ts';
 import { CALM } from '../src/sim/wind.ts';
+import { arena } from '../tools/match-fixture.ts';
 
 describe('parseBotConfig (?bot=N, proposed OVR-020)', () => {
   it('reads the level and the boss flag, team 1 is the bot', () => {
@@ -185,6 +189,44 @@ describe('BotPlayer (DR-066 timing through the player command path)', () => {
     expect(bot.memory).toMatchObject({ rattled: true, shotsAtTarget: 1 });
   });
 
+  it('a rattled outcome makes the next turn plan with rattled params (DR-067)', () => {
+    const cfg = { team: 1, level: 10, boss: false };
+    const m = new Match(versusMatch(botSetup(defaultTwoPlayer(), cfg), 42));
+    const p = plan();
+    const start = vi.fn((_input: { params: BotParams }) => fakeJob(p, 1));
+    const params = vi.fn(botParams);
+    // Every shot rattles the bot (as a ≥ 50% hit would, DR-067).
+    const after = vi.fn((mem: BotMemory) => ({ ...mem, rattled: true }));
+    const bot = new BotPlayer(cfg, { start, after, params });
+    const step = () => {
+      bot.tick(m);
+      bot.think(10);
+      m.step();
+    };
+    const until = (pred: () => boolean, max = 5000) => {
+      for (let i = 0; i < max && !pred(); i++) step();
+      return pred();
+    };
+    const humanFires = () => {
+      expect(until(() => m.turns.team !== BOT_TEAM && m.phase === 'aim')).toBe(true);
+      m.push({ kind: 'fire', weapon: 'seed', angleDeci: 450, powerMille: 300 });
+      expect(until(() => m.turns.team === BOT_TEAM)).toBe(true);
+    };
+    if (m.turns.team !== BOT_TEAM) humanFires();
+    expect(until(() => start.mock.calls.length === 1)).toBe(true);
+    expect(bot.memory.rattled).toBe(false);
+    expect(start.mock.calls[0]?.[0].params).toEqual(botParams(10, { boss: false, rattled: false }));
+    humanFires();
+    expect(after).toHaveBeenCalledTimes(1);
+    expect(bot.memory.rattled).toBe(true);
+    expect(until(() => start.mock.calls.length === 2)).toBe(true);
+    // The second turn asked for, and planned with, the rattled parameters.
+    expect(params).toHaveBeenCalledWith(10, { boss: false, rattled: true });
+    const rattled = start.mock.calls[1]?.[0].params as BotParams;
+    expect(rattled).toEqual(botParams(10, { boss: false, rattled: true }));
+    expect(rattled.sigmaP).toBeGreaterThan(botParams(10).sigmaP);
+  });
+
   it('a solve past thinkTicks keeps the rest of the spacing', () => {
     const p = plan({ thinkTicks: 5 });
     const s = setup(p, 40);
@@ -236,6 +278,83 @@ describe('BotPlayer (DR-066 timing through the player command path)', () => {
     expect(m.turns.heldDir).toBe(-1);
     expect(until(() => m.phase === 'fire')).toBe(true);
     expect(bot.history).toEqual(['think', 'move', 'aim', 'fire']);
+  });
+});
+
+describe('shotOutcome (DR-061, DR-062, DR-067; review T-9)', () => {
+  // arena(): ants 0 and 2 are team 0 (x 150, 250), 1 and 3 team 1 (x 800, 700), feet y 400.
+  const blast = (x: number, y: number, direct = -1): ShotEvent => ({
+    tick: 1,
+    kind: 'blast',
+    weapon: 'seed',
+    blast: { x, y, r: 28, base: 30, direct, fill: false },
+    hits: [],
+  });
+  const fizzle = (x: number, y: number): ShotEvent => ({
+    tick: 1,
+    kind: 'fizzle',
+    weapon: 'seed',
+    x,
+    y,
+    why: 'water',
+  });
+  const shot = (events: ShotEvent[], dealt = [0, 0, 0, 0]) =>
+    ({ weapon: 'seed', shooter: 0, bodies: [], dealt, events }) as Shot;
+  const at = { x: 800, y: 400 };
+  const out = (m: Match, s: Shot | undefined, targetAt: { x: number; y: number } | null = at) =>
+    shotOutcome(m, plan({ target: 1, powerMille: 700 }), 0, 150, targetAt, s);
+
+  it('a blast within half its radius of the target hurtbox is a DR-062 hit; farther is a miss', () => {
+    const m = arena();
+    // The capsule top is at y 362: 14 px above it is d = 0.5·r for the Seed.
+    const hit = out(m, shot([blast(800, 348)], [0, 30, 0, 0]));
+    expect(hit.hit).toBe(true);
+    expect(hit.outcome.hit).toBe(true);
+    expect(hit.outcome.missPower).toBeCloseTo(0, 9);
+    expect(out(m, shot([blast(800, 347)])).hit).toBe(false);
+    // A direct hit counts wherever the blast is.
+    expect(out(m, shot([blast(900, 200, 1)])).hit).toBe(true);
+    // Only the first blast counts.
+    expect(out(m, shot([blast(900, 380), blast(800, 360)])).hit).toBe(false);
+    // A long miss is a positive power correction, a short one negative.
+    const long = out(m, shot([blast(880, 395)])).outcome;
+    const short = out(m, shot([blast(720, 395)])).outcome;
+    expect(long.hit).toBe(false);
+    expect(long.missPower).toBeGreaterThan(0);
+    expect(short.missPower).toBeLessThan(0);
+    expect(long.missAngle).toBe(0);
+  });
+
+  it('a fizzle first is a miss with no correction, even with a blast on the target after it', () => {
+    const m = arena();
+    const r = out(m, shot([fizzle(820, 520), blast(800, 360)]));
+    expect(r.hit).toBe(false);
+    expect(r.outcome.hit).toBe(false);
+    expect(r.outcome.missPower).toBe(0);
+    // The blast after the fizzle gives no bracketing correction either.
+    expect(out(m, shot([fizzle(820, 520), blast(880, 395)])).outcome.missPower).toBe(0);
+    // No shot, or no target left to aim at: a miss with no correction.
+    expect(out(m, undefined).outcome).toMatchObject({ hit: false, missPower: 0, damageToEnemy: 0 });
+    expect(out(m, shot([blast(800, 360)]), null).outcome).toMatchObject({
+      hit: false,
+      missPower: 0,
+    });
+  });
+
+  it('counts damage to the other team only, and the enemy ants still standing', () => {
+    const m = arena();
+    // Shooter 5 (self), enemy 1: 30, ally 2: 20, enemy 3: 10.
+    const r = out(m, shot([blast(800, 360)], [5, 30, 20, 10])).outcome;
+    expect(r.damageToEnemy).toBe(40);
+    expect(r.enemyMaxHp).toBe(100);
+    expect(r.enemyAntsLeft).toBe(2);
+    expect(r.target).toBe(1);
+    const third = m.ants[3];
+    if (third) third.state = 'ko';
+    expect(out(m, shot([blast(800, 360)], [0, 0, 60, 0])).outcome).toMatchObject({
+      damageToEnemy: 0,
+      enemyAntsLeft: 1,
+    });
   });
 });
 

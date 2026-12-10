@@ -116,6 +116,43 @@ test('a Level 40 bot thinks, aims, fires its plan and hands the turn back', asyn
   if (aim.wobbleDeci > 0) expect(aim.wobbled).toBe(true);
   await saveShot(page, info, 'stage6-bot-aim');
 
+  // While the bot aims (before FIRE), the HUD dial and slider show the bot's aim,
+  // not the player's stored aim, at the 55% mirror alpha (DR-129, DR-121; review
+  // T-4). The game loop is held so one frame is drawn from a known tick: the Hud
+  // runs before Battle in a frame, so it shows what the last stepTicks drew.
+  const mirror = await page.evaluate(() => {
+    const b = window.__battle as BattleHook;
+    const h = window.__hud as HudHook;
+    const game = (window.__ants as NonNullable<Window['__ants']>).game;
+    game.loop.sleep();
+    try {
+      for (let i = 0; i < 600 && b.phase() === 'aim'; i++) {
+        const s = b.bot();
+        const own = h.state().aim;
+        if (
+          s?.phase === 'aim' &&
+          s.shown &&
+          s.shown.angleDeci !== own.angleDeci &&
+          s.shown.powerMille !== own.powerMille
+        ) {
+          game.step(performance.now(), 0);
+          const st = h.state();
+          return { bot: s.shown, own, hud: st.shown, facing: st.facing, alpha: st.alpha };
+        }
+        b.stepTicks(1);
+      }
+      return null;
+    } finally {
+      game.loop.wake(true);
+    }
+  });
+  expect(mirror, 'a bot-aim tick whose aim differs from the stored one').not.toBeNull();
+  if (mirror) {
+    expect(mirror.hud).toEqual({ ...mirror.bot, facing: mirror.facing });
+    expect(mirror.alpha.dial).toBeCloseTo(0.55, 2);
+    expect(mirror.alpha.power).toBeCloseTo(0.55, 2);
+  }
+
   // On to the shot: the shown aim has settled exactly on the fired values (DR-066).
   const shot = await page.evaluate(() => {
     const b = window.__battle as BattleHook;
@@ -196,3 +233,38 @@ test('without ?bot the hot seat has no bot', async ({ page }) => {
   expect((await state(page)).bot).toBeNull();
   expect(errors).toEqual([]);
 });
+
+// DR-047 / J18: the hot seat saves its versus slot at each TurnEnd; a bot match
+// saves nothing (Battle.saveAtTurnEnd; review T-10).
+for (const query of ['?seed=42', '?bot=40&seed=42']) {
+  const withBot = query.includes('bot');
+  test(`ants.match.v1 after a handover (${query})`, async ({ page }) => {
+    const errors = await openGame(page, query, '__battle');
+    await page.waitForFunction(() => window.__hud?.ready === true);
+    expect(await page.evaluate(() => localStorage.getItem('ants.match.v1'))).toBeNull();
+    const ended = await page.evaluate(
+      ([bot, botTeam]) => {
+        const b = window.__battle as BattleHook;
+        const h = window.__hud as HudHook;
+        for (let i = 0; i < 6000; i++) {
+          if (b.events().some((e) => e.kind === 'phase' && e.phase === 'turnEnd')) return true;
+          const s = h.state();
+          const mine = !bot || s.team !== botTeam;
+          if (mine && s.phase === 'aim' && !b.log().some((c) => c.kind === 'fire'))
+            b.push({ kind: 'fire', weapon: 'seed', angleDeci: 450, powerMille: 500 });
+          b.stepTicks(1);
+        }
+        return false;
+      },
+      [withBot, BOT] as const,
+    );
+    expect(ended, 'a turn ends').toBe(true);
+    const raw = await page.evaluate(() => localStorage.getItem('ants.match.v1'));
+    if (withBot) expect(raw).toBeNull();
+    else {
+      expect(raw).not.toBeNull();
+      expect(raw as string).toContain('versus');
+    }
+    expect(errors).toEqual([]);
+  });
+}

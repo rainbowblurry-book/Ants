@@ -476,6 +476,11 @@ export class Dial extends Phaser.GameObjects.Container implements Ctl {
     this.track.release();
   }
 
+  /** What the dial shows now (the Hud's test state). */
+  get shownAim(): { angleDeci: number; facing: number } {
+    return { angleDeci: this.shown.angle, facing: this.shown.facing };
+  }
+
   show(angleDeci: number, facing: 1 | -1): void {
     if (angleDeci === this.shown.angle && facing === this.shown.facing) return;
     this.shown = { angle: angleDeci, facing };
@@ -573,6 +578,11 @@ export class PowerSlider extends Phaser.GameObjects.Container implements Ctl {
 
   cancel(): void {
     if (this.pointer.release()) this.knob.setScale(1);
+  }
+
+  /** The power the slider shows now (the Hud's test state). */
+  get shownPower(): number {
+    return this.shown;
   }
 
   show(powerMille: number): void {

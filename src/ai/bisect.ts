@@ -1,7 +1,10 @@
 /**
  * Power bisection at a fixed angle (DR-060: range is monotone in power at a
- * fixed angle, so bisect power, about 10 sims). Shared by the solver and the
- * ai-cap test (DR-065 "test mode with a fixed angle").
+ * fixed angle, so bisect power, about 10 sims), for the ai-cap test (DR-065
+ * "test mode with a fixed angle", tests/helpers/aiCapSuite.ts). The in-game
+ * solver does NOT use it: solver.ts has its own power search (vacuum guess,
+ * bracket, interpolation). tests/solver.test.ts checks that search lands as
+ * close as this bisection on the ai-cap scenarios.
  */
 
 import { POWER_MAX_MILLE } from '../sim/commands.ts';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CommandRing, isValidCommand } from '../src/sim/commands.ts';
-import { createAnt, launchAnt, WALK_BUDGET } from '../src/sim/movement.ts';
+import { antSpeed, createAnt, launchAnt, WALK_BUDGET } from '../src/sim/movement.ts';
 import { Material } from '../src/sim/terrain.ts';
 import {
   FIRE_LOCK_TICKS,
@@ -8,6 +8,7 @@ import {
   RESOLVE_CAP_TICKS,
   RETREAT_TICKS,
   roundOfTurn,
+  SETTLE_SPEED,
   SETTLE_TICKS,
   TURN_END_KO_TICKS,
   TURN_END_MIN_TICKS,
@@ -356,6 +357,49 @@ describe('retreat window (J6, DR-123)', () => {
   });
 });
 
+describe('retreat window ends (J6, DR-123; review T-2)', () => {
+  it('after the 3 s window a walk or a jump does nothing, even with budget and room left', () => {
+    const m = arena();
+    runTo(m, 'aim');
+    m.push({ kind: 'fire', weapon: 'seed', angleDeci: 450, powerMille: 500 });
+    runTo(m, 'resolve');
+    // Walk 30 ticks (40 px) during the window: room on both sides, 120 px budget left.
+    m.push({ kind: 'walk', dir: -1 });
+    steps(m, 30);
+    m.push({ kind: 'walk', dir: 0 });
+    m.step();
+    const me = m.activeAnt;
+    if (!me) throw new Error('no ant');
+    expect(me.x).toBeCloseTo(110, 6);
+    expect(me.budget).toBeCloseTo(WALK_BUDGET - 40, 6);
+    // Keep a far ant bouncing, so Resolve outlives the window.
+    const far = m.ants[3];
+    if (!far) throw new Error('no ant');
+    const bounce = () => {
+      if (far.state === 'ground') launchAnt(far, 0, -200);
+      m.step();
+    };
+    while (m.turns.retreatLeft > 0) bounce();
+    expect(m.phase).toBe('resolve');
+    expect(m.turns.canMove).toBe(false);
+    const x = me.x;
+    const budget = me.budget;
+    for (const cmd of [{ kind: 'walk', dir: 1 }, { kind: 'hop' }] as const) {
+      m.push(cmd);
+      for (let i = 0; i < 20; i++) bounce();
+      expect(m.phase, cmd.kind).toBe('resolve');
+      expect(m.turns.canMove, cmd.kind).toBe(false);
+      expect(me.x, cmd.kind).toBe(x);
+      expect(me.budget, cmd.kind).toBe(budget);
+      expect(me.state, cmd.kind).toBe('ground');
+    }
+    m.push({ kind: 'walk', dir: -1 });
+    for (let i = 0; i < 20; i++) bounce();
+    expect(me.x).toBe(x);
+    expect(me.budget).toBe(budget);
+  });
+});
+
 describe('settle rule and the 12 s cap (DR-038, J5)', () => {
   it('ends Resolve only after every body has rested for 30 ticks', () => {
     const m = arena();
@@ -664,5 +708,203 @@ describe('lost turns and drops (DR-026, DR-048)', () => {
     runToAim(m, 2);
     expect(eventsOf(m, 'drop')[0]?.y).toBeNull();
     expect(m.world.pickups).toHaveLength(0);
+  });
+});
+
+describe('turn machine edge cases (review T-6)', () => {
+  it('the active ant lost to the void ends the turn once all is at rest, not on the timeout', () => {
+    const grid = flatGrid();
+    grid.fillRect(0, 0, 130, 540, Material.EMPTY);
+    const m = arena({ grid });
+    runTo(m, 'aim');
+    m.push({ kind: 'walk', dir: -1 });
+    runTo(m, 'turnEnd');
+    const [ko] = eventsOf(m, 'ko');
+    expect(ko).toMatchObject({ ant: 0, by: 'void' });
+    const end = eventsOf(m, 'phase').find((e) => e.phase === 'turnEnd');
+    // DR-038: the turn ends after 30 ticks of rest, counted from the knock-out.
+    expect((end?.tick ?? 0) - (ko?.tick ?? 0)).toBeGreaterThanOrEqual(SETTLE_TICKS - 1);
+    expect((end?.tick ?? 0) - (ko?.tick ?? 0)).toBeLessThanOrEqual(SETTLE_TICKS + 2);
+    expect(eventsOf(m, 'timeout')).toHaveLength(0);
+    expect(m.turns.timerLeft).toBeGreaterThan(TURN_TICKS - 200);
+  });
+
+  it('FIRE while sliding on SLICK waits until the ant is under 8 px/s, then fires once (DR-015)', () => {
+    const grid = flatGrid();
+    grid.fillRect(0, GROUND_Y, 960, 8, Material.SLICK);
+    const m = arena({ grid });
+    runTo(m, 'aim');
+    const me = m.activeAnt;
+    if (!me) throw new Error('no ant');
+    // A hop lands on SLICK with its 150 px/s and slides on, slowing by 1.5 px/s a tick.
+    m.push({ kind: 'hop' });
+    while (me.state === 'ground') m.step();
+    while (me.state === 'air') m.step();
+    expect(antSpeed(me)).toBeGreaterThan(100);
+    while (antSpeed(me) >= SETTLE_SPEED + 4) m.step();
+    expect(me.state).toBe('ground');
+    m.push({ kind: 'fire', weapon: 'dewdrop', angleDeci: 450, powerMille: 500 });
+    let held = 0;
+    for (let i = 0; i < 12; i++) {
+      const speed = antSpeed(me);
+      m.step();
+      if (speed >= SETTLE_SPEED) {
+        expect(m.phase, `speed ${speed}`).toBe('aim');
+        held++;
+      } else {
+        expect(m.phase, `speed ${speed}`).toBe('fire');
+        break;
+      }
+    }
+    expect(held).toBeGreaterThanOrEqual(2);
+    expect(m.phase).toBe('fire');
+    runTo(m, 'turnEnd');
+    expect(eventsOf(m, 'phase').filter((e) => e.phase === 'fire')).toHaveLength(1);
+    expect(m.shots).toHaveLength(1);
+    expect(m.ammo[0]?.dewdrop).toBe(8);
+    expect(eventsOf(m, 'reject')).toHaveLength(0);
+  });
+
+  it('an active ant knocked out during the fire lock fires nothing', () => {
+    const m = arena();
+    runTo(m, 'aim');
+    m.push({ kind: 'fire', weapon: 'dewdrop', angleDeci: 450, powerMille: 500 });
+    m.step();
+    expect(m.phase).toBe('fire');
+    steps(m, 5);
+    const me = m.activeAnt;
+    if (!me) throw new Error('no ant');
+    me.state = 'ko';
+    me.koBy = 'void';
+    runTo(m, 'resolve');
+    expect(m.shot).toBeNull();
+    runTo(m, 'turnEnd');
+    expect(m.shots).toHaveLength(0);
+    // The ammo was spent when FIRE was taken (DR-042); no shot came of it.
+    expect(m.ammo[0]?.dewdrop).toBe(8);
+    expect(eventsOf(m, 'ko').map((e) => e.ant)).toEqual([0]);
+  });
+
+  it('an ant knocked back onto a pickup collects it, though it is not the active ant (DR-048)', () => {
+    // A Seed at 45°/70% hits the rival at x 800 and throws it to the right.
+    const fireAndLand = (m: ReturnType<typeof arena>) => {
+      runTo(m, 'aim');
+      m.push({ kind: 'fire', weapon: 'seed', angleDeci: 450, powerMille: 700 });
+      const rival = m.ants[1];
+      if (!rival) throw new Error('no ant');
+      let flew = false;
+      while (m.phase !== 'turnEnd') {
+        m.step();
+        if (rival.state === 'air') flew = true;
+        if (flew && rival.state === 'ground') return rival;
+      }
+      throw new Error('the rival was not knocked back');
+    };
+    const ref = fireAndLand(arena());
+    expect(Math.abs(ref.x - 800)).toBeGreaterThan(60);
+    // The same shot, with a Honey Drop where the rival lands.
+    const m = arena();
+    m.world.pickups.push({ kind: 'honey', x: ref.x, y: GROUND_Y - 22 });
+    const rival = fireAndLand(m);
+    expect(m.turns.ant).toBe(0);
+    expect(m.phase).toBe('resolve');
+    expect(eventsOf(m, 'pickup')).toMatchObject([{ ant: 1, pickup: 'honey' }]);
+    expect(rival.hp).toBe(ref.hp + 25);
+    expect(m.world.pickups).toHaveLength(0);
+  });
+
+  it('pickups and drops under the dew line are lost (DR-048, DR-044)', () => {
+    // A pit 100 px deep at x 420..560; every ant stands on the high ground.
+    const grid = flatGrid();
+    grid.fillRect(420, GROUND_Y, 140, 100, Material.EMPTY);
+    const m = arena({
+      grid,
+      rules: {
+        turnTicks: 5,
+        warnRound: 1,
+        dewFromRound: 2,
+        capRound: 99,
+        drops: [
+          { round: 2, kind: 'seeds', x: 490 },
+          { round: 2, kind: 'honey', x: 300 },
+        ],
+      },
+    });
+    // On the pit floor (y 500, resting at 478) and on the high ground.
+    m.world.pickups.push(
+      { kind: 'honey', x: 470, y: GROUND_Y + 100 - 22 },
+      { kind: 'seeds', x: 600, y: GROUND_Y - 22 },
+    );
+    // Round 1 closes: the dew rises to 516, under both.
+    runToAim(m, 2);
+    expect(m.turns.dewY).toBe(516);
+    expect(m.world.pickups).toHaveLength(2);
+    // Round 2 closes: the dew at 492 is over the pit floor (500). The drop into
+    // the pit is lost; the one on the high ground lands.
+    runToAim(m, 4);
+    expect(m.turns.dewY).toBe(492);
+    expect(eventsOf(m, 'drop')).toEqual([
+      { tick: expect.any(Number), kind: 'drop', pickup: 'seeds', x: 490, y: null },
+      { tick: expect.any(Number), kind: 'drop', pickup: 'honey', x: 300, y: GROUND_Y - 22 },
+    ]);
+    expect(m.world.pickups).toContainEqual({ kind: 'honey', x: 300, y: GROUND_Y - 22 });
+    expect(m.world.pickups.some((p) => p.x === 490)).toBe(false);
+    // Round 3 closes: the dew at 468 is over the pit pickup (478): it is lost.
+    runToAim(m, 6);
+    expect(m.turns.dewY).toBe(468);
+    expect(m.world.pickups).toEqual([
+      { kind: 'seeds', x: 600, y: GROUND_Y - 22 },
+      { kind: 'honey', x: 300, y: GROUND_Y - 22 },
+    ]);
+  });
+
+  it('face is refused while the ant is in the air (DR-036: no air steering)', () => {
+    const m = arena();
+    runTo(m, 'aim');
+    const me = m.activeAnt;
+    if (!me) throw new Error('no ant');
+    m.push({ kind: 'hop' });
+    while (me.state === 'ground') m.step();
+    expect(me.facing).toBe(1);
+    m.push({ kind: 'face', dir: -1 });
+    steps(m, 3);
+    expect(me.state).toBe('air');
+    expect(me.facing).toBe(1);
+    while (me.state === 'air') m.step();
+    expect(me.facing).toBe(1);
+    // On the ground it turns.
+    m.push({ kind: 'face', dir: -1 });
+    m.step();
+    expect(me.facing).toBe(-1);
+  });
+
+  it("FIRE and a jump sent in a lost turn's TurnStart are dropped at once, one reject each", () => {
+    const m = arena({ rules: { turnTicks: 5 } });
+    const lost = m.ants[2];
+    if (!lost) throw new Error('no ant');
+    lost.skipNextTurn = true;
+    while (m.turns.turn !== 2) m.step();
+    expect(m.phase).toBe('turnStart');
+    expect(m.turns.turnLost).toBe(true);
+    steps(m, 10);
+    const rejects = eventsOf(m, 'reject').length;
+    m.push({ kind: 'fire', weapon: 'dewdrop', angleDeci: 450, powerMille: 500 });
+    m.push({ kind: 'hop' });
+    m.step();
+    const arrived = m.tick;
+    // Not kept for the 12 and 9 tick windows: the ring is empty on the tick they arrive.
+    expect(m.turns.ring.pending).toHaveLength(0);
+    const mine = () => eventsOf(m, 'reject').slice(rejects);
+    expect(mine().map((e) => [e.command, e.tick])).toEqual([
+      ['fire', arrived],
+      ['hop', arrived],
+    ]);
+    while (m.turns.turn === 2) m.step();
+    expect(mine()).toHaveLength(2);
+    expect(eventsOf(m, 'turnLost').map((e) => e.ant)).toEqual([2]);
+    expect(lost.state).toBe('ground');
+    expect(lost.budget).toBe(WALK_BUDGET);
+    expect(m.shots).toHaveLength(0);
+    expect(m.ammo[0]?.dewdrop).toBe(9);
   });
 });

@@ -8,9 +8,12 @@
  * Runs at the three target viewports (playwright.config.ts).
  */
 import { expect, type Page, test } from '@playwright/test';
+import { hudLayout, isWide } from '../src/hud/layout';
 import type { BattleHook } from '../src/scenes/Battle';
 import type { HudHook } from '../src/scenes/Hud';
 import type { PauseHook } from '../src/scenes/Pause';
+import { WEAPON_IDS } from '../src/sim/weapons/types';
+import { screenWidthFor } from '../src/ui/layout';
 import { cssPoint, openGame, saveShot, screenW } from './helpers';
 
 declare global {
@@ -22,6 +25,7 @@ declare global {
 }
 
 type R = { x: number; y: number; w: number; h: number };
+const MARGINS_16 = { top: 16, right: 16, bottom: 16, left: 16 };
 
 async function openHud(page: Page, query: string): Promise<string[]> {
   const errors = await openGame(page, query, '__battle');
@@ -366,22 +370,45 @@ test('DR-183: the gate is locked for its first 400 ms on screen, even after the 
 });
 
 test('a resize mid-turn rebuilds the HUD with the same turn, plate and aim', async ({ page }) => {
-  const errors = await openHud(page, '?pass=1&seed=42');
+  const errors = await openHud(page, '?pass=1&seed=42&hand=right');
   await waitGateOpen(page);
   await page.keyboard.press('Space');
   await waitPhase(page, ['aim']);
   await page.keyboard.press('w');
   const before = await state(page);
+  // Resize across the wide/narrow layout change (OVR-013; review T-5): a wide
+  // screen goes to W 1100, a narrow one to W 1200.
   const vp = page.viewportSize() ?? { width: 844, height: 390 };
-  await page.setViewportSize({ width: vp.width - 40, height: vp.height });
+  const m0 = (await page.evaluate(() => window.__ants?.layout.margins)) ?? MARGINS_16;
+  const W0 = await screenW(page);
+  const wide0 = isWide(W0, m0);
+  const width = Math.round(((wide0 ? 1100 : 1200) * vp.height) / 540);
+  const W1 = screenWidthFor({ w: width, h: vp.height });
+  test.skip(isWide(W1, m0) === wide0, `no layout change from W ${W0} at this viewport height`);
+  const rects0 = await page.evaluate(() => (window.__hud as HudHook).rects());
+  const builds0 = await page.evaluate(() => (window.__hud as HudHook).builds());
+  await page.setViewportSize({ width, height: vp.height });
+  await page.waitForFunction(
+    (n) => ((window.__hud as HudHook | undefined)?.builds() ?? 0) > n,
+    builds0,
+  );
   await page.waitForFunction((p) => {
     const s = (window.__hud as HudHook | undefined)?.state();
     return !!s && s.plate === p;
   }, before.plate);
+  expect(await screenW(page)).toBe(W1);
   const after = await state(page);
   expect(after.team).toBe(before.team);
   expect(after.aim).toEqual(before.aim);
   expect(after.plate.length).toBeGreaterThan(0);
+  // The rebuilt HUD has the new W's layout, and it is not the old one.
+  const m1 = (await page.evaluate(() => window.__ants?.layout.margins)) ?? MARGINS_16;
+  const s = (await page.evaluate(() => window.__ants?.renderScale)) as 1 | 2;
+  const rects1 = await page.evaluate(() => (window.__hud as HudHook).rects());
+  const want = hudLayout(m1, 'right', { weapons: WEAPON_IDS.length }, s, W1);
+  expect(isWide(W1, m1)).toBe(!wide0);
+  expect(rects1).toEqual(want.rects);
+  expect(rects1).not.toEqual(rects0);
   expect(errors).toEqual([]);
 });
 

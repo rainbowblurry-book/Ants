@@ -43,7 +43,8 @@ const LOW_TRIALS = 10;
 const LOW_LEVELS = [1, 10, 20, 30, 40, 50, 60, 70, 80] as const;
 /** Campaign boss levels whose effective level is 95..100. */
 const BOSS_LEVELS = [90, 91, 92, 93, 94, 95] as const;
-const SUITE_TIMEOUT = 120_000;
+/** HANDOFF §3 stage 6 / PLAN §10: the whole ai-cap suite runs in ≤ 30 s (review T-13). */
+const SUITE_TIMEOUT = 30_000;
 
 describe('ai-cap: the DR-065 benchmark suite', () => {
   const scenarios = buildScenarios();
@@ -137,11 +138,12 @@ describe('ai-cap: the DR-065 benchmark suite', () => {
     expect(rate('L0')).toBeLessThanOrEqual(0.16);
   });
 
-  // 9. Level 70 Preview (DR-070): an AI-25 stand-in for a new player wins
-  // 35–60% of 200 seeds against botParams(70); if not, tune the rival HP
-  // (50–70), never the bot. OVR-023: it moves to stage 8, where the L64 Porch
-  // level file and the Preview kit arrive; it runs there as its own test with
-  // `runBotMatch` (src/ai/botMatch.ts), outside the 30 s ai-cap budget.
+  // 9. Level 70 Preview (PLAN §10, DR-070): an AI-25 stand-in for a new player
+  // wins 35–60% of 200 seeds against the AI 70 Preview rivals; if not, tune the
+  // rival HP (50–70), never the bot. Not run in stage 6 (OVR-023): it needs the L64
+  // Porch level file and the Preview kit, which arrive in stage 8, where it
+  // becomes tests/preview-odds.test.ts with its own timeout, using
+  // `runBotMatch` (src/ai/botMatch.ts); 200 matches do not fit the 30 s budget.
   it.todo('9. Level 70 Preview: an AI-25 stand-in wins 35–60% of 200 seeds (DR-070)');
 });
 

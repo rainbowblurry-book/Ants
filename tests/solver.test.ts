@@ -4,6 +4,7 @@
  * performance.now is used here only, to report the budget (never in src/ai).
  */
 import { describe, expect, it } from 'vitest';
+import { bisectPower } from '../src/ai/bisect.ts';
 import { BOT_SIMS_PER_FRAME, BotDriver, botScript, startBotTurn } from '../src/ai/bot.ts';
 import { botParams } from '../src/ai/botParams.ts';
 import { isLethalHit } from '../src/ai/error.ts';
@@ -11,10 +12,12 @@ import { simulateShot } from '../src/ai/shotSim.ts';
 import {
   MANY_WEAPONS,
   rankCandidates,
+  SIMS_PER_ANGLE,
   SIMS_PER_PAIR,
   SIMS_PER_PAIR_MANY,
   SIMS_PER_TURN,
   scoreShot,
+  searchPowerAt,
   simulateOnScratch,
   simulateWalk,
   solve,
@@ -31,6 +34,7 @@ import { Rng } from '../src/sim/rng.ts';
 import { Material, TerrainGrid } from '../src/sim/terrain.ts';
 import type { WeaponId, World } from '../src/sim/weapons/index.ts';
 import { CALM } from '../src/sim/wind.ts';
+import { buildScenarios } from './helpers/aiCapSuite.ts';
 
 const GROUND = 400;
 
@@ -167,6 +171,25 @@ describe('solver: finding shots (DR-060)', () => {
     expect(s.score).toBeCloseTo(50 + 20 + 0.2 * 0.5 - 1.5 * 4 - 10, 9);
   });
 
+  it('an ally knock-out costs 20 points, the mirror of an enemy one (OVR-022)', () => {
+    const ants = [
+      createAnt(0, 0, 100, GROUND, 1),
+      createAnt(1, 0, 300, GROUND, 1),
+      createAnt(2, 1, 500, GROUND, -1),
+    ];
+    const res = (damage: number[], kos: number[]) =>
+      ({ damage, kos }) as unknown as Parameters<typeof scoreShot>[0];
+    // The same 30 damage to the ally, without and with its knock-out.
+    const hurt = scoreShot(res([0, 30, 0], []), ants, 0, 2);
+    const ko = scoreShot(res([0, 30, 0], [1]), ants, 0, 2);
+    expect(hurt.score).toBeCloseTo(-30, 9);
+    expect(ko.score).toBeCloseTo(-30 - 20, 9);
+    expect(ko.ally).toBe(30);
+    // An enemy knock-out still scores +20, and both in one shot cancel out.
+    const both = scoreShot(res([0, 30, 40], [1, 2]), ants, 0, 2);
+    expect(both.score).toBeCloseTo(40 - 30 + 20 - 20, 9);
+  });
+
   it('the scratch-grid sim equals simulateShot for Pollen and Grub, and restores the grid', () => {
     const m = arenaMatch();
     const scratch = m.world.grid.clone();
@@ -189,6 +212,61 @@ describe('solver: finding shots (DR-060)', () => {
       }
     }
     expect(m.world.grid.hash()).toBe(before);
+  });
+});
+
+describe('solver: power search precision (DR-060, DR-065; review T-1)', () => {
+  // The in-game solver has its own power search (solver.ts), not bisectPower
+  // (bisect.ts, the ai-cap test's). On every ai-cap scenario at zero error,
+  // Seed only, fixed angle, it must land on the target x as closely as the
+  // bisection does. The target ant is taken out of the way (knocked out), so
+  // the shot lands on the ground at the target x instead of on the hurtbox:
+  // this measures the power search alone, not the hurtbox shape.
+  const scenarios = buildScenarios();
+  const SEED_ONLY = ONLY('seed');
+  function run(k: number) {
+    return scenarios.map((s) => {
+      const ants = s.world.ants.map((a) => ({ ...a }));
+      const target = ants[s.target] as Ant;
+      ants[s.target] = { ...target, state: 'ko' };
+      const world: World = { ...s.world, ants };
+      const solver = searchPowerAt(
+        { world, shooter: 0, ammo: SEED_ONLY, wind: world.wind, weapons: ['seed'] },
+        s.target,
+        s.angleDeci,
+        k,
+      );
+      const bis = bisectPower({
+        world,
+        shooter: 0,
+        weapon: 'seed',
+        angleDeci: s.angleDeci,
+        tx: target.x,
+        ty: target.y,
+      });
+      const bisErr = bis.sim.impact ? Math.abs(bis.sim.impact.x - target.x) : Number.NaN;
+      if (!solver) throw new Error(`scenario ${s.index}: no sim ran`);
+      return { s, err: Math.abs(solver.past), sims: solver.sims, bisErr };
+    });
+  }
+
+  it('lands within 2 px of the target x on every ai-cap scenario, as bisectPower does', () => {
+    // With bisectPower's own budget (11 sims), everywhere. 2 px = the 1 px stop + 1.
+    const full = run(11);
+    expect(full).toHaveLength(144);
+    for (const r of full) {
+      const tag = `scenario ${r.s.index} (d ${r.s.distance}, h ${r.s.height}, w ${r.s.wind}, ${r.s.angleDeci / 10}°)`;
+      expect(r.bisErr, tag).toBeLessThanOrEqual(2);
+      expect(r.err, tag).toBeLessThanOrEqual(2);
+      expect(r.err, tag).toBeLessThanOrEqual(r.bisErr + 2);
+    }
+    // With the sweep's in-game budget (8 sims an angle) it converges almost
+    // everywhere; d 700, h +60, wind +5, 45° is about 7 px off after 8 sims.
+    const game = run(SIMS_PER_ANGLE);
+    const off = game.filter((r) => r.err > 2);
+    expect(off.length).toBeLessThanOrEqual(2);
+    for (const r of game) expect(r.err, `scenario ${r.s.index}`).toBeLessThanOrEqual(8);
+    expect(game.reduce((a, r) => a + r.err, 0) / game.length).toBeLessThan(1);
   });
 });
 
@@ -309,6 +387,31 @@ describe('solver: move first (DR-060)', () => {
     expect(me.y).toBe(mv.y);
     expect(me.facing).toBe(plan?.facing);
     expect(match.events.some((e) => e.kind === 'reject')).toBe(false);
+  });
+
+  it('moves first when the best standing shot hurts the shooter by more than 5, even scoring ≥ 12', () => {
+    // An enemy 30 px away: every standing hit splashes the shooter.
+    const near = (gap: number) => {
+      const ants = [createAnt(0, 0, 400, GROUND, 1), createAnt(1, 1, 400 + gap, GROUND, -1)];
+      const world = worldOf(flatGrid(), ants);
+      const stand = solve({ world, shooter: 0, ammo: ONLY('seed'), wind: CALM, allowMove: false });
+      const full = solve({ world, shooter: 0, ammo: ONLY('seed'), wind: CALM });
+      return { best: stand.ranked[0] as Candidate, full };
+    };
+    const close = near(30);
+    expect(close.best.score).toBeGreaterThanOrEqual(12);
+    expect(close.best.selfDamage).toBeGreaterThan(5);
+    expect(close.full.standScore).toBeCloseTo(close.best.score, 9);
+    expect(close.full.move).not.toBeNull();
+    // It walks away from the enemy and the shot from there spares the shooter.
+    expect(close.full.move?.dir).toBe(-1);
+    expect(close.full.ranked[0]?.selfDamage).toBeLessThan(close.best.selfDamage);
+    expect(close.full.ranked[0]?.score).toBeGreaterThan(close.best.score);
+    // Self-damage of exactly 5 is not "> 5": with a good score, no move.
+    const edge = near(40);
+    expect(edge.best.score).toBeGreaterThanOrEqual(12);
+    expect(edge.best.selfDamage).toBe(5);
+    expect(edge.full.move).toBeNull();
   });
 
   it('simulateWalk stops at a wall and returns null when it goes nowhere', () => {

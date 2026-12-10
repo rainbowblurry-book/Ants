@@ -7,6 +7,8 @@ import { scan } from '../tools/ban-scan.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const DIRS = ['src/sim', 'src/ai'];
+/** Files outside those folders that the deterministic sim also runs (review T-13). */
+const FILES = ['src/game/botPlayer.ts'];
 
 function listTs(dir: string): string[] {
   const abs = join(root, dir);
@@ -47,9 +49,11 @@ describe('ban scan (DR-010, DR-011)', () => {
     for (const line of ok) expect(scan(line), line).toEqual([]);
   });
 
-  it('finds no banned API in src/sim or src/ai', () => {
-    const files = DIRS.flatMap(listTs);
-    expect(files.length).toBeGreaterThan(0);
+  it('finds no banned API in src/sim, src/ai or the bot player', () => {
+    const extra = FILES.map((f) => join(root, f));
+    for (const f of extra) expect(existsSync(f), f).toBe(true);
+    const files = [...DIRS.flatMap(listTs), ...extra];
+    expect(files.length).toBeGreaterThan(extra.length);
     const report: string[] = [];
     for (const f of files) {
       for (const h of scan(readFileSync(f, 'utf8'))) report.push(`${relative(root, f)}:${h}`);

@@ -855,6 +855,29 @@ class Search {
   }
 }
 
+/**
+ * Test hook: the solver's own power search at one fixed angle (DR-065 "test
+ * mode with a fixed angle"), facing the target, with up to `k` sims. Returns
+ * the power it settles on and its signed landing error past the target x, or
+ * null if no sim ran. tests/solver.test.ts checks its precision.
+ */
+export function searchPowerAt(
+  input: SolverInput,
+  target: number,
+  angleDeci: number,
+  k: number = SIMS_PER_ANGLE,
+): { powerMille: number; past: number; sims: number } | null {
+  const search = new Search(input);
+  const stand = search.facingStand({ ants: input.world.ants, delay: 0, penalty: 0 }, target);
+  const gen = search.powerSearch(stand, input.weapons?.[0] ?? 'seed', target, angleDeci, k);
+  for (;;) {
+    const it = gen.next();
+    if (!it.done) continue;
+    const e = it.value;
+    return e ? { powerMille: e.powerMille, past: e.past, sims: search.sims } : null;
+  }
+}
+
 /** Starts a solver job. Each `step(maxSims)` runs at most maxSims simulated shots. */
 export function startSolver(input: SolverInput): SolverJob {
   const search = new Search(input);

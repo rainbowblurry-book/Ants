@@ -112,6 +112,8 @@ export interface HudState {
   ammo: Record<string, number>;
   active: Record<string, boolean>;
   alpha: Record<string, number>;
+  /** What the dial and the power slider show now (in a bot's turn, its mirrored aim). */
+  shown: { angleDeci: number; facing: number; powerMille: number };
   notice: string | null;
   ended: boolean;
 }
@@ -121,6 +123,8 @@ export interface HudHook {
   rects(): Record<string, Rect>;
   controls(): string[];
   state(): HudState;
+  /** How many times the Hud has been built (a resize rebuilds it; tests wait on it). */
+  builds(): number;
   /** Logical screen position of an ant's hurtbox centre. */
   antScreen(i: number): { x: number; y: number } | null;
 }
@@ -185,6 +189,8 @@ export class Hud extends Phaser.Scene {
   private gateShownAt = -1;
   /** A resize while paused rebuilds on resume, so the Hud stays frozen (DR-171). */
   private rebuildOnResume = false;
+  /** Builds of this scene instance, kept over restarts (the test hook's `builds`). */
+  private buildCount = 0;
   /** Ants whose tag a tap opened; they close at TurnEnd (OVR-018, D03). */
   private shownTags = new Set<number>();
   /** Hop and Flip hints already shown in this match (OVR-018, D07); kept over a rebuild. */
@@ -234,6 +240,7 @@ export class Hud extends Phaser.Scene {
   }
 
   create(): void {
+    this.buildCount++;
     this.s = this.registry.get(REG_RENDER_SCALE) as RenderScale;
     // The Hud spans the whole W-wide screen, side strips included (OVR-013).
     applyScreenCamera(this.cameras.main, this.s, 'screen');
@@ -1266,6 +1273,7 @@ export class Hud extends Phaser.Scene {
       ready: true,
       rects: () => ({ ...this.L.rects }),
       controls: () => [...this.L.controls],
+      builds: () => this.buildCount,
       antScreen: (i) => {
         const a = this.link.match.ants[i];
         return a ? worldToScreen(this.link.view(), a.x, a.y - ANT_CAPSULE.centreUp) : null;
@@ -1323,6 +1331,7 @@ export class Hud extends Phaser.Scene {
           ammo: { ...pool },
           active,
           alpha,
+          shown: { ...this.dial.shownAim, powerMille: this.slider.shownPower },
           notice: this.noticeView.visible ? 'shown' : null,
           ended: this.ended,
         };

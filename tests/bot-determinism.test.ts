@@ -10,12 +10,16 @@
 import { describe, expect, it } from 'vitest';
 import { BotGrids, startBotTurn } from '../src/ai/bot.ts';
 import { botParams } from '../src/ai/botParams.ts';
+import { simulateShot } from '../src/ai/shotSim.ts';
+import { simulateOnScratch } from '../src/ai/solver.ts';
 import { freshMemory } from '../src/ai/types.ts';
 import { BotPlayer } from '../src/game/botPlayer.ts';
 import { versusMatch } from '../src/game/twoPlayer.ts';
 import { resumeMatch, slotOf } from '../src/save/matchSlot.ts';
 import { defaultTwoPlayer } from '../src/save/schema.ts';
 import { Match } from '../src/sim/match.ts';
+import { STREAM_NAMES } from '../src/sim/rng.ts';
+import { WEAPON_IDS } from '../src/sim/weapons/index.ts';
 import { OscillateWind } from '../src/sim/wind.ts';
 
 function planWithSlicing(perTick: number, seed: number, grids?: BotGrids) {
@@ -85,4 +89,74 @@ describe('bot determinism (OVR-024)', () => {
     }
     expect(checked).toBe(6);
   }, 120_000);
+});
+
+/** Everything of a live match the bot's thinking must leave alone (review T-3). */
+function liveState(m: Match) {
+  const streams: Record<string, number[]> = {};
+  for (const n of STREAM_NAMES) if (n !== 'ai') streams[n] = [...m.streams[n].getState()];
+  return {
+    streams,
+    grid: m.world.grid.hash(),
+    ants: m.world.ants.map((a) => ({ ...a })),
+    pickups: m.world.pickups.map((p) => ({ ...p })),
+    ammo: m.ammo.map((a) => ({ ...a })),
+    tick: m.tick,
+    worldTick: m.world.tick,
+    wind: m.world.wind.gauge(m.tick),
+    phase: m.phase,
+    pending: m.turns.ring.pending.length,
+    log: m.log.length,
+    shots: m.shots.length,
+  };
+}
+
+describe("the bot's thinking leaves the live match untouched (OVR-024, review T-3)", () => {
+  it('startBotTurn run to the end changes no stream, cell, ant, pickup, ammo or tick', () => {
+    const m = new Match(versusMatch(defaultTwoPlayer(), 31));
+    m.world.pickups.push({ kind: 'honey', x: 480, y: 200 }, { kind: 'seeds', x: 300, y: 250 });
+    for (let g = 0; m.phase !== 'aim' && g < 10_000; g++) m.step();
+    const grids = new BotGrids();
+    for (const ant of [0, 1, 2, 3]) {
+      const before = liveState(m);
+      const ai = m.streams.ai.getState();
+      const hash = m.stateHash();
+      // Each weapon with ammo is searched: Pollen and Grub change the terrain in their sims.
+      const job = startBotTurn({
+        match: m,
+        ant,
+        params: botParams(60),
+        memory: freshMemory(),
+        grids,
+      });
+      for (let i = 0; !job.done && i < 1000; i++) job.step(48);
+      expect(job.done, `ant ${ant}`).toBe(true);
+      expect(job.simsUsed, `ant ${ant}`).toBeGreaterThan(100);
+      expect(liveState(m), `ant ${ant}`).toEqual(before);
+      // OVR-024: the hashed `ai` stream is not drawn from either.
+      expect(m.streams.ai.getState(), `ant ${ant}`).toEqual(ai);
+      expect(m.stateHash(), `ant ${ant}`).toBe(hash);
+    }
+  });
+
+  it("simulateShot and the scratch sim never draw from the world's spread stream", () => {
+    const m = new Match(versusMatch(defaultTwoPlayer(), 32));
+    const before = liveState(m);
+    const scratch = m.world.grid.clone();
+    for (const weapon of WEAPON_IDS) {
+      for (const [angleDeci, powerMille] of [
+        [450, 600],
+        [700, 500],
+      ] as const) {
+        const input = { world: m.world, shooter: 0, weapon, angleDeci, powerMille };
+        const sim = simulateShot(input);
+        expect(sim.impact, `${weapon} ${angleDeci}/${powerMille}`).not.toBeNull();
+        expect(liveState(m), `${weapon} ${angleDeci}/${powerMille}`).toEqual(before);
+        if (weapon === 'pollen' || weapon === 'grub') {
+          simulateOnScratch(input, scratch);
+          expect(liveState(m), `scratch ${weapon}`).toEqual(before);
+        }
+      }
+    }
+  });
 });

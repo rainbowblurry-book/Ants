@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { versusMatch } from '../src/game/twoPlayer.ts';
 import {
   clearSlot,
   MATCH_KEY,
@@ -361,6 +362,57 @@ describe('ants.match.v1 (DR-047, DR-173)', () => {
         throw new Error('level file missing');
       }),
     ).toEqual({ ok: false, reason: 'failed' });
+  });
+
+  it('a versus slot taken at TurnEnd resumes from its setup and seed (review T-10)', () => {
+    const setup = { ...defaultTwoPlayer(), ants: 2, hitOwnTeam: true };
+    const mk = (s: { setup?: typeof setup; seed: number | string }) =>
+      new Match(versusMatch(s.setup ?? defaultTwoPlayer(), s.seed));
+    const live = mk({ setup, seed: 'hot-seat' });
+    const store = new SaveStore(new MemoryStore());
+    let saved = 0;
+    for (let turn = 0; turn < 3; turn++) {
+      while (live.phase !== 'aim') live.step();
+      live.push({ kind: 'walk', dir: turn % 2 === 0 ? 1 : -1 });
+      steps(live, 20);
+      live.push({ kind: 'walk', dir: 0 });
+      live.push({ kind: 'fire', weapon: 'seed', angleDeci: 500 + 50 * turn, powerMille: 650 });
+      while ((live.phase as string) !== 'turnEnd') live.step();
+      // What Battle.saveAtTurnEnd stores (terrain seed 0: the stand-in arena, OVR-009).
+      writeSlot(store, slotOf(live, 'b', { mode: 'versus', setup, terrainSeed: 0 }));
+      saved++;
+      const slot = readSlots(store).versus;
+      if (!slot) throw new Error('no versus slot');
+      expect(slot.setup).toEqual(setup);
+      const r = resumeMatch(slot, 'b', (s) => mk({ setup: s.setup, seed: s.seed }));
+      if (!r.ok) throw new Error(`turn ${turn}: ${r.reason}`);
+      expect(r.match.tick).toBe(live.tick);
+      expect(r.match.stateHash()).toBe(live.stateHash());
+      expect(r.match.world.friendlyFire).toBe(true);
+      // Resumed with the default setup instead (3 ants a side), it no longer fits.
+      expect(resumeMatch(slot, 'b', (s) => mk({ seed: s.seed })).ok).toBe(false);
+      live.step();
+    }
+    expect(saved).toBe(3);
+  });
+
+  it('refuses a log command stamped later than the tick after the save', () => {
+    const mem = new MemoryStore();
+    const store = new SaveStore(mem);
+    const live = played();
+    const slot = slotOf(live, 'b', { mode: 'campaign', levelId: '3' });
+    const write = (inputLog: unknown[]) =>
+      mem.setItem(MATCH_KEY, JSON.stringify({ v: 1, campaign: { ...slot, inputLog } }));
+    // A command pressed on the save tick reaches the sim at tick + 1: kept.
+    write([...slot.inputLog, { tick: slot.tick + 1, kind: 'hop' }]);
+    expect(readSlots(store).campaign?.inputLog).toHaveLength(slot.inputLog.length + 1);
+    // Any later stamp cannot have been logged by then: the slot is damaged.
+    write([...slot.inputLog, { tick: slot.tick + 2, kind: 'hop' }]);
+    expect(readSlots(store)).toEqual({ v: 1 });
+    write([{ tick: 1e9, kind: 'hop' }]);
+    expect(readSlots(store)).toEqual({ v: 1 });
+    write([{ tick: 2.5, kind: 'hop' }]);
+    expect(readSlots(store)).toEqual({ v: 1 });
   });
 
   it('ignores a damaged slot and keeps the other', () => {
