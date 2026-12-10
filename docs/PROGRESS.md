@@ -26,12 +26,15 @@ Branch `build/stage-06-bot-ai`. Built by three parallel subagents (error model a
 - **Performance:** P-1 bot frames reached 12–35 ms (now a 3 ms deadline); P-2 a 6.7 MB grid clone per turn (now reused, and grids carry no grid-sized work buffers); P-5 a failed atlas load started a match with no art (now the fatal screen).
 - **Security:** no high or medium findings; `npm audit` clean. S-4 applied.
 - **Maintainability:** M-2 art approval gate, M-4..M-8, M-10, M-13 fixed. M-1 (the small dial and slider ▲ ▼ promised in OVR-019 were never built) is D15 on the checklist.
+- **Second review (2 fresh verifiers):** every fix re-checked against the code and the DR text, each reverted to see its test fail. All 12 verified; two test gaps (L-8, grid reuse after the terrain changes) closed with tests that fail under the mutation; two stale comments fixed.
 - **Testing:** 13 gaps where a mutation left the suite green (T-1..T-13) now have tests that fail under that mutation. That pass found 3 more defects, fixed: a dropped input did not start the OVR-014 waiting timer; a pickup in a pit outlived a new drop on the same floor under the dew; `stateHash` ignored a buffered command's values.
 - **Found by me:** batch 1 broke `npm run build` (an import without `.ts`); CI was red on 31b3510 and 44ec325 until e474700.
 
 **Deferred, with reasons**
 - P-3 (about 85 MB of short-lived garbage per bot turn from `stepShot`) and P-4 (terrain uploads whole chunks): sim and renderer refactors; measure on a real phone in stage 13 (R-02) first.
 - A-4 (some HUD rects outside `hudLayout`), A-5 (`twoPlayer` imports `scenes/devArena`; it goes with the stand-in arena in stage 9), A-6 (Hud rebuilt on every resize), M-9 (dead code), M-11, M-12, L-5 (puddle water on a non-water bottom, latent until stage 8 levels), L-9, S-1..S-3, S-5..S-8, T-11.
+- **Before stage 8 (tick-dependent winds):** a late solve fires in a later tick's wind than it simulated (OVR-021, known limit).
+- Suspected, very low: a Pause `cancel` while the bot's fire still waits in the buffer (ant not yet settled) drops that fire and the bot loses its turn; the planned rest and settle times make the window almost empty.
 - DR-048 says a pickup is collected "by walking onto it"; the code lets any grounded ant touching it collect it (a knocked-back ant too). PROGRESS and the tests follow the code.
 
 **Tests (final numbers in the stage close below)**

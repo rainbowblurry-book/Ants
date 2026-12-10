@@ -61,6 +61,39 @@ describe('bot determinism (OVR-024)', () => {
     expect(grids.scratch?.hash()).toBe(grids.frozen?.hash());
   }, 120_000);
 
+  it('reused BotGrids follow terrain that changed since the last turn (review P-2)', () => {
+    const grids = new BotGrids();
+    const planOn = (m: Match, g?: BotGrids) => {
+      const job = startBotTurn({
+        match: m,
+        ant: m.turns.ant,
+        params: botParams(60),
+        memory: freshMemory(),
+        grids: g,
+      });
+      while (!job.done) job.step(48);
+      const p = job.plan;
+      if (!p) throw new Error('no plan');
+      return { w: p.weapon, a: p.angleDeci, p: p.powerMille, t: p.target, mv: p.move?.px ?? 0 };
+    };
+    const toAim = (seed: number) => {
+      const m = new Match(versusMatch(defaultTwoPlayer(), seed));
+      for (let g = 0; m.phase !== 'aim' && g < 10_000; g++) m.step();
+      return m;
+    };
+    // Turn 1 fills the reused grids with the untouched arena.
+    planOn(toAim(21), grids);
+    // Then the terrain changes: big craters under and around every ant.
+    for (const seed of [21, 22]) {
+      const m = toAim(seed);
+      for (const a of m.ants) if (a) m.world.grid.erase(a.x, a.y + 10, 46);
+      const reused = planOn(m, grids);
+      expect(grids.frozen?.hash()).toBe(m.world.grid.hash());
+      expect(grids.scratch?.hash()).toBe(m.world.grid.hash());
+      expect(reused, `seed ${seed}`).toEqual(planOn(m));
+    }
+  }, 120_000);
+
   it('a bot-vs-bot match resumes from its command log at every TurnEnd', () => {
     const setup = defaultTwoPlayer();
     const mk = () => new Match(versusMatch(setup, 777));

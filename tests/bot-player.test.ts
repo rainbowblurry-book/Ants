@@ -440,6 +440,23 @@ describe('thinkFor (DR-060: ≤ 4 ms a frame, review P-1)', () => {
   });
 });
 
+describe('BotPlayer: a rejected fire is not a shot (review L-8)', () => {
+  it('a fire the sim rejects (no ammo) does not reach afterShot or change the memory', () => {
+    const s = setup(plan({ weapon: 'dewdrop' }));
+    humanTurnIfFirst(s);
+    const { m, bot, after, until } = s;
+    (m.ammo[BOT_TEAM] as (typeof m.ammo)[number]).dewdrop = 0;
+    const before = bot.memory;
+    expect(until(() => fireOf(m) !== undefined && m.turns.team === BOT_TEAM)).toBe(true);
+    // The fire was logged and refused; the bot's turn runs out without a shot.
+    expect(until(() => m.turns.team !== BOT_TEAM, 4000)).toBe(true);
+    expect(m.shots.every((sh) => m.ants[sh.shooter]?.team !== BOT_TEAM)).toBe(true);
+    expect(after).not.toHaveBeenCalled();
+    expect(bot.lastOutcome).toBeNull();
+    expect(bot.memory).toBe(before);
+  });
+});
+
 describe('BotPlayer review fixes (L-3, L-4)', () => {
   function pauseRun(pauseAt: number | null): number | null {
     const g = new TerrainGrid(960, 540, 'void');

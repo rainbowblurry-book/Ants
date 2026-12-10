@@ -394,8 +394,9 @@ export class Battle extends Phaser.Scene {
 
   /** DR-047: the versus slot is written at every TurnEnd and cleared at the end. */
   private saveAtTurnEnd(): void {
-    // A bot match is not saved: the versus slot is the hot seat's, and a resume would have to
-    // run the bot again to replay its `ai` stream draws (stage 7 decides the bot slots).
+    // A bot match is not saved: the versus slot is the hot seat's, and a resume would also
+    // need the bot's BotMemory across turns (OVR-024 replays the rest; stage 7 decides the
+    // bot slots).
     if (!this.store || this.staticMode || this.bot) return;
     if (this.match.over || this.match.result) {
       clearSlot(this.store, 'versus');

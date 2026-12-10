@@ -323,7 +323,6 @@ export const TERRAIN_PALETTE_PLACEHOLDER: TerrainPalette = {
   ink: color.ink,
 };
 
-/** Every placeholder still in the manifest (the stage 13 release gate reads this). */
 /**
  * R-03: the ant art in art/ants is drawn (tools/draw-ants.ts) but waits for the
  * owner's approval (DR-007a; DR-007b records it). Until then the release gate
@@ -331,6 +330,7 @@ export const TERRAIN_PALETTE_PLACEHOLDER: TerrainPalette = {
  */
 export const ANT_ART_APPROVED = false;
 
+/** Every placeholder still in the manifest (the stage 13 release gate reads this). */
 export function placeholders(): string[] {
   const keys = Object.entries(ASSETS)
     .filter(([, e]) => e.placeholder)
