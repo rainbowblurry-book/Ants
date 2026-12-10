@@ -212,6 +212,15 @@ export class Match {
     for (const c of t.ring.pending) {
       mixS(c.kind);
       mix(c.tick);
+      // A waiting command's values too (review T-8): two buffered FIREs at
+      // different angles are different states.
+      if (c.kind === 'fire') {
+        mixS(c.weapon);
+        mixF(c.angleDeci);
+        mixF(c.powerMille);
+      } else if (c.kind === 'walk' || c.kind === 'face') {
+        mixF(c.dir);
+      }
     }
     mixB(t.result !== null);
     if (t.result) {

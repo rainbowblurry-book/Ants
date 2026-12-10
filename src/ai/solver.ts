@@ -7,7 +7,10 @@
  *      facing the target. At each angle, find the power that lands on the
  *      target: a power search seeded by a vacuum-ballistics guess, kept
  *      inside a [short, long] bracket and finished by interpolation (a
- *      safeguarded bisection, so it always converges; it stops within 1 px).
+ *      safeguarded bisection, so it always converges). It stops at 1 px or
+ *      when the angle's sim budget runs out (8 sims, 5 for Pollen and Grub):
+ *      on the ai-cap scenarios the landing is within 2 px except for at most
+ *      2 of 144, none over 8 px (tests/solver.test.ts, review T-1).
  *      Score every sim.
  *   2. Keep the weapon's 3 best shots (J22 band first within 2 points) and
  *      refine each on a 3×3 grid at ±0.3° and ±3‰ (the nearest integer steps

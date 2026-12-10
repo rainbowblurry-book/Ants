@@ -317,9 +317,11 @@ export class TurnMachine {
   private apply(host: TurnHost, c: Command, _age: number): Verdict {
     const inAim = this.phase === 'aim';
     const v = this.applyBody(host, c);
-    // OVR-014: the player's first input of the turn starts a waiting timer.
+    // OVR-014: the player's first input of the turn starts a waiting timer. Any
+    // logged walk, face, hop, flip or fire counts, even one the rules then drop
+    // (a face in the air): the player has touched the game (review T-6).
     const input = c.kind !== 'cancel' && !(c.kind === 'walk' && c.dir === 0);
-    if (inAim && input && v !== 'drop') this.timerRunning = true;
+    if (inAim && input) this.timerRunning = true;
     return v;
   }
 
@@ -637,8 +639,10 @@ export class TurnMachine {
             a.vy = 0;
           }
         }
-        // A drop into the dew is lost (DR-048).
-        const kept: Pickup[] = world.pickups.filter((p) => p.y <= this.dewY);
+        // A drop into the dew is lost (DR-048). A pickup rests at hurtbox height,
+        // so its ground is centreUp below it: the same line a new drop is judged
+        // by (review T-6).
+        const kept: Pickup[] = world.pickups.filter((p) => p.y + ANT_CAPSULE.centreUp <= this.dewY);
         world.pickups.length = 0;
         world.pickups.push(...kept);
         this.noteKnockOuts(host);

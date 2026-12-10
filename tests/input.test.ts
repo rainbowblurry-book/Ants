@@ -243,6 +243,20 @@ describe('two-player slice (DR-182, DR-183, OVR-009)', () => {
     expect(m.turns.timerLeft).toBe(30 * 60);
   });
 
+  it('an input the rules drop still starts the waiting timer (OVR-014, review T-6)', () => {
+    const m = new Match(versusMatch(defaultTwoPlayer(), 7));
+    while (m.phase !== 'aim') m.step();
+    const me = m.activeAnt;
+    if (!me) throw new Error('no ant');
+    // Lift the ant into the air without an input: a face there is dropped
+    // (DR-036), but the player has touched the game.
+    me.y -= 40;
+    me.state = 'air';
+    m.push({ kind: 'face', dir: me.facing === 1 ? -1 : 1 });
+    m.step();
+    expect(m.turns.timerStarted).toBe(true);
+  });
+
   it('a walk held through TurnStart starts the timer when Move/Aim opens (OVR-014)', () => {
     const m = new Match(versusMatch(defaultTwoPlayer(), 7));
     m.push({ kind: 'walk', dir: 1 });

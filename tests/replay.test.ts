@@ -259,6 +259,31 @@ describe('stateHash sensitivity (DR-011, OVR-004; review T-8)', () => {
     expect(missed).toEqual([]);
   });
 
+  it("a waiting command's values are in the hash, not just its kind (review T-8)", () => {
+    const withPending = (body: Parameters<typeof m0.turns.ring.push>[0]) => {
+      const m = make();
+      m.turns.ring.push(body);
+      return m.stateHash();
+    };
+    const m0 = make();
+    const t = m0.tick + 1;
+    const fire = {
+      kind: 'fire',
+      weapon: 'seed',
+      angleDeci: 450,
+      powerMille: 600,
+      tick: t,
+    } as const;
+    const base = withPending(fire);
+    expect(withPending({ ...fire })).toBe(base);
+    expect(withPending({ ...fire, angleDeci: 800 })).not.toBe(base);
+    expect(withPending({ ...fire, powerMille: 601 })).not.toBe(base);
+    expect(withPending({ ...fire, weapon: 'dewdrop' })).not.toBe(base);
+    expect(withPending({ kind: 'face', dir: 1, tick: t })).not.toBe(
+      withPending({ kind: 'face', dir: -1, tick: t }),
+    );
+  });
+
   it('a live shot and each of its bodies are in the hash', () => {
     const fired = () => {
       const m = make();

@@ -849,7 +849,10 @@ describe('turn machine edge cases (review T-6)', () => {
     ]);
     expect(m.world.pickups).toContainEqual({ kind: 'honey', x: 300, y: GROUND_Y - 22 });
     expect(m.world.pickups.some((p) => p.x === 490)).toBe(false);
-    // Round 3 closes: the dew at 468 is over the pit pickup (478): it is lost.
+    // The pickup already lying on that floor is judged by the same line (its
+    // ground, not its hurtbox height): it is lost too (review T-6).
+    expect(m.world.pickups.some((p) => p.x === 470)).toBe(false);
+    // Round 3 closes: the dew at 468 changes nothing more.
     runToAim(m, 6);
     expect(m.turns.dewY).toBe(468);
     expect(m.world.pickups).toEqual([
