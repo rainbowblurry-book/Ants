@@ -26,6 +26,13 @@ test('boots: splash leaves, canvas is labelled, nothing crashes', async ({ page 
   expect(errors).toEqual([]);
 });
 
+test('a shared atlas that fails to load shows the fatal screen (review P-5)', async ({ page }) => {
+  await page.route('**/gen/shared*.png', (r) => r.abort());
+  await page.goto('./?static=1');
+  await expect(page.locator('#fatal')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#fatal-details')).toContainText('Could not load');
+});
+
 test('static battle: screenshot, 12 terrain chunks, at most 3 atlas pages, texture budget', async ({
   page,
 }, info) => {

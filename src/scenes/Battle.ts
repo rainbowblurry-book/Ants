@@ -29,7 +29,7 @@ import { applyLogicalCamera, REG_RENDER_SCALE } from '../boot/config';
 import type { RenderScale } from '../boot/renderScale';
 import { shownAim } from '../game/botAim';
 import { botSetup, parseBotConfig } from '../game/botConfig';
-import { type BotPhase, BotPlayer, SimBudget } from '../game/botPlayer';
+import { type BotPhase, BotPlayer, thinkFor } from '../game/botPlayer';
 import { versusMatch } from '../game/twoPlayer';
 import type { AimPreview, BattleLink } from '../hud/link';
 import { AimMemory } from '../input/aim';
@@ -184,9 +184,8 @@ export class Battle extends Phaser.Scene {
   private nav: Nav | null = null;
   /** Focus was lost during Resume's ready delay: land on Pause again (DR-171). */
   private interrupted = false;
-  /** `?bot` (proposed OVR-020): the driver of the bot team, or null. */
+  /** `?bot` (OVR-020): the driver of the bot team, or null. */
   private bot: BotPlayer | null = null;
-  private simBudget = new SimBudget(4, 0.1, BOT_SIMS_PER_FRAME);
   /** DR-129 bot aim: the crosshair in place of the ring, and the power bar behind the ant. */
   private crosshair!: Phaser.GameObjects.Graphics;
   private powerBar!: Phaser.GameObjects.Graphics;
@@ -199,7 +198,6 @@ export class Battle extends Phaser.Scene {
   init(): void {
     // Phaser reuses the scene instance on restart: reset the per-run bot state.
     this.bot = null;
-    this.simBudget = new SimBudget(4, 0.1, BOT_SIMS_PER_FRAME);
     this.botShown = null;
   }
 
@@ -619,14 +617,11 @@ export class Battle extends Phaser.Scene {
     }
   }
 
-  /** One frame of the bot's solver, its budget picked from measured cost (DR-060: ≤ 4 ms). */
+  /** One frame of the bot's solver, under a wall-clock deadline (DR-060: ≤ 4 ms; review P-1). */
   private thinkBot(): void {
     const bot = this.bot;
     if (!bot?.thinking || this.link?.paused) return;
-    const n = this.simBudget.next();
-    const t0 = performance.now();
-    const used = bot.think(n);
-    this.simBudget.record(used, performance.now() - t0);
+    thinkFor(bot, () => performance.now());
   }
 
   override update(time: number, delta: number): void {

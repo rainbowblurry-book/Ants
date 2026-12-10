@@ -24,6 +24,8 @@
  * Pure: no Phaser, no wall clock.
  */
 import {
+  BOT_SIMS_PER_FRAME,
+  BotGrids,
   type BotPlan,
   type BotPlanJob,
   BotDriver as BotScript,
@@ -88,6 +90,8 @@ export class BotPlayer {
   lastOutcome: ShotOutcome | null = null;
   private readonly deps: BotDeps;
   private job: BotPlanJob | null = null;
+  /** Terrain copies reused from turn to turn (review P-2). */
+  private readonly grids = new BotGrids();
   private script: BotScript | null = null;
   private when: Schedule | null = null;
   private turnKey = -1;
@@ -151,7 +155,13 @@ export class BotPlayer {
         boss: this.boss,
         rattled: this.memory.rattled,
       });
-      this.job = this.deps.start({ match: m, ant: t.ant, params, memory: this.memory });
+      this.job = this.deps.start({
+        match: m,
+        ant: t.ant,
+        params,
+        memory: this.memory,
+        grids: this.grids,
+      });
       this.enter('think');
     }
     const script = this.script ?? this.startScript(m);
@@ -249,30 +259,28 @@ export class BotPlayer {
   }
 }
 
+/** Solver time a frame may use (DR-060: ≤ 4 ms; 1 ms kept for one sim's overshoot). */
+export const BOT_FRAME_MS = 3;
+
 /**
- * Picks a frame's solver budget from measured cost (DR-060: ≤ 4 ms a frame).
- * The scene times each `think` with `performance.now()` and reports it here.
+ * One frame of the bot's solver (DR-060: ≤ 4 ms a frame). Steps one sim at a
+ * time until `frameMs` have passed, so a frame overshoots by at most one sim,
+ * whatever the weapon costs (review P-1: an averaged per-sim budget let frames
+ * reach 12–35 ms when the search moved from Seed to Pollen). `now` is the
+ * scene's clock, passed in so this file reads none; `maxSims` guards a coarse
+ * clock. Returns the sims used.
  */
-export class SimBudget {
-  private msPerSim: number;
-
-  constructor(
-    readonly frameMs = 4,
-    guessMsPerSim = 0.1,
-    readonly maxSims = 48,
-  ) {
-    this.msPerSim = guessMsPerSim;
+export function thinkFor(
+  bot: Pick<BotPlayer, 'thinking' | 'think'>,
+  now: () => number,
+  frameMs = BOT_FRAME_MS,
+  maxSims = BOT_SIMS_PER_FRAME,
+): number {
+  const t0 = now();
+  let used = 0;
+  for (let n = 0; n < maxSims && bot.thinking; n++) {
+    used += bot.think(1);
+    if (now() - t0 >= frameMs) break;
   }
-
-  /** Sims to allow this frame. */
-  next(): number {
-    return Math.max(1, Math.min(this.maxSims, Math.floor(this.frameMs / this.msPerSim)));
-  }
-
-  /** Records what a frame's sims cost; a slow frame lowers the next budget at once. */
-  record(sims: number, ms: number): void {
-    if (sims <= 0 || !(ms >= 0)) return;
-    const per = Math.max(0.001, ms / sims);
-    this.msPerSim = per > this.msPerSim ? per : this.msPerSim * 0.7 + per * 0.3;
-  }
+  return used;
 }

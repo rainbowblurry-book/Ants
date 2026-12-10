@@ -12,7 +12,7 @@
  *
  * No Phaser import: the build tools and the node tests read this file.
  */
-import { ANT_CAPSULE } from '../sim/physics';
+import { ANT_CAPSULE } from '../sim/physics.ts';
 import { color } from '../ui/theme.ts';
 
 /** Raster scale of every atlas frame: art is drawn at 2x and shown at 0.5 (DR-088). */

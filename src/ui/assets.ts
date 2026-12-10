@@ -4,7 +4,7 @@
  * scene will call this once; until then each scene calls it in `preload()`
  * (Phaser skips keys that are already loaded).
  */
-import type * as Phaser from 'phaser';
+import * as Phaser from 'phaser';
 import {
   ATLASES,
   type AtlasId,
@@ -18,6 +18,7 @@ import {
 export function loadSharedAssets(scene: Phaser.Scene): void {
   const load = scene.load;
   load.setBaseURL(import.meta.env.BASE_URL);
+  const queued = load.list.size;
   for (const [id, a] of Object.entries(ATLASES) as [AtlasId, (typeof ATLASES)[AtlasId]][]) {
     if (!scene.textures.exists(id)) {
       const dir = a.path.slice(0, a.path.lastIndexOf('/') + 1);
@@ -31,6 +32,23 @@ export function loadSharedAssets(scene: Phaser.Scene): void {
       load.bitmapFont(strokeKey, `${f.path}-stroke.png`, `${f.path}.xml`);
     }
   }
+  if (load.list.size > queued) watchLoadErrors(load);
+}
+
+/**
+ * Review P-5: Phaser retries a failed file (`loaderMaxRetries`, default 2) and
+ * then only emits FILE_LOAD_ERROR, so a match would start with no art. Show the
+ * DR-175 fatal screen ("Reload game") instead. The listener is dropped when the
+ * load completes, so scene restarts do not stack listeners.
+ */
+function watchLoadErrors(load: Phaser.Loader.LoaderPlugin): void {
+  const onError = (file: Phaser.Loader.File) => {
+    window.__antsFatal?.(`Could not load ${file.type} "${file.key}" (${file.src})`);
+  };
+  load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+  load.once(Phaser.Loader.Events.COMPLETE, () => {
+    load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
+  });
 }
 
 /** Texture key and frame name of an asset key. */

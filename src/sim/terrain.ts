@@ -59,12 +59,16 @@ export class TerrainGrid {
   readonly cells: Uint8Array;
   readonly bottom: Bottom;
   private dirty: Rect[] = [];
-  /** Per-cell visit stamp for the fragment flood fill. */
-  private mark: Int32Array;
+  /** Per-cell visit stamp for the fragment flood fill (made on the first erase). */
+  private mark: Int32Array | null = null;
   private gen = 0;
-  /** Reusable buffers for the flood fill. */
-  private queue: Int32Array;
-  private erased: Int32Array;
+  /**
+   * Reusable buffers for the flood fill. A fill stops at FRAGMENT_MIN_CELLS, and
+   * `erased` grows to the largest erase box seen, so neither needs a cell per
+   * grid cell (review P-2: a grid used to carry 6 MB of buffers).
+   */
+  private queue = new Int32Array(FRAGMENT_MIN_CELLS + 4);
+  private erased = new Int32Array(0);
 
   constructor(w: number, h: number, bottom: Bottom = 'void', cells?: Uint8Array) {
     if (!Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0) {
@@ -84,9 +88,6 @@ export class TerrainGrid {
     } else {
       this.cells = new Uint8Array(w * h);
     }
-    this.mark = new Int32Array(w * h);
-    this.queue = new Int32Array(w * h);
-    this.erased = new Int32Array(w * h);
   }
 
   /** Material at a point. Coordinates are floored to the cell. */
@@ -132,6 +133,8 @@ export class TerrainGrid {
     const x1 = Math.min(this.w - 1, Math.ceil(cx + reach));
     const y1 = Math.min(this.h - 1, Math.ceil(cy + reach));
     const box = new BoxAcc();
+    const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+    if (area > this.erased.length) this.erased = new Int32Array(area);
     let count = 0;
     for (let y = y0; y <= y1; y++) {
       const dy = y + 0.5 - cy;
@@ -218,6 +221,21 @@ export class TerrainGrid {
     return new TerrainGrid(this.w, this.h, this.bottom, this.cells.slice());
   }
 
+  /** True if `copyFrom(src)` can be used (same size and bottom). */
+  sameShape(src: TerrainGrid): boolean {
+    return src.w === this.w && src.h === this.h && src.bottom === this.bottom;
+  }
+
+  /**
+   * Makes this grid a copy of `src` in place (no allocation) and drops its dirty
+   * rects. The two must have the same shape (`sameShape`).
+   */
+  copyFrom(src: TerrainGrid): void {
+    if (!this.sameShape(src)) throw new RangeError('TerrainGrid.copyFrom: shape mismatch');
+    this.cells.set(src.cells);
+    this.dirty.length = 0;
+  }
+
   private pushDirty(box: BoxAcc): void {
     this.dirty.push({ x: box.x0, y: box.y0, w: box.x1 - box.x0 + 1, h: box.y1 - box.y0 + 1 });
   }
@@ -232,6 +250,7 @@ export class TerrainGrid {
     const w = this.w;
     const h = this.h;
     const cells = this.cells;
+    if (!this.mark) this.mark = new Int32Array(w * h);
     const mark = this.mark;
     const queue = this.queue;
     this.gen++;

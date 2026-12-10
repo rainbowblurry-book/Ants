@@ -8,7 +8,7 @@
  *    tick-dependent wind.
  */
 import { describe, expect, it } from 'vitest';
-import { startBotTurn } from '../src/ai/bot.ts';
+import { BotGrids, startBotTurn } from '../src/ai/bot.ts';
 import { botParams } from '../src/ai/botParams.ts';
 import { freshMemory } from '../src/ai/types.ts';
 import { BotPlayer } from '../src/game/botPlayer.ts';
@@ -18,7 +18,7 @@ import { defaultTwoPlayer } from '../src/save/schema.ts';
 import { Match } from '../src/sim/match.ts';
 import { OscillateWind } from '../src/sim/wind.ts';
 
-function planWithSlicing(perTick: number, seed: number) {
+function planWithSlicing(perTick: number, seed: number, grids?: BotGrids) {
   const cfg = versusMatch(defaultTwoPlayer(), seed);
   cfg.wind = new OscillateWind({ amplitude: 4, periodTicks: 240 });
   const m = new Match(cfg);
@@ -28,6 +28,7 @@ function planWithSlicing(perTick: number, seed: number) {
     ant: m.turns.ant,
     params: botParams(60),
     memory: freshMemory(),
+    grids,
   });
   for (let t = 0; !job.done && t < 5000; t++) {
     job.step(perTick);
@@ -45,6 +46,15 @@ describe('bot determinism (OVR-024)', () => {
       expect(planWithSlicing(12, seed), `seed ${seed}`).toEqual(ref);
       expect(planWithSlicing(48, seed), `seed ${seed}`).toEqual(ref);
     }
+  }, 120_000);
+
+  it('reusing BotGrids across turns and matches gives the same plans (review P-2)', () => {
+    const grids = new BotGrids();
+    for (const seed of [11, 12, 13]) {
+      expect(planWithSlicing(48, seed, grids), `seed ${seed}`).toEqual(planWithSlicing(48, seed));
+    }
+    // The scratch was used by terrain-changing sims and still equals the frozen grid.
+    expect(grids.scratch?.hash()).toBe(grids.frozen?.hash());
   }, 120_000);
 
   it('a bot-vs-bot match resumes from its command log at every TurnEnd', () => {

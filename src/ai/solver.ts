@@ -160,6 +160,12 @@ export interface SolverInput {
   maxSims?: number;
   /** The sudden-death dew line (DR-044); walks that end below it are rejected (review L-1). */
   dewY?: number;
+  /**
+   * A grid the solver may use as its scratch copy (review P-2). It must equal
+   * `world.grid` on entry and is left equal to it. Omit it and the solver clones
+   * `world.grid` on the first terrain-changing sim.
+   */
+  scratch?: TerrainGrid;
 }
 
 /** A walk the bot makes before shooting, with the hold length the Battle scene plays. */
@@ -502,7 +508,7 @@ class Search {
   }
 
   private scratchGrid(): TerrainGrid {
-    if (!this.scratch) this.scratch = this.world.grid.clone();
+    if (!this.scratch) this.scratch = this.input.scratch ?? this.world.grid.clone();
     return this.scratch;
   }
 

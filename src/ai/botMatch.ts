@@ -16,6 +16,7 @@ import type { MatchResult } from '../sim/turn.ts';
 import {
   BOT_SIMS_PER_FRAME,
   BotDriver,
+  BotGrids,
   type BotPlan,
   type BotPlanJob,
   startBotTurn,
@@ -130,6 +131,7 @@ export function runBotMatch(opts: BotMatchOptions): BotMatchResult {
   const sims: number[] = [];
   let turn = -1;
   let job: BotPlanJob | null = null;
+  const grids = new BotGrids();
   let driver: BotDriver | null = null;
   let aimTicks = 0;
   let pending: {
@@ -195,6 +197,7 @@ export function runBotMatch(opts: BotMatchOptions): BotMatchResult {
         const mem = memory[team] as BotMemory;
         job = startBotTurn({
           match,
+          grids,
           ant: t.ant,
           params: botParams(side.level, { boss: side.boss, rattled: mem.rattled }),
           memory: mem,

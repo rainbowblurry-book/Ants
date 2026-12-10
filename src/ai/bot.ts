@@ -22,6 +22,7 @@ import type { Match } from '../sim/match.ts';
 import { WALK_SPEED } from '../sim/movement.ts';
 import { SIM_HZ } from '../sim/physics.ts';
 import { Rng, streamSeed } from '../sim/rng.ts';
+import type { TerrainGrid } from '../sim/terrain.ts';
 import { FIRE_LOCK_TICKS } from '../sim/turn.ts';
 import type { World } from '../sim/weapons/index.ts';
 import { drawErrors, fireValues, perceivedWind, pickCandidate, type ShotErrors } from './error.ts';
@@ -36,6 +37,27 @@ export interface BotTurnInput {
   memory: BotMemory;
   /** Allow the move-first check (default true). */
   allowMove?: boolean;
+  /** Grids kept across turns, so a turn copies cells instead of allocating (review P-2). */
+  grids?: BotGrids;
+}
+
+/**
+ * The two terrain copies a bot turn needs (the frozen world and the solver's
+ * scratch), kept by the caller across turns. Refreshing one is a cell copy
+ * (about 0.1 ms) instead of a 0.5 MB allocation and its GC.
+ */
+export class BotGrids {
+  frozen: TerrainGrid | null = null;
+  scratch: TerrainGrid | null = null;
+}
+
+/** `slot` refreshed to equal `live`, or a new clone if it is missing or another shape. */
+function refreshGrid(slot: TerrainGrid | null, live: TerrainGrid): TerrainGrid {
+  if (slot?.sameShape(live)) {
+    slot.copyFrom(live);
+    return slot;
+  }
+  return live.clone();
 }
 
 /** A BotTurnPlan with what Battle needs to play it and to remember the turn. */
@@ -149,11 +171,18 @@ export function botTurnRng(match: Match): Rng {
  * cannot change what the solver sees. The wind field is shared: it is a pure
  * function of (x, y, tick) between turn starts (wind.ts).
  */
-export function freezeWorld(match: Match): World {
+export function freezeWorld(match: Match, grids?: BotGrids): World {
   const w = match.world;
+  let grid: TerrainGrid;
+  if (grids) {
+    grids.frozen = refreshGrid(grids.frozen, w.grid);
+    grid = grids.frozen;
+  } else {
+    grid = w.grid.clone();
+  }
   return {
     ...w,
-    grid: w.grid.clone(),
+    grid,
     ants: w.ants.map((a) => ({ ...a })),
     pickups: w.pickups.map((p) => ({ ...p })),
     tick: match.tick,
@@ -174,7 +203,9 @@ export function startBotTurn(input: BotTurnInput): BotPlanJob {
   // OVR-024: the solver plans on a frozen copy of the world taken now. The
   // live match keeps stepping while the job is sliced over frames, so reading
   // it would make the plan depend on frame timing (tick-dependent wind).
-  const world = freezeWorld(match);
+  const grids = input.grids;
+  const world = freezeWorld(match, grids);
+  if (grids) grids.scratch = refreshGrid(grids.scratch, world.grid);
   const wind = perceivedWind(world.wind, errors);
   const timing = botTiming(input.params);
   const ammo = match.ammo[me.team];
@@ -189,6 +220,7 @@ export function startBotTurn(input: BotTurnInput): BotPlanJob {
     fireDelay: timing.thinkTicks + timing.settleTicks + FIRE_LOCK_TICKS + 1,
     allowMove: input.allowMove,
     dewY: match.turns.dewY,
+    scratch: grids?.scratch ?? undefined,
   });
   let plan: BotPlan | null = null;
   return {

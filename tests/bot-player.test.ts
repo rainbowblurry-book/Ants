@@ -10,7 +10,7 @@ import type { BotMove } from '../src/ai/solver.ts';
 import { type BotMemory, type BotParams, freshMemory } from '../src/ai/types.ts';
 import { settleProgress, shownAim, WOBBLE_CAP_DECI } from '../src/game/botAim.ts';
 import { BOT_TEAM, botSetup, parseBotConfig } from '../src/game/botConfig.ts';
-import { type BotPhase, BotPlayer, SimBudget } from '../src/game/botPlayer.ts';
+import { type BotPhase, BotPlayer, thinkFor } from '../src/game/botPlayer.ts';
 import { versusMatch } from '../src/game/twoPlayer.ts';
 import { defaultTwoPlayer } from '../src/save/schema.ts';
 import { Match } from '../src/sim/match.ts';
@@ -281,18 +281,43 @@ describe('bot aim curves (DR-129, cosmetic)', () => {
   });
 });
 
-describe('SimBudget (DR-060: ≤ 4 ms a frame)', () => {
-  it('fits the measured cost into the frame budget', () => {
-    const b = new SimBudget(4, 0.25, 400);
-    expect(b.next()).toBe(16);
-    b.record(16, 16); // 1 ms a sim: the next frame gets 4
-    expect(b.next()).toBe(4);
-    b.record(4, 0.4); // cheaper: it recovers slowly
-    expect(b.next()).toBeGreaterThan(4);
-    b.record(10, 1000);
-    expect(b.next()).toBe(1);
-    const fast = new SimBudget(4, 0.0001, 50);
-    expect(fast.next()).toBe(50);
+describe('thinkFor (DR-060: ≤ 4 ms a frame, review P-1)', () => {
+  /** A fake bot whose every sim costs `cost(n)` ms on a fake clock. */
+  function fake(sims: number, cost: (n: number) => number) {
+    let t = 0;
+    let left = sims;
+    let n = 0;
+    const bot = {
+      get thinking() {
+        return left > 0;
+      },
+      think(k: number) {
+        expect(k).toBe(1);
+        left--;
+        t += cost(n++);
+        return 1;
+      },
+    };
+    return { bot, now: () => t, ran: () => n };
+  }
+
+  it('stops at the first sim that crosses the deadline, whatever a sim costs', () => {
+    // Cheap sims (Seed), then a 2 ms sim (a heavy Pollen sim) mid-frame.
+    const f = fake(500, (n) => (n < 10 ? 0.1 : 2));
+    const used = thinkFor(f.bot, f.now, 3, 48);
+    expect(used).toBe(11); // 10 × 0.1 ms + one 2 ms sim = 3 ms
+    expect(f.now()).toBeLessThanOrEqual(3 + 2); // over by at most one sim
+  });
+
+  it('caps the sims of a frame when the clock does not move', () => {
+    const f = fake(500, () => 0);
+    expect(thinkFor(f.bot, f.now, 3, 48)).toBe(48);
+  });
+
+  it('stops when the job finishes', () => {
+    const f = fake(5, () => 0.01);
+    expect(thinkFor(f.bot, f.now, 3, 48)).toBe(5);
+    expect(f.bot.thinking).toBe(false);
   });
 });
 
