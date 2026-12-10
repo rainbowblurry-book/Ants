@@ -20,7 +20,7 @@ import {
   isActive,
   resetBudget,
   stepAnt,
-  walkStep,
+  walkTick,
 } from './movement.ts';
 import { ANT_CAPSULE, SIM_HZ } from './physics.ts';
 import { type Ammo, collectPickups, type Pickup, type PickupKind } from './pickups.ts';
@@ -411,7 +411,7 @@ export class TurnMachine {
       if (!isActive(a)) continue;
       const walk = i === this.ant && this.canMove && this.heldDir !== 0 && a.state === 'ground';
       if (walk) {
-        if (walkStep(a, world.grid, this.heldDir as 1 | -1) > 0) moving = true;
+        if (walkTick(a, world.grid, this.heldDir as 1 | -1) > 0) moving = true;
       } else {
         stepAnt(a, world.grid);
       }

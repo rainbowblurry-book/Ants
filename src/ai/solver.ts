@@ -43,7 +43,7 @@
  */
 
 import { AIM_MAX_DECI, AIM_MIN_DECI, POWER_MAX_MILLE } from '../sim/commands.ts';
-import { type Ant, antSpeed, isActive, stepAnt, WALK_BUDGET, walkStep } from '../sim/movement.ts';
+import { type Ant, antSpeed, isActive, stepAnt, WALK_BUDGET, walkTick } from '../sim/movement.ts';
 import { ANT_CAPSULE, GRAVITY, LAUNCH_BASE, LAUNCH_RANGE } from '../sim/physics.ts';
 import type { Ammo } from '../sim/pickups.ts';
 import { Rng } from '../sim/rng.ts';
@@ -158,6 +158,8 @@ export interface SolverInput {
   weapons?: readonly WeaponId[];
   /** Per-turn sim cap (default 1,200; DR-060). */
   maxSims?: number;
+  /** The sudden-death dew line (DR-044); walks that end below it are rejected (review L-1). */
+  dewY?: number;
 }
 
 /** A walk the bot makes before shooting, with the hold length the Battle scene plays. */
@@ -348,7 +350,7 @@ export function guessPower(angleDeci: number, dist: number, h: number, wMul: num
 
 /**
  * Simulates the bot holding a walk for `px` px on a copy of the ant, tick by
- * tick, exactly as the turn machine does (walkStep while grounded, stepAnt
+ * tick, exactly as the turn machine does (walkTick while grounded, stepAnt
  * otherwise), then lets it come to rest. Returns null if the walk goes
  * nowhere or ends badly (knocked out, in water).
  */
@@ -357,6 +359,8 @@ export function simulateWalk(
   ant: Ant,
   dir: 1 | -1,
   px: number,
+  /** The sudden-death dew line: an ant below it is knocked out (DR-044, review L-1). */
+  dewY: number = Number.POSITIVE_INFINITY,
 ): { ant: Ant; move: BotMove; fallDamage: number } | null {
   if (ant.state !== 'ground' || px <= 0) return null;
   const a: Ant = { ...ant };
@@ -366,13 +370,14 @@ export function simulateWalk(
   while (walked < px && ticks < WALK_MAX_TICKS && a.state !== 'ko') {
     ticks++;
     if (a.state === 'ground') {
-      const d = walkStep(a, grid, dir);
+      const d = walkTick(a, grid, dir);
       walked += d;
       stuck = d === 0 ? stuck + 1 : 0;
       if (stuck >= 2 || a.budget <= 0) break;
     } else {
       stepAnt(a, grid);
     }
+    if (a.y > dewY) return null;
   }
   if (stuck >= 2) ticks -= stuck; // the stuck ticks did nothing
   let rest = 0;
@@ -383,6 +388,7 @@ export function simulateWalk(
   ) {
     rest++;
     stepAnt(a, grid);
+    if (a.y > dewY) return null;
   }
   if (a.state !== 'ground' || a.waterTicks > 0 || a.skipNextTurn) return null;
   const moved = a.x - ant.x;
@@ -766,7 +772,7 @@ class Search {
       px: number,
     ): Generator<void, void, void> {
       if (px > me.budget || px > WALK_BUDGET) return;
-      const w = simulateWalk(src.grid, me, dir, px);
+      const w = simulateWalk(src.grid, me, dir, px, this.input.dewY);
       if (!w) return;
       if (tried.some((t) => Math.abs(t.move.x - w.move.x) < 1)) return;
       const ants = src.ants.slice();

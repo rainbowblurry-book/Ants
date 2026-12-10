@@ -112,7 +112,18 @@ function rollTick(b: RollerBody, ctx: StepCtx): boolean {
   const f = ROLL_FRICTION_K * mu * SIM_DT;
   const au = b.u < 0 ? -b.u : b.u;
   b.u = au <= f ? 0 : b.u - (b.u < 0 ? -f : f);
-  if (b.u === 0) return true;
+  if (b.u === 0) {
+    // DR-009: "pops on an ant": a stopped ball still pops when an ant walks
+    // into it (review L-7), as the resting Dewdrop does.
+    for (let a = 0; a < ctx.targets.length; a++) {
+      const ant = ctx.targets[a];
+      if (ant && circleHitsCapsule(b.p.x, b.p.y, ring, ant)) {
+        ctx.explode(b, ROLLER.damage, ROLLER.blastR, a);
+        return false;
+      }
+    }
+    return true;
+  }
   const cos = Math.sqrt(1 - sin * sin);
   const dx = b.u * SIM_DT * cos;
   const adx = dx < 0 ? -dx : dx;

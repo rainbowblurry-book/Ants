@@ -14,6 +14,9 @@ import { type BotPhase, BotPlayer, SimBudget } from '../src/game/botPlayer.ts';
 import { versusMatch } from '../src/game/twoPlayer.ts';
 import { defaultTwoPlayer } from '../src/save/schema.ts';
 import { Match } from '../src/sim/match.ts';
+import { createAnt } from '../src/sim/movement.ts';
+import { Material, TerrainGrid } from '../src/sim/terrain.ts';
+import { CALM } from '../src/sim/wind.ts';
 
 describe('parseBotConfig (?bot=N, proposed OVR-020)', () => {
   it('reads the level and the boss flag, team 1 is the bot', () => {
@@ -226,7 +229,9 @@ describe('BotPlayer (DR-066 timing through the player command path)', () => {
     step();
     m.push({ kind: 'cancel' });
     step();
-    expect(m.turns.heldDir).toBe(0);
+    // Review L-3: the walk is held again on the same tick the cancel applies,
+    // so no walk tick is lost (the cancel drains first, then the re-hold).
+    expect(m.turns.heldDir).toBe(-1);
     step();
     expect(m.turns.heldDir).toBe(-1);
     expect(until(() => m.phase === 'fire')).toBe(true);
@@ -288,5 +293,75 @@ describe('SimBudget (DR-060: ≤ 4 ms a frame)', () => {
     expect(b.next()).toBe(1);
     const fast = new SimBudget(4, 0.0001, 50);
     expect(fast.next()).toBe(50);
+  });
+});
+
+describe('BotPlayer review fixes (L-3, L-4)', () => {
+  function pauseRun(pauseAt: number | null): number | null {
+    const g = new TerrainGrid(960, 540, 'void');
+    g.fillRect(0, 400, 960, 140, Material.SOIL);
+    const ants = [createAnt(0, 0, 200, 400, 1), createAnt(1, 1, 700, 400, -1)];
+    const m = new Match({
+      seed: 1,
+      levelId: 't',
+      terrain: g,
+      wind: CALM,
+      ants,
+      rules: { firstTeam: 1, timerOnInput: true },
+    });
+    const move: BotMove = { dir: -1, px: 40, ticks: 30, restTicks: 0, x: 660, y: 400 };
+    const plan = {
+      move,
+      weapon: 'seed',
+      facing: -1,
+      angleDeci: 450,
+      powerMille: 600,
+      target: 0,
+      thinkTicks: 10,
+      wobbleDeci: 0,
+      settleTicks: 36,
+      overshoot: 0,
+      debug: { best: null, brainFart: false, sims: 0 },
+      memory: freshMemory(),
+      chosen: null,
+      ranked: [],
+    } as unknown as BotPlan;
+    const job = { step() {}, done: true, plan, simsUsed: 0 } as unknown as BotPlanJob;
+    const bot = new BotPlayer({ team: 1, level: 50, boss: false }, { start: () => job });
+    let aim = 0;
+    let fireX: number | null = null;
+    for (let i = 0; i < 400 && m.phase !== 'resolve'; i++) {
+      if (m.phase === 'aim') {
+        if (aim === pauseAt) m.push({ kind: 'cancel' }); // what Battle.resumePlay sends
+        aim++;
+      }
+      bot.tick(m);
+      m.step();
+      if (m.phase === 'fire' && fireX === null) fireX = m.ants[1]?.x ?? null;
+    }
+    return fireX;
+  }
+
+  it('a Pause during the bot walk does not change where it fires from (L-3)', () => {
+    const plain = pauseRun(null);
+    expect(plain).not.toBeNull();
+    expect(pauseRun(20)).toBe(plain);
+  });
+
+  it('does not start a turn for a knocked-out ant (L-4)', () => {
+    const cfg = versusMatch(defaultTwoPlayer(), 5);
+    cfg.rules = { ...cfg.rules, firstTeam: 1 };
+    const m = new Match(cfg);
+    const start = vi.fn();
+    const bot = new BotPlayer({ team: 1, level: 50, boss: false }, { start });
+    // Reach the bot's Move/Aim without letting the bot act yet.
+    for (let g = 0; g < 10_000 && m.phase !== 'aim'; g++) m.step();
+    expect(m.phase).toBe('aim');
+    expect(m.turns.team).toBe(1);
+    const me = m.ants[m.turns.ant];
+    if (!me) throw new Error('no ant');
+    me.state = 'ko';
+    expect(() => bot.tick(m)).not.toThrow();
+    expect(start).not.toHaveBeenCalled();
   });
 });

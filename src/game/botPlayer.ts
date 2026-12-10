@@ -35,6 +35,7 @@ import { botParams } from '../ai/botParams.ts';
 import { afterShot, type ShotOutcome } from '../ai/error.ts';
 import { type BotMemory, freshMemory } from '../ai/types.ts';
 import type { Match } from '../sim/match.ts';
+import { isActive } from '../sim/movement.ts';
 import { GATE_LOCKOUT_TICKS, GATE_PAN_TICKS } from '../sim/turn.ts';
 import type { BotConfig } from './botConfig.ts';
 
@@ -140,6 +141,10 @@ export class BotPlayer {
       return;
     }
     if (t.phase !== 'aim') return;
+    // No live ant to move (a knock-out after the win check, review L-4): the
+    // sim ends the turn by itself; the bot does nothing.
+    const mine = m.ants[t.ant];
+    if (!mine || !isActive(mine)) return;
 
     if (!this.job) {
       const params = this.deps.params(this.level, {
@@ -154,8 +159,12 @@ export class BotPlayer {
     if (!script || !w) return;
     const e = script.ticks;
     // A Pause clears the held walk (DR-171 `cancel`): hold it again inside the walk window.
+    // The cancel may still wait in the ring this tick, so re-hold after it too (review L-3).
     const walking = w.walk !== null && w.stop !== null && e > w.walk && e < w.stop;
-    if (walking && w.dir !== 0 && t.heldDir !== w.dir) m.push({ kind: 'walk', dir: w.dir });
+    const cancelQueued = t.ring.pending.some((c) => c.kind === 'cancel');
+    if (walking && w.dir !== 0 && (t.heldDir !== w.dir || cancelQueued)) {
+      m.push({ kind: 'walk', dir: w.dir });
+    }
     script.beforeStep(m);
     const next: BotPhase =
       e >= w.fire
@@ -224,6 +233,12 @@ export class BotPlayer {
     if (!p) return;
     this.pending = null;
     const shot = m.shots.length > p.shotsBefore ? m.shots[p.shotsBefore] : undefined;
+    // A fire the sim rejected (no ammo, too late) is not a shot: the memory
+    // keeps its count and miss (review L-8).
+    if (!shot) {
+      this.lastOutcome = null;
+      return;
+    }
     const { outcome } = shotOutcome(m, p.plan, this.team, p.x, p.target, shot);
     this.lastOutcome = outcome;
     this.memory = this.deps.after(

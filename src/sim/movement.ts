@@ -272,6 +272,23 @@ export interface AntStepEvents {
 }
 
 /**
+ * One tick of the active ant while a walk is held (DR-036, DR-026). The walk
+ * step, then the same water and void rules as `stepAnt`. If the step moved
+ * nothing (no budget, a wall, too steep), the ant gets the plain tick instead,
+ * so support, slides and water still apply while the key is held (review L-2).
+ * Returns the horizontal distance walked.
+ */
+export function walkTick(ant: Ant, grid: TerrainGrid, dir: 1 | -1): number {
+  const d = walkStep(ant, grid, dir);
+  if (d > 0) {
+    hazards(ant, grid, {});
+    return d;
+  }
+  stepAnt(ant, grid);
+  return 0;
+}
+
+/**
  * One tick of ant physics when it is not walking (DR-023, DR-026, DR-036):
  * flight under gravity with 2 px vertical steps, landing, fall damage,
  * BOUNCY rebound, slides, SLICK momentum, embedding, void and water.

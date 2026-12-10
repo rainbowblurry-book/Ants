@@ -146,6 +146,11 @@ export function runBotMatch(opts: BotMatchOptions): BotMatchResult {
     if (!pending) return;
     const shot =
       match.shots.length > pending.shotsBefore ? match.shots[pending.shotsBefore] : undefined;
+    if (!shot) {
+      // A rejected fire is not a shot: the memory is unchanged (review L-8).
+      pending = null;
+      return;
+    }
     const { outcome, hit } = shotOutcome(
       match,
       pending.plan,

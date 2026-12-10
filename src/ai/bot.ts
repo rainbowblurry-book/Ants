@@ -188,6 +188,7 @@ export function startBotTurn(input: BotTurnInput): BotPlanJob {
     // The shot spawns after the think, the aim settle and the fire lock (+ any walk).
     fireDelay: timing.thinkTicks + timing.settleTicks + FIRE_LOCK_TICKS + 1,
     allowMove: input.allowMove,
+    dewY: match.turns.dewY,
   });
   let plan: BotPlan | null = null;
   return {

@@ -68,8 +68,10 @@ export function knockbackSpeed(dmg: number): number {
 
 /**
  * Knockback velocity: away from the blast (blast → hurtbox centre), raised to
- * at least 25° above horizontal (DR-035). A blast straight below or at the
- * centre launches at 25° toward +x if there is no horizontal part.
+ * at least 25° above horizontal (DR-035). A blast at the centre or straight
+ * below launches straight up (90°). A blast with no horizontal part that
+ * points downward (straight above) is lifted to 25° toward +x: DR-035 does
+ * not name a side, so +x is a fixed, deterministic choice (review L-6).
  */
 export function knockbackVelocity(
   bx: number,

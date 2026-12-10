@@ -178,6 +178,25 @@ describe('DR-009 sanity numbers', () => {
     expect(Math.abs((b?.blast.x ?? 0) - 100 - 130)).toBeLessThan(4);
   });
 
+  it('a stopped Roller still pops when an ant walks into it (DR-009, review L-7)', () => {
+    const g = new TerrainGrid(960, 540);
+    g.fillRect(0, 400, 960, 140, M.SOIL);
+    const ant = createAnt(0, 0, 130, 400, -1);
+    const shot = shotOf('roller', rollBody(0, 120 - 20), 1);
+    const w = world(g, [ant]);
+    // Ball at rest 20 px away: no pop yet.
+    for (let i = 0; i < 5; i++) {
+      w.tick++;
+      stepShot(w, shot);
+    }
+    expect(blasts(shot)).toHaveLength(0);
+    // The ant walks onto the resting ball: it pops at once, long before the fuse.
+    ant.x = 100;
+    w.tick++;
+    stepShot(w, shot);
+    expect(blasts(shot)).toHaveLength(1);
+  });
+
   it('Roller on SLICK slides much further before the fuse', () => {
     const g = new TerrainGrid(2000, 540);
     g.fillRect(0, 400, 2000, 140, M.SLICK);
