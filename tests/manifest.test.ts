@@ -120,9 +120,10 @@ describe('asset manifest (DR-195)', () => {
     }
   });
 
-  it('ant frames exist in the built atlas (npm run assets)', () => {
+  it('ant frames exist in the built atlas (npm run assets)', (ctx) => {
     const file = join(root, 'public', `${ATLASES.shared.path}.json`);
-    if (!existsSync(file)) return; // built by `npm run assets` before tests in CI
+    // Built by `npm run assets` (CI runs it before the tests); shown as skipped without it.
+    if (!existsSync(file)) ctx.skip();
     const json = JSON.parse(readFileSync(file, 'utf8')) as {
       textures: { frames: { filename: string; frame: { w: number; h: number } }[] }[];
     };

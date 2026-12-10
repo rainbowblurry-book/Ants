@@ -2963,3 +2963,12 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T
 - **Status:** applied 2026-11-24 (assets step 2026-12-10).
 - **Revert plan:** restore the OVR-001 workflow.
+
+## OVR-026 · The solver refines in 0.3° and 0.3% steps
+- **Overrides:** DR-060 "a 3×3 local refine at 0.25° and 0.25% steps".
+- **Reason:** commands carry the angle in whole 0.1° and the power in whole ‰ (J9, `src/sim/commands.ts`), so 0.25° and 0.25% cannot be fired. The nearest steps that can are 0.3° (3 units) and 0.3% (3 units). Found by the stage 6 verification review: the code did this with a comment but no record.
+- **Change:** none to the code; this records it. The 3×3 refine and its sim count are unchanged.
+- **Impact:** `src/ai/solver.ts` (the refine step). The ai-cap rates were measured with it (DR-063 tuning line).
+- **Tier:** T
+- **Status:** applied (since stage 6), logged 2026-12-10.
+- **Revert plan:** none needed; a finer refine would need finer command units.

@@ -311,6 +311,12 @@
           el.hidden = false;
           document.getElementById('splash').hidden = true;
           document.getElementById('fatal-reload').focus();
+          // The screen says the game stopped: stop the game loop under it too
+          // (verification review; a match kept ticking under the overlay).
+          try {
+            var g = window.__ants && window.__ants.game;
+            if (g && g.loop) g.loop.sleep();
+          } catch (e) {}
         }
         window.__antsFatal = showFatal;
         window.addEventListener('error', (e) => {

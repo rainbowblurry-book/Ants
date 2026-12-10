@@ -31,6 +31,11 @@ test('a shared atlas that fails to load shows the fatal screen (review P-5)', as
   await page.goto('./?static=1');
   await expect(page.locator('#fatal')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#fatal-details')).toContainText('Could not load');
+  // The game loop stops under the fatal screen: the match no longer ticks.
+  const tick = () => page.evaluate(() => window.__battle?.tick() ?? -1);
+  const t1 = await tick();
+  await page.waitForTimeout(500);
+  expect(await tick()).toBe(t1);
 });
 
 test('static battle: screenshot, 12 terrain chunks, at most 3 atlas pages, texture budget', async ({
