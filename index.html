@@ -314,8 +314,7 @@
           // The screen says the game stopped: stop the game loop under it too
           // (verification review; a match kept ticking under the overlay).
           try {
-            var g = window.__ants && window.__ants.game;
-            if (g && g.loop) g.loop.sleep();
+            window.__ants?.game?.loop?.sleep();
           } catch (e) {}
         }
         window.__antsFatal = showFatal;
