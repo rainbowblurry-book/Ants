@@ -1,14 +1,40 @@
 # Progress
 
-**Current stage:** **stage 5 (M1) done** after the owner's phone test (2026-11-24). Next: **stage 6, Bot AI (HARD)**, with its own checklist page (D12 A) that also carries T09, T13 and T14 forward.
+**Current stage:** **stage 6 (Bot AI) built and reviewed**, 2026-12-10. The owner's stage 6 checklist (`ToUser/TODO.md` C-06) decides D13–D16, including the ant art. Next: **stage 7, menus, Setup and the campaign map**, after that checklist.
 
 **Owner's to-do list:** `ToUser/TODO.md` is the one place for questions, reviews and checks for the owner. This file does not copy them.
 
-> ⚠ **ANT ART: the reference is in `art/source/`, but final art is not drawn or approved yet.** The build uses placeholders only (DR-195, DR-007a): the concept cut-outs in `art/reference/placeholder/`, behind manifest keys flagged `placeholder: true`. Draw the final ant art only when the user asks.
+> ⚠ **ANT ART: drawn (R-03, the owner wrote "draw ant"), not yet approved.** The final ants are flat SVGs in `art/ants/` (`tools/draw-ants.ts`), in the game since stage 6. `ANT_ART_APPROVED = false` in `src/assets/manifest.ts` keeps them listed as `ant.art.unapproved` in `placeholders()` until the owner approves them on the stage 6 checklist (D16). On approval: set it true and add DR-007b.
 
 **Branches:** one per stage, `build/stage-NN-name`, merged to `main` when CI is green (DR-194).
 
 ## Build log
+
+### Stage 6 · Bot AI (HARD) and the ant art — built and reviewed 2026-12-10
+Branch `build/stage-06-bot-ai`. Built by three parallel subagents (error model and cap test; solver and turn planner; Battle integration) plus an ant art subagent, then a six-reviewer review of the whole codebase, three fix batches, a test-gap pass and a second, independent verification review.
+
+**Built**
+- **`src/ai/`:** `botParams.ts` (the DR-063 level curve, DR-066 think time, brain-fart chance), `error.ts` (DR-061 error draws, perceived wind, E_n bracketing, `afterShot` memory and rattled), `shotSim.ts` (headless shot on a world copy; Seed, Dewdrop and Roller run dry on the grid, Pollen and Grub on a scratch grid restored after each sim), `solver.ts` (DR-060: 15 angles × a power search, top 3 refined, 1,200 sims a turn, ≤ 250 a weapon; move-first walk; score with +20 enemy KO and −20 own-team KO, OVR-022), `bot.ts` (`startBotTurn`, `BotDriver` command script, `BotGrids`), `botMatch.ts` (headless bot-vs-bot runner, `shotOutcome`).
+- **`src/game/`:** `botConfig.ts` (`?bot=N&boss=1`, OVR-020), `botPlayer.ts` (drives the bot team through `match.push`, so timer, budget, ammo and the command log apply; `thinkFor`, a 3 ms frame deadline), `botAim.ts` (DR-129 crosshair wobble and power bar). Battle and Hud draw the bot's aim and mirror it on the dial and slider at 55%.
+- **Ant art (R-03):** 24 SVGs in `art/ants/` from `tools/draw-ants.ts` (side poses, hero poses, four faces, blue and amber with a badge); new tokens `ant-body`, `ant-shade`, `ant-mouth`, `ant-tongue`, `ant-sweat`. Review sheets: `ToUser/checklists/stage-06-ants.png`, `stage-06-ants-ingame.png`.
+- **CI (OVR-025):** older runs on a branch are cancelled, docs-only pushes skip CI, e2e runs one job per viewport (about 6 min instead of 9), checkouts keep no credentials.
+- **Logged:** OVR-020 (URL switch), OVR-021 (solve frames on a phone, re-measured), OVR-022 (own-team KO), OVR-023 (cap assert 9 to stage 8), OVR-024 (per-turn AI stream, frozen world), OVR-025 (CI).
+
+**Whole-codebase review (6 read-only subagents) and fixes**
+- **Architecture:** A-1 a bot match could not be resumed by replay (the bot drew from the hashed `ai` stream) and A-2 the plan depended on frame slicing: fixed by OVR-024, with tests that resume a bot-vs-bot match and compare plans at 12/48/96 sims a tick. A-3 one hurtbox source.
+- **Logic:** L-1 the move-first walk ignored the dew line; L-2 walking into a pool or off a ledge skipped hazards (shared `walkTick`); L-3 a Pause cancel dropped the bot's walk; L-4 a knocked-out bot ant; L-7 a stopped Roller never popped on an ant; L-8 a rejected fire counted as a shot. All fixed with tests that fail on the old code. L-6 comment corrected (the +x side for a blast straight above is kept; DR-035 names none).
+- **Performance:** P-1 bot frames reached 12–35 ms (now a 3 ms deadline); P-2 a 6.7 MB grid clone per turn (now reused, and grids carry no grid-sized work buffers); P-5 a failed atlas load started a match with no art (now the fatal screen).
+- **Security:** no high or medium findings; `npm audit` clean. S-4 applied.
+- **Maintainability:** M-2 art approval gate, M-4..M-8, M-10, M-13 fixed. M-1 (the small dial and slider ▲ ▼ promised in OVR-019 were never built) is D15 on the checklist.
+- **Testing:** 13 gaps where a mutation left the suite green (T-1..T-13) now have tests that fail under that mutation. That pass found 3 more defects, fixed: a dropped input did not start the OVR-014 waiting timer; a pickup in a pit outlived a new drop on the same floor under the dew; `stateHash` ignored a buffered command's values.
+- **Found by me:** batch 1 broke `npm run build` (an import without `.ts`); CI was red on 31b3510 and 44ec325 until e474700.
+
+**Deferred, with reasons**
+- P-3 (about 85 MB of short-lived garbage per bot turn from `stepShot`) and P-4 (terrain uploads whole chunks): sim and renderer refactors; measure on a real phone in stage 13 (R-02) first.
+- A-4 (some HUD rects outside `hudLayout`), A-5 (`twoPlayer` imports `scenes/devArena`; it goes with the stand-in arena in stage 9), A-6 (Hud rebuilt on every resize), M-9 (dead code), M-11, M-12, L-5 (puddle water on a non-water bottom, latent until stage 8 levels), L-9, S-1..S-3, S-5..S-8, T-11.
+- DR-048 says a pickup is collected "by walking onto it"; the code lets any grounded ant touching it collect it (a knocked-back ant too). PROGRESS and the tests follow the code.
+
+**Tests (final numbers in the stage close below)**
 
 ### Owner's phone test of stage 5b — 2026-11-24
 Pass: T01–T08, T10–T12, T15; not tried: T09, T13, T14; no problems. The owner closed stage 5 ("go to the next step") and asked to keep the test protocol growing. Feel notes (jagged handling, power hard to judge) wait for the final UI: `ToUser/TODO.md` R-07. Tag `m1-hotseat` at deb38a0 is for the owner to push (R-08).
@@ -405,12 +431,12 @@ These are AI-generated (Gemini) images, used **as reference only**. They are nev
 **When the art is drawn:** add a Decision Record (DR-007b) that marks DR-007a's placeholders as replaced. Re-run the preview screenshots, and check the side pose reads clearly at 88x63 and at 667x375.
 
 ## Open items
-- **Questions and checks for the owner:** all in `ToUser/TODO.md` (open: Q-01 to Q-03, Q-17, R-02, R-07, R-08). Answered items move to `ToUser/archive/ANSWERED.md`.
-- **Real-device checks** (UI.md §7, PLAN §12), for later stages: safe-area `env()` values in landscape, Hop-row thumb reach, device memory and blast ms, refitting the bot-cap constants against the real sim (stage 6).
-- **Placeholders still in the manifest:** every ant key, the weapon and pickup art, and the terrain palette. `trinketAnchor` is `null` on the ant frames until final art (DR-162, stage 12).
+- **Questions and checks for the owner:** all in `ToUser/TODO.md` (open: C-06, Q-01 to Q-03, Q-17, R-02, R-07). Answered items move to `ToUser/archive/ANSWERED.md`.
+- **Real-device checks** (UI.md §7, PLAN §12), for later stages: safe-area `env()` values in landscape, Hop-row thumb reach, device memory and blast ms, the bot's think time on a real phone (OVR-021).
+- **Placeholders still in the manifest:** the weapon and pickup art and the terrain palette; the ant art until D16 approves it. `trinketAnchor` is `null` on the ant frames until final art (DR-162, stage 12).
 - **Before stage 9:** a full code review of the whole repo (owner's request).
 - **Stage 9:** replace the OVR-009 stand-in arena with the real two-player arenas.
 - **GitHub Pages:** done by the user (Settings → Pages → Source: "GitHub Actions").
 
 ## Next step
-**Stage 6, Bot AI (HARD):** `src/ai/`, the bot turn visuals (DR-129: crosshair, power bar, HUD mirror at 55%), on the layout A HUD. End it with a checklist page (D12 A) that carries T09, T13, T14 forward.
+**Stage 7, menus, Setup and the campaign map,** after the owner's stage 6 checklist (C-06). Apply the D13–D16 answers first: D15 A means building the small ▲ ▼; D16 approval means `ANT_ART_APPROVED = true` and DR-007b.
