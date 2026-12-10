@@ -12,6 +12,7 @@
  * Z-order (DR-120): team frame < world indicators < HUD < notices < gate;
  * Pause is its own scene above.
  */
+
 import * as Phaser from 'phaser';
 import { ANT_SIDE } from '../assets/manifest';
 import { applyScreenCamera, REG_RENDER_SCALE } from '../boot/config';
@@ -58,6 +59,7 @@ import {
 import { actionOf, type BattleAction, HELD, pickIndex } from '../input/keys';
 import { clampCentre } from '../render/camera';
 import { FLIP_COST, HOP_COST, isActive } from '../sim/movement';
+import { ANT_CAPSULE } from '../sim/physics';
 import { HONEY_HEAL } from '../sim/pickups';
 import { GATE_LOCKOUT_TICKS, GATE_PAN_TICKS, type MatchEvent } from '../sim/turn';
 import { WEAPON_IDS, type WeaponId } from '../sim/weapons/types';
@@ -642,7 +644,7 @@ export class Hud extends Phaser.Scene {
 
   private recentre(): void {
     const a = this.link.match.activeAnt;
-    if (a) this.link.cam.recentre({ x: a.x, y: a.y - 22 }, this.time.now);
+    if (a) this.link.cam.recentre({ x: a.x, y: a.y - ANT_CAPSULE.centreUp }, this.time.now);
   }
 
   // ------------------------------------------------------------------ keys
@@ -772,7 +774,7 @@ export class Hud extends Phaser.Scene {
         const a = m.activeAnt;
         const v = this.link.view();
         if (this.canAim() && a) {
-          const c = worldToScreen(v, a.x, a.y - 22);
+          const c = worldToScreen(v, a.x, a.y - ANT_CAPSULE.centreUp);
           if (Math.hypot(q.x - c.x, q.y - c.y) / v.zoom <= SLING.grabR) {
             this.drag = { id: p.id, mode: 'sling', sx: q.x, sy: q.y, lx: q.x, ly: q.y };
             return;
@@ -1014,7 +1016,7 @@ export class Hud extends Phaser.Scene {
         antRect.y > 540
       : false;
     // Compare with where the camera can actually centre (it is clamped to the world).
-    const goal = ant ? clampCentre(ant.x, ant.y - 22, v.zoom) : null;
+    const goal = ant ? clampCentre(ant.x, ant.y - ANT_CAPSULE.centreUp, v.zoom) : null;
     const far = goal ? Math.hypot(v.cx - goal.x, v.cy - goal.y) > 120 : false;
     const findOn = phase === 'aim' && !!ant && isActive(ant) && (far || antOff);
     this.find.setVisible(findOn);
@@ -1044,7 +1046,7 @@ export class Hud extends Phaser.Scene {
         : null;
     this.band.clear();
     if (this.drag?.mode === 'sling' && ant) {
-      const c = worldToScreen(v, ant.x, ant.y - 22);
+      const c = worldToScreen(v, ant.x, ant.y - ANT_CAPSULE.centreUp);
       this.band.lineStyle(6, color.ink, 1).lineBetween(c.x, c.y, this.drag.lx, this.drag.ly);
       this.band.lineStyle(2, color.secondary, 1).lineBetween(c.x, c.y, this.drag.lx, this.drag.ly);
     }
@@ -1126,13 +1128,13 @@ export class Hud extends Phaser.Scene {
         e.setVisible(false);
         return;
       }
-      const p = worldToScreen(v, ant.x, ant.y - 22);
+      const p = worldToScreen(v, ant.x, ant.y - ANT_CAPSULE.centreUp);
       const c = screenToWorld(
         v,
         Math.min(worldOffset() + 936, Math.max(worldOffset() + 24, p.x)),
         Math.min(350, Math.max(188, p.y)),
       );
-      e.point(p.x, p.y, Math.hypot(ant.x - c.x, ant.y - 22 - c.y));
+      e.point(p.x, p.y, Math.hypot(ant.x - c.x, ant.y - ANT_CAPSULE.centreUp - c.y));
     });
   }
 
@@ -1265,7 +1267,7 @@ export class Hud extends Phaser.Scene {
       controls: () => [...this.L.controls],
       antScreen: (i) => {
         const a = this.link.match.ants[i];
-        return a ? worldToScreen(this.link.view(), a.x, a.y - 22) : null;
+        return a ? worldToScreen(this.link.view(), a.x, a.y - ANT_CAPSULE.centreUp) : null;
       },
       state: () => {
         const m = this.link.match;

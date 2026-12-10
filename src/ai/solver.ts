@@ -42,6 +42,7 @@
  * Never mutates the live world. Pure TS: no Phaser, no clock, no banned Math.
  */
 
+import { AIM_MAX_DECI, AIM_MIN_DECI, POWER_MAX_MILLE } from '../sim/commands.ts';
 import { type Ant, antSpeed, isActive, stepAnt, WALK_BUDGET, walkStep } from '../sim/movement.ts';
 import { ANT_CAPSULE, GRAVITY, LAUNCH_BASE, LAUNCH_RANGE } from '../sim/physics.ts';
 import type { Ammo } from '../sim/pickups.ts';
@@ -134,8 +135,8 @@ export const PRE_HP_PX = 3;
 /** Walk simulation limits (ticks). */
 const WALK_MAX_TICKS = 240;
 const REST_MAX_TICKS = 300;
-const AIM_MIN = -200;
-const AIM_MAX = 900;
+const AIM_MIN = AIM_MIN_DECI;
+const AIM_MAX = AIM_MAX_DECI;
 
 // ------------------------------------------------------------- types
 
@@ -512,7 +513,7 @@ class Search {
     const wind = weapon === 'grub' ? (this.input.trueWind ?? this.input.wind) : this.input.wind;
     const tick = src.tick + (this.input.fireDelay ?? 0) + stand.delay;
     const a = angleDeci < AIM_MIN ? AIM_MIN : Math.min(angleDeci, AIM_MAX);
-    const p = powerMille < 0 ? 0 : Math.min(powerMille, 1000);
+    const p = powerMille < 0 ? 0 : Math.min(powerMille, POWER_MAX_MILLE);
     const res = MUTATES[weapon]
       ? simulateOnScratch(
           {
@@ -606,7 +607,7 @@ class Search {
       }
       if (hi - lo <= 1) break;
       let next: number;
-      if (lo >= 0 && hi <= 1000) {
+      if (lo >= 0 && hi <= POWER_MAX_MILLE) {
         // Bracketed: interpolate, kept off the ends so the bracket shrinks.
         const t = -fLo / (fHi - fLo);
         const tc = t < 0.1 ? 0.1 : Math.min(t, 0.9);
@@ -617,7 +618,7 @@ class Search {
       }
       if (!(next > lo && next < hi) || next === p) {
         const l = Math.max(lo, 0);
-        const u = Math.min(hi, 1000);
+        const u = Math.min(hi, POWER_MAX_MILLE);
         next = (l + u) >> 1;
         if (next <= lo) next = lo + 1;
         if (next >= hi) next = hi - 1;

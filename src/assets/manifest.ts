@@ -12,6 +12,7 @@
  *
  * No Phaser import: the build tools and the node tests read this file.
  */
+import { ANT_CAPSULE } from '../sim/physics';
 import { color } from '../ui/theme.ts';
 
 /** Raster scale of every atlas frame: art is drawn at 2x and shown at 0.5 (DR-088). */
@@ -131,7 +132,12 @@ export const FACES = ['cocky', 'aim', 'oops', 'dizzy'] as const;
  * hurtbox is a capsule 22 px above the feet.
  */
 export const ANT_SIDE = { w: 88, h: 63 } as const;
-const ANT_HURTBOX = { centreUp: 22, halfSeg: 12, r: 16 } as const;
+// The sim owns the capsule (physics.ts); the manifest mirrors it, never a copy (DR-195).
+const ANT_HURTBOX = {
+  centreUp: ANT_CAPSULE.centreUp,
+  halfSeg: ANT_CAPSULE.halfSeg,
+  r: ANT_CAPSULE.radius,
+} as const;
 /** Results shows the hero at 160 tall (UI.md §5); the 120x150 art frame keeps its 4:5 aspect. */
 export const ANT_HERO = { w: 128, h: 160 } as const;
 /** Head-only faces: square for the 64 px Dot avatar (UI.md §4). */
@@ -318,10 +324,18 @@ export const TERRAIN_PALETTE_PLACEHOLDER: TerrainPalette = {
 };
 
 /** Every placeholder still in the manifest (the stage 13 release gate reads this). */
+/**
+ * R-03: the ant art in art/ants is drawn (tools/draw-ants.ts) but waits for the
+ * owner's approval (DR-007a; DR-007b records it). Until then the release gate
+ * lists it. Flip to true in the same commit as DR-007b.
+ */
+export const ANT_ART_APPROVED = false;
+
 export function placeholders(): string[] {
   const keys = Object.entries(ASSETS)
     .filter(([, e]) => e.placeholder)
     .map(([k]) => k);
   if (TERRAIN_PALETTE_PLACEHOLDER.placeholder) keys.push('terrain.palette');
+  if (!ANT_ART_APPROVED) keys.push('ant.art.unapproved');
   return keys;
 }

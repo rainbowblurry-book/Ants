@@ -4,6 +4,7 @@
  * ai-cap test (DR-065 "test mode with a fixed angle").
  */
 
+import { POWER_MAX_MILLE } from '../sim/commands.ts';
 import type { WeaponId, World } from '../sim/weapons/index.ts';
 import type { WindField } from '../sim/wind.ts';
 import { type ShotSimResult, simulateShot } from './shotSim.ts';
@@ -39,7 +40,7 @@ export function bisectPower(input: BisectInput): BisectResult {
   if (!shooter) throw new RangeError('bisectPower: no shooter');
   const dir = shooter.facing;
   let lo = 0;
-  let hi = 1000;
+  let hi = POWER_MAX_MILLE;
   let best: BisectResult | null = null;
   let bestErr = Number.POSITIVE_INFINITY;
   let sims = 0;

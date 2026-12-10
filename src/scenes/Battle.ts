@@ -1,6 +1,6 @@
 /**
- * Battle scene (stages 4 and 5, HANDOFF §3): draws the sim with placeholder
- * art and runs the M1 two-player hot seat.
+ * Battle scene (stages 4 to 6, HANDOFF §3): draws the sim with the manifest
+ * art and runs the M1 two-player hot seat, and bot turns (stage 6).
  *
  * The scene owns a Match and runs it on a fixed 60 Hz step (PLAN §1). It only
  * reads sim state and sends commands through `match.push` (DR-010), so
@@ -14,7 +14,7 @@
  * texture memory (DR-014); `?seed=N` fixes the match seed; `?hand=left`
  * mirrors the HUD (Settings arrive in stage 7); `?assist=1` turns on the
  * 1.0 s aim preview; `?bot=N` (and `&boss=1`) makes Amber a bot at AI level
- * N (proposed OVR-020, until the stage 7 menus).
+ * N (OVR-020, until the stage 7 menus).
  */
 import * as Phaser from 'phaser';
 import { BOT_SIMS_PER_FRAME } from '../ai/bot';
@@ -42,7 +42,7 @@ import { defaultTwoPlayer, type TwoPlayerSetup } from '../save/schema';
 import { SaveStore } from '../save/store';
 import type { CommandBody } from '../sim/commands';
 import { Match } from '../sim/match';
-import { GRAVITY, launchVelocity } from '../sim/physics';
+import { ANT_CAPSULE, GRAVITY, launchVelocity } from '../sim/physics';
 import type { MatchEvent } from '../sim/turn';
 import { muzzle, WEAPONS } from '../sim/weapons/index';
 import { CALM } from '../sim/wind';
@@ -600,7 +600,7 @@ export class Battle extends Phaser.Scene {
       const e = ev[this.eventIndex] as MatchEvent;
       if (e.kind === 'phase') {
         const a = this.match.ants[e.ant];
-        this.cam.onPhase(e.phase, a ? { x: a.x, y: a.y - 22 } : null, now);
+        this.cam.onPhase(e.phase, a ? { x: a.x, y: a.y - ANT_CAPSULE.centreUp } : null, now);
         if (e.phase === 'turnEnd' || e.phase === 'matchEnd') this.saveAtTurnEnd();
       }
     }

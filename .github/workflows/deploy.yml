@@ -33,6 +33,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      # The manifest test reads the built atlas (review finding M-8).
+      - run: npm run assets
       - run: npm test
 
   # Owner, 2026-11-24: one e2e job per viewport, run side by side.

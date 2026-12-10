@@ -26,7 +26,7 @@
  */
 import { AIM_MAX_DECI, AIM_MIN_DECI, POWER_MAX_MILLE } from '../sim/commands.ts';
 import { blastDistance } from '../sim/damage.ts';
-import { WIND_K } from '../sim/physics.ts';
+import { LAUNCH_BASE, LAUNCH_RANGE, WIND_K } from '../sim/physics.ts';
 import type { Rng } from '../sim/rng.ts';
 import type { WindField } from '../sim/wind.ts';
 import { campaignLevel, canBeRattled, detLn } from './botParams.ts';
@@ -318,7 +318,7 @@ export function missFromImpact(
   if (r < 1 || powerMille <= 0) return 0;
   const dir = targetX >= shooterX ? 1 : -1;
   const dr = (impactX - targetX) * dir;
-  const pv = 0.62 * powerMille;
-  const rel = ((dr / r) * (100 + pv)) / (2 * pv);
+  const pv = (LAUNCH_RANGE / 1000) * powerMille;
+  const rel = ((dr / r) * (LAUNCH_BASE + pv)) / (2 * pv);
   return clamp(rel, -MAX_MISS_POWER, MAX_MISS_POWER);
 }

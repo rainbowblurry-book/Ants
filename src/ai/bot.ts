@@ -17,11 +17,13 @@
  * tick by tick on a copy of the ant.
  */
 
-import type { CommandBody } from '../sim/commands.ts';
+import { AIM_MAX_DECI, AIM_MIN_DECI, type CommandBody, POWER_MAX_MILLE } from '../sim/commands.ts';
 import type { Match } from '../sim/match.ts';
 import { WALK_SPEED } from '../sim/movement.ts';
 import { SIM_HZ } from '../sim/physics.ts';
+import { Rng, streamSeed } from '../sim/rng.ts';
 import { FIRE_LOCK_TICKS } from '../sim/turn.ts';
+import type { World } from '../sim/weapons/index.ts';
 import { drawErrors, fireValues, perceivedWind, pickCandidate, type ShotErrors } from './error.ts';
 import { type BotMove, type SolverJob, type SolverResult, startSolver } from './solver.ts';
 import type { BotJob, BotMemory, BotParams, BotTurnPlan, Candidate, MovePlan } from './types.ts';
@@ -127,8 +129,8 @@ function buildPlan(
     move: res.move,
     weapon: chosen.weapon,
     facing: chosen.facing,
-    angleDeci: clampInt(fv.angleDeci, -200, 900),
-    powerMille: clampInt(fv.powerMille, 0, 1000),
+    angleDeci: clampInt(fv.angleDeci, AIM_MIN_DECI, AIM_MAX_DECI),
+    powerMille: clampInt(fv.powerMille, 0, POWER_MAX_MILLE),
     target: chosen.target,
     memory: fv.memory,
     chosen,
@@ -136,22 +138,53 @@ function buildPlan(
   };
 }
 
+/** OVR-024: the AI stream for the current turn, a pure function of (seed, levelId, turn). */
+export function botTurnRng(match: Match): Rng {
+  return Rng.fromString(`${streamSeed(match.seed, match.levelId, 'ai')}:turn:${match.turns.turn}`);
+}
+
+/**
+ * OVR-024: a frozen copy of the match world for one bot turn: the ants, the
+ * grid, the tick and the spread stream state are copied, so later match steps
+ * cannot change what the solver sees. The wind field is shared: it is a pure
+ * function of (x, y, tick) between turn starts (wind.ts).
+ */
+export function freezeWorld(match: Match): World {
+  const w = match.world;
+  return {
+    ...w,
+    grid: w.grid.clone(),
+    ants: w.ants.map((a) => ({ ...a })),
+    pickups: w.pickups.map((p) => ({ ...p })),
+    tick: match.tick,
+    spread: new Rng(w.spread.getState()),
+  };
+}
+
 export function startBotTurn(input: BotTurnInput): BotPlanJob {
   const match = input.match;
   const me = match.world.ants[input.ant];
   if (!me) throw new RangeError('startBotTurn: no ant');
+  // OVR-024: this turn's own AI stream, derived from (seed, level, turn). The
+  // bot never draws from the hashed `match.streams.ai`, so a match stays a pure
+  // function of (seed, levelId, command log) and a bot match can be replayed.
+  const rng = botTurnRng(match);
   // DR-061: every ai-stream draw of this shot, up front.
-  const errors = drawErrors(match.streams.ai, input.params);
-  const wind = perceivedWind(match.world.wind, errors);
+  const errors = drawErrors(rng, input.params);
+  // OVR-024: the solver plans on a frozen copy of the world taken now. The
+  // live match keeps stepping while the job is sliced over frames, so reading
+  // it would make the plan depend on frame timing (tick-dependent wind).
+  const world = freezeWorld(match);
+  const wind = perceivedWind(world.wind, errors);
   const timing = botTiming(input.params);
   const ammo = match.ammo[me.team];
   if (!ammo) throw new RangeError('startBotTurn: no ammo pool for the team');
   const solver: SolverJob = startSolver({
-    world: match.world,
+    world,
     shooter: input.ant,
     ammo,
     wind,
-    trueWind: match.world.wind,
+    trueWind: world.wind,
     // The shot spawns after the think, the aim settle and the fire lock (+ any walk).
     fireDelay: timing.thinkTicks + timing.settleTicks + FIRE_LOCK_TICKS + 1,
     allowMove: input.allowMove,

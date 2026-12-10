@@ -2809,7 +2809,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Change:** when no dry standing point is within 200 px, the ant goes to the nearest dry standing point anywhere on the map. Only with none at all is it knocked out. It still loses its next turn (Q-06 A).
 - **Impact:** `src/sim/movement.ts` (`dryStandingPoint` search), `tests/movement.test.ts`. Replays from before differ in this case only.
 - **Tier:** G
-- **Status:** approved by the owner 2026-11-17. To apply in stage 5b.
+- **Status:** approved by the owner 2026-11-17. Applied in stage 5b.
 - **Revert plan:** keep the 200 px search only.
 
 ## OVR-012 · The dew warning comes 3 rounds before the dew
@@ -2818,7 +2818,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Change:** the warning round is `dewFromRound − 3` (18 normally, 27 on bosses). The value for normal levels does not change.
 - **Impact:** `src/sim/turn.ts` (`defaultRules`, the boss rules in stage 9), `tests/turn.test.ts`.
 - **Tier:** G
-- **Status:** approved by the owner 2026-11-17. To apply in stage 5b.
+- **Status:** approved by the owner 2026-11-17. Applied in stage 5b.
 - **Revert plan:** set the warning round back to 18.
 
 
@@ -2844,7 +2844,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
   - The campaign does not change: no gate, the timer runs at once (DR-043).
 - **Impact:** `src/sim/turn.ts` (`TurnRules.timerOnInput`), `src/game/twoPlayer.ts`, `src/save/schema.ts` (`TwoPlayerSetup.passPhone`), `src/scenes/Hud.ts`, `tests/turn.test.ts`, `tests/input.test.ts`, e2e. The versus slot keeps the setup, so a resumed match uses the same rule.
 - **Tier:** G
-- **Status:** approved by the owner 2026-11-24 (D04 A with the comment). To apply in stage 5b.
+- **Status:** approved by the owner 2026-11-24 (D04 A with the comment). Applied in stage 5b.
 - **Revert plan:** set `passPhone` on by default.
 
 ## OVR-015 · "Hit own team", off by default
@@ -2854,7 +2854,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Builder's reading (check in T11):** "own team" includes the shooter, and "not hit" includes no knockback.
 - **Impact:** `src/sim/damage.ts` (`applyBlast`), `src/sim/weapons/types.ts` (`World.friendlyFire`), `src/sim/match.ts`, `src/game/twoPlayer.ts`, `src/save/schema.ts` (`TwoPlayerSetup.hitOwnTeam`), `tests/damage.test.ts`.
 - **Tier:** G
-- **Status:** approved by the owner 2026-11-24 (D05 B). To apply in stage 5b.
+- **Status:** approved by the owner 2026-11-24 (D05 B). Applied in stage 5b.
 - **Revert plan:** default the setting to on.
 
 ## OVR-016 · A ceiling for ants at the top of the map
@@ -2863,7 +2863,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Change:** an ant's head (the 44 px head probe) cannot go above y = 0. A rising ant that reaches it stops rising (vy = 0) and falls. The side walls at x 24 and 936 (DR-026) stay as they are. Projectiles still fly out of the top and come back (DR-026). The bottom does not change.
 - **Impact:** `src/sim/movement.ts` (`airTick`), `tests/movement.test.ts`. Replays from before differ only when an ant was thrown that high.
 - **Tier:** G
-- **Status:** approved by the owner 2026-11-24 (D06 A). To apply in stage 5b.
+- **Status:** approved by the owner 2026-11-24 (D06 A). Applied in stage 5b.
 - **Revert plan:** delete the ceiling check.
 
 ## OVR-017 · One angle and power per ant
@@ -2872,7 +2872,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Change:** each ant remembers one angle and one power. Changing weapon keeps them. The first shot still starts at 45° and 60% (DR-033). Input only; the sim does not change.
 - **Impact:** `src/input/aim.ts` (`AimMemory`), `tests/input.test.ts`.
 - **Tier:** G
-- **Status:** approved by the owner 2026-11-24 (D09 A). To apply in stage 5b.
+- **Status:** approved by the owner 2026-11-24 (D09 A). Applied in stage 5b.
 - **Revert plan:** key the memory by ant and weapon again.
 
 ## OVR-018 · A calmer world view: one tag, the walk bar at the ant, wind and dew notices
@@ -2887,7 +2887,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Builder's reading:** the D07 hint shows once per match; the tags tapped open close at TurnEnd.
 - **Impact:** `src/hud/readouts.ts`, `src/hud/controls.ts`, `src/scenes/Hud.ts`, `src/i18n/en.json`, `tests/input.test.ts`, e2e. Where the bar and the buttons sit on screen comes with the D02 layout pick.
 - **Tier:** G
-- **Status:** approved by the owner 2026-11-24. To apply in stage 5b.
+- **Status:** approved by the owner 2026-11-24. Applied in stage 5b.
 - **Revert plan:** show every tag again, put the move bar back in the cluster, remove the two notices.
 
 ## OVR-019 · Battle HUD layout A: move left, shoot right
@@ -2943,3 +2943,21 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Status:** applied 2026-11-24.
 - **Revert plan:** none needed; stage 8 closes it.
 
+## OVR-024 · Each bot turn has its own AI stream and plans on a frozen world
+- **Overrides:** DR-011 (how the `ai` stream is consumed; the stream list is unchanged), DR-060 (the solver input).
+- **Reason:** review findings A-1 and A-2 (stage 6 code review, reproduced). (1) The bot drew from `match.streams.ai`, which is hashed into the match state, but no command records those draws, so a bot match was no longer a pure function of (seed, levelId, command log): the DR-047 save-by-replay failed at every TurnEnd. (2) The solver read the live match world while the scene sliced it over frames; with tick-dependent wind (Oscillate) the plan changed with the frame rate and device speed (3 different plans for one seed at 12/48/96 sims per tick).
+- **Change:** each bot turn draws from `Rng.fromString(streamSeed(seed, levelId, 'ai') + ':turn:' + turn)` (`botTurnRng` in `src/ai/bot.ts`); `match.streams.ai` is no longer drawn from during play. The solver gets `freezeWorld(match)`: copies of the grid, ants, pickups, spread stream state and the tick at turn start. Same physics, same caps.
+- **Still open for stage 7:** a resumed bot match also needs each bot team's `BotMemory` (bracketing, rattled) in the match slot; until then bot matches are not saved (OVR-020).
+- **Impact:** `src/ai/bot.ts`, `tests/bot-determinism.test.ts` (both tests fail on the old code and pass now).
+- **Tier:** T
+- **Status:** applied 2026-12-10.
+- **Revert plan:** none wanted; the old behaviour broke replay.
+
+## OVR-025 · Faster CI on the owner's request
+- **Overrides:** OVR-001 (the workflow's trigger and job list), DR-017 / PLAN §11 workflow shape.
+- **Reason:** the owner asked on 2026-11-24 for: newer pushes cancel older runs, no CI for docs-only changes, e2e split by viewport, keep coding while CI runs.
+- **Change:** `paths-ignore: docs/**, ToUser/**` on push and pull_request (a docs-only push to `main` therefore does not redeploy; nothing deployed lives there); `cancel-in-progress` on every branch except `main` (a Pages deploy is never cut off); the e2e job is a matrix over the 3 Playwright projects with one artifact each; the unit-test job builds the atlas first (`npm run assets`, review finding M-8). Measured: a full run about 6 min instead of about 9.
+- **Impact:** `.github/workflows/deploy.yml`.
+- **Tier:** T
+- **Status:** applied 2026-11-24 (assets step 2026-12-10).
+- **Revert plan:** restore the OVR-001 workflow.
