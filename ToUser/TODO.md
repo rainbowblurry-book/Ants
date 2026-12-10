@@ -22,7 +22,7 @@ Updated: 2026-12-10, stage 6 (Bot AI and the ant art) built. How to use this fil
 
 ### C-06 · Stage 6 checklist page
 - **Status:** open. **Needed before:** stage 7.
-- **Where:** the stage 6 checklist page (link in the chat; source `ToUser/checklists/stage-06.html`). Answers save on the page.
+- **Where:** https://claude.ai/artifact/211ovC2CfN6yFwSMERE3A3 (source `ToUser/checklists/stage-06.html`). Answers save on the page; the builder reads them from its `answers` store.
 - **What is on it:**
   - **D13 (OVR-021):** the bot may think longer on a slow phone.
   - **D14 (OVR-022):** the bot avoids knocking out its own ants.
