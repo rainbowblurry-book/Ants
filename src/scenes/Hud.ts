@@ -1279,6 +1279,8 @@ export class Hud extends Phaser.Scene {
       'banner',
       winner === null ? 'ink' : teamFill(winner),
     );
+    // From the menus the match end hands over to Results, which has Rematch (DR-145).
+    if (this.link.handoff) return;
     new Button(this, {
       id: 'rematch',
       rect: this.L.rects.gate as Rect,

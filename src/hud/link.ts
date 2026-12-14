@@ -61,6 +61,16 @@ export interface BattleLink {
   restart(): void;
   /** "Match saved" or "Saving is off" (DR-173). */
   saving(): boolean;
+  /** The campaign level, or null (two-player, or the dev entry): Pause's caption. */
+  level: number | null;
+  /** Quit to map is available (a match started from the menus, DR-171). */
+  canQuit: boolean;
+  /** Quit to map (campaign) or to Setup (versus); the match slot is kept (DR-171). */
+  quit(): void;
+  /** The Settings dialog (HTML); `onClose` runs when it closes (DR-170). */
+  settings(onClose: () => void): void;
+  /** The match end hands over to Results, so the Hud shows no Rematch of its own. */
+  handoff: boolean;
 }
 
 /** Logical screen position of a world point under a camera view. */

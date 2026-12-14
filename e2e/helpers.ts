@@ -13,7 +13,12 @@ export async function openGame(
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
-  await page.goto(`./${query}`);
+  // The game starts at Boot now; the Battle tests use the direct-entry path (`?scene=battle`).
+  const q =
+    hook === '__battle' && !/[?&]scene=/.test(query)
+      ? `${query.includes('?') ? query : '?'}${query.includes('?') && query.length > 1 ? '&' : ''}scene=battle`
+      : query;
+  await page.goto(`./${q}`);
   await page.waitForFunction(
     (h) => (window as unknown as Record<string, { ready?: boolean }>)[h]?.ready === true,
     hook,

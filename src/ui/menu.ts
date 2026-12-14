@@ -23,7 +23,7 @@ import {
 import { FocusManager } from './focus';
 import { type LayoutService, REG_LAYOUT, worldOffset } from './layout';
 import { menuShift } from './menuShift';
-import type { SceneKey } from './nav';
+import type { BackSource, NavAction, SceneKey } from './nav';
 import { type NavHost, REG_NAV } from './navHost';
 import { type ColorToken, color, cssColor } from './theme';
 import { transition } from './transition';
@@ -85,6 +85,8 @@ export abstract class MenuScene extends Phaser.Scene {
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, off);
     }
     this.focus.setBack(() => this.host.esc());
+    this.host.setHandler((a, src) => this.onBack(a, src));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.host.setHandler(null));
     this.build(this.seed);
     new FocusRing(this, this.focus);
     bindFocusKeys(this, this.focus);
@@ -93,6 +95,11 @@ export abstract class MenuScene extends Phaser.Scene {
       if (window.__menu?.scene === this.scene.key) window.__menu = undefined;
     });
     this.game.events.emit('menu-ready', this.scene.key);
+  }
+
+  /** The scene's back rule (DR-090): a `goto` goes back one history entry; scenes override the rest. */
+  protected onBack(action: NavAction, source: BackSource): void {
+    if (action.kind === 'goto') this.goBackTo(action.scene, 1, source);
   }
 
   /** Left and right edges of the stage with the safe insets applied. */

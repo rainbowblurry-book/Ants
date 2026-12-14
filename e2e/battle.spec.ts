@@ -28,7 +28,7 @@ test('boots: splash leaves, canvas is labelled, nothing crashes', async ({ page 
 
 test('a shared atlas that fails to load shows the fatal screen (review P-5)', async ({ page }) => {
   await page.route('**/gen/shared*.png', (r) => r.abort());
-  await page.goto('./?static=1');
+  await page.goto('./?scene=battle&static=1');
   await expect(page.locator('#fatal')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#fatal-details')).toContainText('Could not load');
   // The game loop stops under the fatal screen: the match no longer ticks.

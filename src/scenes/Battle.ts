@@ -30,7 +30,11 @@ import type { RenderScale } from '../boot/renderScale';
 import { shownAim } from '../game/botAim';
 import { botSetup, parseBotConfig } from '../game/botConfig';
 import { type BotPhase, BotPlayer, thinkFor } from '../game/botPlayer';
+import { botOf, campaignMatch, type LevelDef, levelDef } from '../game/campaign';
+import { type BattleStart, type ResultData, SCENE } from '../game/flow';
+import { applyCampaign, campaignResult, finishOf, versusResult } from '../game/results';
 import { versusMatch } from '../game/twoPlayer';
+import { openSettings } from '../html/settings';
 import type { AimPreview, BattleLink } from '../hud/link';
 import { AimMemory } from '../input/aim';
 import { CameraDirector } from '../render/camera';
@@ -39,7 +43,8 @@ import { AntSprite, PickupSprites, ShotSprites, type Snapshot, snapshot } from '
 import { TerrainView } from '../render/terrainView';
 import { clearSlot, slotOf, writeSlot } from '../save/matchSlot';
 import { defaultTwoPlayer, type TwoPlayerSetup } from '../save/schema';
-import { SaveStore } from '../save/store';
+import { REG_SAVE, type SaveService } from '../save/service';
+import type { SaveStore } from '../save/store';
 import type { CommandBody } from '../sim/commands';
 import { Match } from '../sim/match';
 import { ANT_CAPSULE, GRAVITY, launchVelocity } from '../sim/physics';
@@ -50,8 +55,9 @@ import { image, loadSharedAssets } from '../ui/assets';
 import { modalOpen } from '../ui/ConfirmModal';
 import { type LayoutService, REG_LAYOUT, worldOffset } from '../ui/layout';
 import { reducedMotion } from '../ui/motion';
-import { Nav } from '../ui/nav';
+import { type NavHost, REG_NAV } from '../ui/navHost';
 import { color, tokens } from '../ui/theme';
+import { transition } from '../ui/transition';
 import { devArenaAnts, devArenaGrid } from './devArena';
 import { HUD_KEY, type Hud } from './Hud';
 import { PAUSE_KEY, type Pause } from './Pause';
@@ -63,6 +69,8 @@ const BOT_CROSS = { r: 18, stroke: 4, outline: 2, tickIn: 10, tickOut: 26 } as c
 const BOT_BAR = { w: 16, h: 72, outline: 3 } as const;
 /** Solver sims per tick when a test steps the sim through the hook (no frames run between). */
 const HOOK_SIMS = BOT_SIMS_PER_FRAME;
+/** How long the end banner shows before Results takes over (render time, ms). */
+const END_HOLD_MS = 1600;
 
 export interface BattleHook {
   ready: boolean;
@@ -103,6 +111,13 @@ export interface BattleHook {
   ): Promise<{ bad: number; checked: number; samples: number[][] }>;
   /** The `?bot` driver (proposed OVR-020), or null in a hot-seat match. */
   bot(): BotHook | null;
+  /**
+   * Test hook: knocks out every ant of a team and runs the sim until the match is decided,
+   * so an e2e walk reaches Results without playing. It breaks replay determinism on purpose.
+   */
+  knockOut(team: number): void;
+  /** What started this Battle: `campaign:N`, `versus`, or `dev` (the direct-entry path). */
+  mode(): string;
 }
 
 export interface BotHook {
@@ -181,7 +196,19 @@ export class Battle extends Phaser.Scene {
   private ring!: Phaser.GameObjects.Image;
   private setup: TwoPlayerSetup = defaultTwoPlayer();
   private store: SaveStore | null = null;
-  private nav: Nav | null = null;
+  private svc: SaveService | null = null;
+  private host: NavHost | null = null;
+  /** What the menus handed over, or null on the dev direct-entry path (`?scene=battle`). */
+  private start: BattleStart | null = null;
+  private level: LevelDef | null = null;
+  private matchSeed = 0;
+  private relaxed = false;
+  private names: [string, string] = ['Blue Caps', 'Amber Caps'];
+  /** Scene time the match end hands over to Results, or 0. */
+  private finishAt = 0;
+  private finishing = false;
+  /** The slot is rewritten after the bot's `report()` (OVR-029). */
+  private rewriteSlot = false;
   /** Focus was lost during Resume's ready delay: land on Pause again (DR-171). */
   private interrupted = false;
   /** `?bot` (OVR-020): the driver of the bot team, or null. */
@@ -195,10 +222,28 @@ export class Battle extends Phaser.Scene {
     super(BATTLE_KEY);
   }
 
-  init(): void {
-    // Phaser reuses the scene instance on restart: reset the per-run bot state.
+  init(data?: BattleStart): void {
+    // Phaser reuses the scene instance on restart: reset every per-run field.
+    this.start = data ?? null;
     this.bot = null;
     this.botShown = null;
+    this.level = null;
+    this.finishAt = 0;
+    this.finishing = false;
+    this.rewriteSlot = false;
+    this.loop = new FixedStep();
+    this.prev = null;
+    this.alpha = 1;
+    this.eventIndex = 0;
+    this.shotEventIndex = new WeakMap();
+    this.blastCount = 0;
+    this.lastBlastAt = null;
+    this.frozen = null;
+    this.frameMs = [];
+    this.link = null;
+    this.interrupted = false;
+    this.store = null;
+    this.memText = null;
   }
 
   preload(): void {
@@ -208,9 +253,13 @@ export class Battle extends Phaser.Scene {
   create(): void {
     this.s = this.registry.get(REG_RENDER_SCALE) as RenderScale;
     const params = new URLSearchParams(location.search);
-    this.staticMode = params.get('static') === '1';
-    // Until the stage 7 Setup screen: dev switches for the two new options (OVR-014, OVR-015).
-    const botCfg = this.staticMode ? null : parseBotConfig(location.search);
+    this.svc = (this.registry.get(REG_SAVE) as SaveService | undefined) ?? null;
+    this.host = (this.registry.get(REG_NAV) as NavHost | undefined) ?? null;
+    this.store = this.svc?.store ?? null;
+    const menus = this.start !== null && this.svc !== null;
+    this.staticMode = !menus && params.get('static') === '1';
+    // The dev direct entry (`?scene=battle`): switches for the options and a bot (OVR-014/015/020).
+    const botCfg = this.staticMode || menus ? null : parseBotConfig(location.search);
     this.bot = botCfg ? new BotPlayer(botCfg) : null;
     this.setup = botSetup(
       {
@@ -220,10 +269,8 @@ export class Battle extends Phaser.Scene {
       },
       botCfg,
     );
+    this.names = [...this.setup.names] as [string, string];
     this.ants = [];
-    this.eventIndex = 0;
-    this.prev = null;
-    this.interrupted = false;
     this.dots = [];
 
     const cam = this.cameras.main;
@@ -245,11 +292,20 @@ export class Battle extends Phaser.Scene {
         wind: CALM,
         ants: devArenaAnts(grid),
       });
+    } else if (menus && this.start) {
+      this.match = this.buildFromStart(this.start);
     } else {
       // A fresh match seed on every start (DR-182); `?seed=` fixes it for tests.
       const seedParam = params.get('seed');
       const seed = seedParam !== null && /^\d+$/.test(seedParam) ? Number(seedParam) : randomSeed();
+      this.matchSeed = seed;
       this.match = new Match(versusMatch(this.setup, seed));
+    }
+    if (this.start?.resumed) {
+      // A resumed match replays its log: the events before now are not handled again.
+      this.eventIndex = this.match.events.length;
+      for (const shot of [...this.match.shots, ...(this.match.shot ? [this.match.shot] : [])])
+        this.shotEventIndex.set(shot, shot.events.length);
     }
     const grid = this.match.terrain;
 
@@ -291,14 +347,43 @@ export class Battle extends Phaser.Scene {
 
   // ------------------------------------------------------------ stage 5
 
+  /** The match of a Battle the menus started (DR-012): a campaign level or a versus setup. */
+  private buildFromStart(start: BattleStart): Match {
+    const svc = this.svc as SaveService;
+    if (start.kind === 'campaign') {
+      const level = levelDef(start.level);
+      if (!level) throw new Error(`battle: no level ${start.level}`);
+      this.level = level;
+      this.relaxed = start.resumed?.relaxed ?? svc.settings.relaxedTurns;
+      this.bot = new BotPlayer(botOf(level));
+      if (start.resumed?.botMemory) {
+        this.bot.memory = { ...start.resumed.botMemory } as unknown as typeof this.bot.memory;
+      }
+      this.matchSeed = level.seed;
+      return start.resumed?.match ?? new Match(campaignMatch(level, this.relaxed));
+    }
+    this.setup = start.setup;
+    this.names = [...start.setup.names] as [string, string];
+    this.matchSeed = start.matchSeed ?? randomSeed();
+    return start.resumed?.match ?? new Match(versusMatch(start.setup, this.matchSeed));
+  }
+
   private startHud(params: URLSearchParams): void {
-    this.store = new SaveStore(() => window.localStorage);
+    const settings = this.svc?.settings;
+    const menus = this.start !== null;
+    const hint = this.start?.kind === 'campaign' && this.start.hint === true;
     const link: BattleLink = {
       match: this.match,
-      names: [...this.setup.names] as [string, string],
-      versus: true,
-      handed: params.get('hand') === 'left' ? 'left' : 'right',
-      assist: params.get('assist') === '1',
+      names: this.names,
+      versus: menus ? this.start?.kind === 'versus' : true,
+      handed: menus
+        ? settings?.leftHanded
+          ? 'left'
+          : 'right'
+        : params.get('hand') === 'left'
+          ? 'left'
+          : 'right',
+      assist: menus ? hint || (settings?.assist ?? false) : params.get('assist') === '1',
       aims: new AimMemory(),
       weapon: ['seed', 'seed'],
       preview: null,
@@ -312,33 +397,36 @@ export class Battle extends Phaser.Scene {
       resumePlay: () => this.resumePlay(),
       restart: () => this.restartMatch(),
       saving: () => this.store?.persistent ?? false,
+      level: this.level?.id ?? null,
+      canQuit: menus,
+      quit: () => this.quit(),
+      settings: (onClose) => {
+        if (!this.svc) return onClose();
+        openSettings({ save: this.svc, onClose, game: this.game });
+      },
+      handoff: menus,
     };
     this.link = link;
     this.scene.launch(HUD_KEY, link);
     this.scene.bringToTop(HUD_KEY);
 
-    // Auto-pause (DR-171): hidden tab, blur, portrait; Android back opens Pause (DR-090).
+    // Auto-pause (DR-171): hidden tab and blur; Android back opens Pause (DR-090). Portrait
+    // freezes the whole game behind the rotate screen (DR-094, main.ts), not through Pause.
     const onHidden = () => {
       if (document.visibilityState === 'hidden') this.openPause();
     };
     const onBlur = () => this.openPause();
-    const portrait = window.matchMedia?.('(orientation: portrait) and (pointer: coarse)');
-    const onPortrait = (e: MediaQueryListEvent) => {
-      if (e.matches) this.openPause();
-    };
     document.addEventListener('visibilitychange', onHidden);
     window.addEventListener('blur', onBlur);
-    portrait?.addEventListener('change', onPortrait);
-    this.nav = new Nav(history, (a) => {
+    this.host?.setHandler((a) => {
       if (a.kind === 'openPause') this.openPause();
     });
-    const detach = this.nav.attach(window);
-    this.nav.forward('battle');
+    // The dev entry has no screen before it: one history step, like any forward screen.
+    if (!menus) this.host?.arrive('battle', 'forward');
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('blur', onBlur);
-      portrait?.removeEventListener('change', onPortrait);
-      detach();
+      this.host?.setHandler(null);
       this.link = null;
     });
   }
@@ -356,7 +444,7 @@ export class Battle extends Phaser.Scene {
     (this.scene.get(HUD_KEY) as Hud | null)?.releaseAll();
     this.scene.pause(HUD_KEY);
     this.scene.pause();
-    this.nav?.pushLayer('pause', () => {
+    this.host?.nav.pushLayer('pause', () => {
       const p = this.scene.get(PAUSE_KEY) as { resume?: () => void } | null;
       p?.resume?.();
     });
@@ -375,7 +463,7 @@ export class Battle extends Phaser.Scene {
       this.scene.bringToTop(PAUSE_KEY);
       return;
     }
-    this.nav?.removeLayer('pause');
+    this.host?.nav.removeLayer('pause');
     // DR-171 / DR-015: buffered input is cleared; a logged command, so replays match.
     this.match.push({ kind: 'cancel' });
     link.paused = false;
@@ -385,31 +473,128 @@ export class Battle extends Phaser.Scene {
   }
 
   private restartMatch(): void {
-    if (this.store) clearSlot(this.store, 'versus');
+    if (this.store) clearSlot(this.store, this.slotMode());
     this.scene.stop(PAUSE_KEY);
     this.scene.stop(HUD_KEY);
+    this.host?.nav.removeLayer('pause');
     this.loop = new FixedStep();
-    this.scene.restart();
+    // A versus Restart draws a fresh match seed (DR-182); a level keeps its map and wind (DR-140).
+    const again: BattleStart | undefined = this.start
+      ? this.start.kind === 'campaign'
+        ? { kind: 'campaign', level: this.start.level, ...(this.start.hint ? { hint: true } : {}) }
+        : { kind: 'versus', setup: this.start.setup }
+      : undefined;
+    this.scene.restart(again);
   }
 
-  /** DR-047: the versus slot is written at every TurnEnd and cleared at the end. */
-  private saveAtTurnEnd(): void {
-    // A bot match is not saved: the versus slot is the hot seat's, and a resume would also
-    // need the bot's BotMemory across turns (OVR-024 replays the rest; stage 7 decides the
-    // bot slots).
-    if (!this.store || this.staticMode || this.bot) return;
-    if (this.match.over || this.match.result) {
-      clearSlot(this.store, 'versus');
+  private slotMode(): 'campaign' | 'versus' {
+    return this.start?.kind === 'campaign' ? 'campaign' : 'versus';
+  }
+
+  private buildId(): string {
+    return String(import.meta.env.VITE_BUILD_ID ?? 'dev');
+  }
+
+  /** The slot of the running match as it stands now (DR-047, OVR-029). */
+  private writeCurrentSlot(): void {
+    if (!this.store) return;
+    if (this.start?.kind === 'campaign' && this.level) {
+      writeSlot(
+        this.store,
+        slotOf(this.match, this.buildId(), {
+          mode: 'campaign',
+          levelId: String(this.level.id),
+          relaxed: this.relaxed,
+          botMemory: this.bot ? ({ ...this.bot.memory } as Record<string, number | boolean>) : {},
+        }),
+      );
       return;
     }
     writeSlot(
       this.store,
-      slotOf(this.match, String(import.meta.env.VITE_BUILD_ID ?? 'dev'), {
-        mode: 'versus',
-        setup: this.setup,
-        terrainSeed: 0,
-      }),
+      slotOf(this.match, this.buildId(), { mode: 'versus', setup: this.setup, terrainSeed: 0 }),
     );
+  }
+
+  /**
+   * DR-047: the slot is written at every TurnEnd and cleared at the end. A campaign slot also
+   * keeps the bot's memory, which `report()` updates one tick after TurnEnd, so it is written
+   * again then (OVR-029).
+   */
+  private saveAtTurnEnd(): void {
+    // The dev direct entry with `?bot` is not saved (the versus slot is the hot seat's).
+    if (!this.store || this.staticMode || (this.bot && !this.start)) return;
+    if (this.match.over || this.match.result) {
+      clearSlot(this.store, this.slotMode());
+      return;
+    }
+    this.writeCurrentSlot();
+    this.rewriteSlot = this.start?.kind === 'campaign';
+  }
+
+  /** Quit to map (campaign) or Setup (versus) from Pause: the slot stays (DR-171). */
+  private quit(): void {
+    if (!this.start || this.finishing) return;
+    this.finishing = true;
+    this.scene.stop(PAUSE_KEY);
+    this.scene.stop(HUD_KEY);
+    this.host?.nav.removeLayer('pause');
+    const key = this.start.kind === 'campaign' ? SCENE.levelSelect : SCENE.twoPlayerSetup;
+    this.host?.nav.exit(key, 1, 'ui');
+    transition(() => this.scene.start(key));
+  }
+
+  /** The match is decided: Results takes over, and the finished match leaves history (DR-090). */
+  private finish(): void {
+    if (this.finishing || !this.start || !this.svc) return;
+    this.finishing = true;
+    const svc = this.svc;
+    let data: ResultData | null = null;
+    if (this.start.kind === 'campaign' && this.level) {
+      const fin = finishOf(this.match);
+      if (fin) {
+        const r = campaignResult(svc.save, this.level, fin);
+        svc.update((sv) => applyCampaign(sv, r));
+        data = r;
+      }
+    } else if (this.start.kind === 'versus') {
+      data = versusResult(this.setup, this.names, this.match, this.matchSeed);
+    }
+    if (this.store) clearSlot(this.store, this.slotMode());
+    this.scene.stop(PAUSE_KEY);
+    this.scene.stop(HUD_KEY);
+    this.host?.nav.removeLayer('pause');
+    if (!data) {
+      this.finishing = false;
+      return;
+    }
+    this.host?.arrive('results', 'replace');
+    const out = data;
+    transition(() => this.scene.start(SCENE.results, out));
+  }
+
+  /** Test hook (`__battle.knockOut`): the team's ants fall, and the sim runs to the match end. */
+  private knockOut(team: number): void {
+    for (const a of this.match.ants) {
+      if (a.team !== team || a.state === 'ko') continue;
+      a.hp = 0;
+      a.state = 'ko';
+      a.koBy = 'hp';
+      a.vx = 0;
+      a.vy = 0;
+    }
+    // The turn passes at once: with the timer at 1 tick the machine ends it, and judges.
+    const turns = this.match.turns;
+    for (let i = 0; i < 3000 && !this.match.over; i++) {
+      if (turns.phase === 'turnStart') this.match.push({ kind: 'ready' });
+      if (turns.phase === 'aim') {
+        this.match.push({ kind: 'ready' });
+        turns.timerLeft = 1;
+      }
+      this.stepSim(1);
+    }
+    this.alpha = 1;
+    this.draw(this.time.now, 0);
   }
 
   /**
@@ -588,6 +773,11 @@ export class Battle extends Phaser.Scene {
         this.bot.tick(this.match);
         if (hookSims > 0) this.bot.think(hookSims);
       }
+      if (this.rewriteSlot) {
+        // report() has run on the tick after TurnEnd: the memory in the slot is current now.
+        this.rewriteSlot = false;
+        if (!this.match.over) this.writeCurrentSlot();
+      }
       this.match.step();
       this.consumeEvents(this.time.now);
     }
@@ -626,6 +816,11 @@ export class Battle extends Phaser.Scene {
   }
 
   override update(time: number, delta: number): void {
+    // From the menus the match end hands over to Results after the banner has been seen.
+    if (this.start && this.match.over && !this.finishing) {
+      if (this.finishAt === 0) this.finishAt = time + END_HOLD_MS;
+      else if (time >= this.finishAt) this.finish();
+    }
     if (!this.staticMode && !this.cam.hitStopping(time)) {
       const { steps, alpha } = this.loop.advance(delta);
       this.stepSim(steps);
@@ -788,6 +983,13 @@ export class Battle extends Phaser.Scene {
         this.draw(this.time.now, 0);
       },
       seamCheck: (world, rgb) => this.seamCheck(world, rgb),
+      knockOut: (team) => this.knockOut(team),
+      mode: () =>
+        this.start
+          ? this.start.kind === 'campaign'
+            ? `campaign:${this.start.level}`
+            : 'versus'
+          : 'dev',
       bot: () => {
         const b = this.bot;
         if (!b) return null;

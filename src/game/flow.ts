@@ -25,7 +25,12 @@ export interface BattleCampaign {
   /** "Retry with a hint": the aim preview stays on for this attempt (DR-104). */
   hint?: boolean;
   /** A match rebuilt from a saved slot (DR-047), and the bot's memory from it (OVR-029). */
-  resumed?: { match: Match; botMemory?: Record<string, number | boolean> };
+  resumed?: {
+    match: Match;
+    botMemory?: Record<string, number | boolean>;
+    /** Relaxed turns was on when the match began, so the slot keeps saying so. */
+    relaxed?: boolean;
+  };
 }
 
 export interface BattleVersus {

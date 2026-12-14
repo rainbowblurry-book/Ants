@@ -10,6 +10,8 @@
 import { t } from '../i18n';
 
 export const MIN_SPLASH_MS = 600;
+/** Game registry key of the Splash. */
+export const REG_SPLASH = 'splash';
 
 function el<T extends HTMLElement>(id: string): T | null {
   return document.getElementById(id) as T | null;

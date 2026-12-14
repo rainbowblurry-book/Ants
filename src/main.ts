@@ -1,12 +1,25 @@
 import * as Phaser from 'phaser';
 import { buildGameConfig, REG_RENDER_SCALE } from './boot/config';
 import { LOGICAL_H, parseScaleOverride, pickRenderScale } from './boot/renderScale';
-import { t } from './i18n';
+import { overlayClosed, overlayOpened } from './html/overlayState';
+import { applyDisplay } from './html/settingsLogic';
+import { setLocale, t } from './i18n';
+import { REG_SAVE, SaveService } from './save/service';
+import { SaveStore } from './save/store';
 import { Battle } from './scenes/Battle';
+import { Boot } from './scenes/Boot';
 import { Hud } from './scenes/Hud';
+import { LevelSelect } from './scenes/LevelSelect';
 import { Pause } from './scenes/Pause';
+import { Preload } from './scenes/Preload';
+import { Results } from './scenes/Results';
+import { Title } from './scenes/Title';
+import { TwoPlayerSetupScene } from './scenes/TwoPlayerSetup';
 import { UiLab } from './scenes/UiLab';
 import { LayoutService, REG_LAYOUT, screenSize, screenWidthFor, setScreenWidth } from './ui/layout';
+import { setReducedMotion } from './ui/motion';
+import { NavHost, REG_NAV } from './ui/navHost';
+import { type RotateGate, watchRotate } from './ui/rotate';
 import { font } from './ui/theme';
 
 declare global {
@@ -14,7 +27,14 @@ declare global {
     /** Set by the inline script in index.html (DR-175). */
     __antsFatal?: (detail: unknown, body?: string) => void;
     /** Test hook for Playwright. */
-    __ants?: { game: Phaser.Game; renderScale: number; layout: LayoutService };
+    __ants?: {
+      game: Phaser.Game;
+      renderScale: number;
+      layout: LayoutService;
+      nav: NavHost;
+      save: SaveService;
+      rotate: RotateGate;
+    };
   }
 }
 
@@ -72,31 +92,71 @@ function hideSplash(): void {
 }
 
 /**
- * Stage 5 starts the Battle scene directly (a two-player match); Hud and
- * Pause are launched by Battle. `?scene=uilab` opens the UI
- * foundation gallery instead (dev and tests). Boot, Preload and Title arrive
- * in stage 7.
+ * The scene list. Without a query the game starts at Boot (the splash and the
+ * "Tap to play" gate) and walks the screen map (DR-012). Two dev and test
+ * entries stay: `?scene=battle` starts a Battle directly (hot seat, or the
+ * `?bot`, `?seed`, `?static` switches of stages 4 to 6), and `?scene=uilab`
+ * opens the UI foundation gallery.
  */
 function pickScenes(): Phaser.Types.Scenes.SceneType[] {
   const scene = new URLSearchParams(location.search).get('scene');
-  return scene === 'uilab' ? [UiLab] : [Battle, Hud, Pause];
+  if (scene === 'uilab') return [UiLab];
+  if (scene === 'battle') return [Battle, Hud, Pause];
+  return [Boot, Preload, Title, LevelSelect, TwoPlayerSetupScene, Battle, Hud, Pause, Results];
+}
+
+/**
+ * DR-094: the rotate overlay is HTML; here the game freezes behind it. Input is
+ * ignored from portrait until 400 ms after the overlay hides.
+ */
+function startRotate(game: Phaser.Game): RotateGate {
+  let blocked = false;
+  const { gate } = watchRotate({
+    pause: () => game.pause(),
+    resume: () => game.resume(),
+    blockInput: (on) => {
+      if (on === blocked) return;
+      blocked = on;
+      if (on) overlayOpened();
+      else overlayClosed();
+      game.input.enabled = !on;
+    },
+  });
+  return gate;
 }
 
 async function boot(): Promise<void> {
   blockBrowserGestures();
   fullscreenOnFirstTap();
   await loadFonts();
+  const params = new URLSearchParams(location.search);
+  const lang = params.get('lang');
+  if (lang) setLocale(lang);
 
-  // Performance mode arrives with Settings (stage 7). Until then it is off.
-  const s = parseScaleOverride(location.search) ?? pickRenderScale(window.devicePixelRatio, false);
+  const save = new SaveService(new SaveStore(() => window.localStorage));
+  setReducedMotion(save.settings.reducedMotion);
+  save.onSettings((st) => setReducedMotion(st.reducedMotion));
+  applyDisplay(save.settings);
+  save.onSettings(applyDisplay);
+  const nav = new NavHost();
+  nav.attach();
+
+  // Performance mode (DR-013) is a Settings switch; it is read here, at load.
+  const s =
+    parseScaleOverride(location.search) ??
+    pickRenderScale(window.devicePixelRatio, save.settings.performanceMode);
 
   // OVR-013: W follows the viewport's shape; LayoutService keeps it current.
   setScreenWidth(screenWidthFor({ w: window.innerWidth, h: window.innerHeight }));
   const game = new Phaser.Game({
     ...buildGameConfig(s, pickScenes(), screenSize.w),
     callbacks: {
-      // Before any scene starts, so every scene can read S.
-      preBoot: (g) => g.registry.set(REG_RENDER_SCALE, s),
+      // Before any scene starts, so every scene can read S, the save and the nav.
+      preBoot: (g) => {
+        g.registry.set(REG_RENDER_SCALE, s);
+        g.registry.set(REG_SAVE, save);
+        g.registry.set(REG_NAV, nav);
+      },
     },
   });
   game.canvas.setAttribute('aria-label', t('a11y.canvas'));
@@ -107,9 +167,12 @@ async function boot(): Promise<void> {
   );
   layout.start();
   game.registry.set(REG_LAYOUT, layout);
-  game.events.once('battle-ready', hideSplash);
-  game.events.once('uilab-ready', hideSplash);
-  window.__ants = { game, renderScale: s, layout };
+  // The dev entries have no Boot: the splash leaves when their scene is ready.
+  if (params.get('scene') === 'battle' || params.get('scene') === 'uilab') {
+    game.events.once('battle-ready', hideSplash);
+    game.events.once('uilab-ready', hideSplash);
+  }
+  window.__ants = { game, renderScale: s, layout, nav, save, rotate: startRotate(game) };
 }
 
 boot().catch((err: unknown) => {

@@ -15,7 +15,10 @@ import {
   RASTER,
 } from '../assets/manifest';
 
-export function loadSharedAssets(scene: Phaser.Scene): void {
+export function loadSharedAssets(
+  scene: Phaser.Scene,
+  onError: (file: Phaser.Loader.File) => void = fatalOnError,
+): void {
   const load = scene.load;
   load.setBaseURL(import.meta.env.BASE_URL);
   const queued = load.list.size;
@@ -32,7 +35,7 @@ export function loadSharedAssets(scene: Phaser.Scene): void {
       load.bitmapFont(strokeKey, `${f.path}-stroke.png`, `${f.path}.xml`);
     }
   }
-  if (load.list.size > queued) watchLoadErrors(load);
+  if (load.list.size > queued) watchLoadErrors(load, onError);
 }
 
 /**
@@ -41,10 +44,14 @@ export function loadSharedAssets(scene: Phaser.Scene): void {
  * DR-175 fatal screen ("Reload game") instead. The listener is dropped when the
  * load completes, so scene restarts do not stack listeners.
  */
-function watchLoadErrors(load: Phaser.Loader.LoaderPlugin): void {
-  const onError = (file: Phaser.Loader.File) => {
-    window.__antsFatal?.(`Could not load ${file.type} "${file.key}" (${file.src})`);
-  };
+function fatalOnError(file: Phaser.Loader.File): void {
+  window.__antsFatal?.(`Could not load ${file.type} "${file.key}" (${file.src})`);
+}
+
+function watchLoadErrors(
+  load: Phaser.Loader.LoaderPlugin,
+  onError: (file: Phaser.Loader.File) => void,
+): void {
   load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);
   load.once(Phaser.Loader.Events.COMPLETE, () => {
     load.off(Phaser.Loader.Events.FILE_LOAD_ERROR, onError);

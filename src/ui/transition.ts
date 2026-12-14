@@ -9,6 +9,8 @@ import { motionMs, reducedMotion } from './motion';
 import { tokens } from './theme';
 
 let busy = false;
+/** A screen change asked for while another one is still fading: it runs when that one ends. */
+let queued: (() => void) | null = null;
 
 export function transitioning(): boolean {
   return busy;
@@ -17,8 +19,12 @@ export function transitioning(): boolean {
 /** Fades out, calls `swap` (start the next scene), then fades back in. */
 export function transition(swap: () => void): void {
   const cover = document.getElementById('screen-fade');
-  if (!cover || busy) {
-    if (!busy) swap();
+  if (busy) {
+    queued = swap;
+    return;
+  }
+  if (!cover) {
+    swap();
     return;
   }
   busy = true;
@@ -44,6 +50,9 @@ export function transition(swap: () => void): void {
           out.cancel();
           back.cancel();
           busy = false;
+          const next = queued;
+          queued = null;
+          if (next) transition(next);
         };
       }),
     );

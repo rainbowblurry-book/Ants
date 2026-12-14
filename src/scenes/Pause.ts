@@ -26,6 +26,7 @@ import { Button, bindFocusKeys, FocusRing, Panel } from '../ui/components';
 import { FocusManager } from '../ui/focus';
 import { type LayoutService, REG_LAYOUT, screenSize, worldOffset } from '../ui/layout';
 import { reducedMotion } from '../ui/motion';
+import { type NavHost, REG_NAV } from '../ui/navHost';
 import { BitmapLabel, bodyText } from '../ui/text';
 import { alpha, color, cssOnColor, tokens } from '../ui/theme';
 
@@ -98,8 +99,10 @@ export class Pause extends Phaser.Scene {
       this,
       480,
       y + 66,
-      // Q-15 B: the arena name (DR-181); the stand-in arena is Jungle Home (OVR-009).
-      t('pause.round', { arena: t('arena.jungleHome'), round: m.turns.round }),
+      // Campaign: "Level N · Round R"; two-player: the arena name (Q-15 B, OVR-009).
+      this.link.level !== null
+        ? t('pause.caption', { level: this.link.level, round: m.turns.round })
+        : t('pause.round', { arena: t('arena.jungleHome'), round: m.turns.round }),
       'caption',
       cssOnColor.panel,
     );
@@ -131,8 +134,8 @@ export class Pause extends Phaser.Scene {
     };
     add('resume', t('pause.resume'), 'primary', () => this.resume());
     add('restart', t('pause.restart'), 'secondary', () => this.confirmRestart());
-    add('settings', t('pause.settings'), 'secondary', () => {}, false);
-    add('quit', t('pause.quit'), 'secondary', () => {}, false);
+    add('settings', t('pause.settings'), 'secondary', () => this.openSettings());
+    add('quit', t('pause.quit'), 'secondary', () => this.confirmQuit(), this.link.canQuit);
     const footerText = this.link.saving() ? t('pause.saved') : t('pause.savingOff');
     const footer = bodyText(
       this,
@@ -186,6 +189,30 @@ export class Pause extends Phaser.Scene {
       style: 'destructive',
       focus: this.focus,
       onConfirm: () => this.link.restart(),
+    });
+  }
+
+  private openSettings(): void {
+    if (this.resumingNow || modalOpen()) return;
+    this.focus.enabled = false;
+    this.link.settings(() => {
+      this.focus.enabled = true;
+      this.focus.focus('settings');
+    });
+  }
+
+  private confirmQuit(): void {
+    if (this.resumingNow || modalOpen()) return;
+    const host = this.registry.get(REG_NAV) as NavHost | undefined;
+    ConfirmModal.open(this, {
+      title: t('pause.quitTitle'),
+      body: t('pause.quitBody'),
+      confirm: t('pause.quit'),
+      cancel: t('modal.cancel'),
+      style: 'primary',
+      focus: this.focus,
+      nav: host?.nav ?? null,
+      onConfirm: () => this.link.quit(),
     });
   }
 

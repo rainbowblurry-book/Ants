@@ -1,0 +1,387 @@
+/**
+ * Results (UI.md §4.7, DR-140, DR-143, DR-145, J41 to J43, J48): the victory card, the defeat card
+ * (with the Dot tip after 2 losses and the skip offer after 3, 5 on a boss), and the versus card.
+ *
+ * Reveal: goal rows at 450, 800 and 1150 ms, buttons live at 1500 ms; a tap, Space or Enter
+ * before that jumps to the end and is consumed. Enter is Next (the first Enter only skips),
+ * Esc is Map, R is Retry. Not built yet (stage 8 and later): rewards (the reward row shows
+ * "Your best…"), the weapon card, the boss sequence and the biome-complete card, and the
+ * hero ant's trinket. Rewards are saved at Results start by the Battle hand-off (DR-140).
+ */
+import { BUILT_LEVELS } from '../game/campaign';
+import { type CampaignResult, type ResultData, SCENE, type VersusResult } from '../game/flow';
+import { lossOffer, nextLevel, tipFor } from '../game/results';
+import { newMatchSeed } from '../game/setupRules';
+import { t } from '../i18n';
+import { Goal, recordSkip } from '../save/schema';
+import { image } from '../ui/assets';
+import { JellyBox, Panel } from '../ui/components';
+import { MenuScene } from '../ui/menu';
+import { motionMs, reducedMotion } from '../ui/motion';
+import type { BackSource, NavAction, SceneKey } from '../ui/nav';
+import { attachSaveStatus } from '../ui/saveStatus';
+import { BitmapLabel, bodyFit } from '../ui/text';
+import { type ColorToken, color, cssColor } from '../ui/theme';
+
+export const RESULTS_KEY = 'results';
+
+const LIVE_MS = 1500;
+const ROW_MS = [450, 800, 1150];
+
+/** Display text is upper case: the F128 bake holds A-Z, digits and a little punctuation (DR-081). */
+function display(text: string): string {
+  return text.toUpperCase();
+}
+
+export class Results extends MenuScene {
+  protected readonly navKey: SceneKey = 'results';
+  protected readonly bg: ColorToken = 'ink-soft';
+  private res!: ResultData;
+  private live = false;
+  private reveal: Phaser.GameObjects.GameObject[][] = [];
+  private buttons: Phaser.GameObjects.Container[] = [];
+  private revealed = 0;
+
+  constructor() {
+    super(RESULTS_KEY);
+  }
+
+  protected build(seed: unknown): void {
+    this.res = seed as ResultData;
+    this.live = false;
+    this.reveal = [];
+    this.buttons = [];
+    this.revealed = 0;
+    this.host.arrive('results', 'set');
+    if (this.res.kind === 'campaign') this.buildCampaign(this.res);
+    else this.buildVersus(this.res);
+    this.startReveal();
+    attachSaveStatus(this, this.svc, { focus: this.focus });
+    this.facts.kind = this.res.kind;
+    this.facts.live = false;
+    this.facts.won =
+      this.res.kind === 'campaign' ? this.res.won : this.res.winner !== null ? this.res.winner : -1;
+    this.bindKeys();
+    this.input.on('pointerdown', () => {
+      if (!this.live) this.skipReveal();
+    });
+  }
+
+  // ------------------------------------------------------------ campaign
+
+  private buildCampaign(r: CampaignResult): void {
+    const offer = r.won ? 'none' : lossOffer(r.losses, r.boss);
+    this.facts.offer = offer;
+    if (r.won) this.victory(r);
+    else this.defeat(r, offer);
+  }
+
+  private title(text: string, x: number, y: number, maxW: number): BitmapLabel {
+    const l = new BitmapLabel(this, x, y, display(text), 'display', color.secondary, color.ink);
+    l.setTextOrigin(0.5, 0.5);
+    l.fitTo(display(text), maxW);
+    return l;
+  }
+
+  private victory(r: CampaignResult): void {
+    new Panel(this, { x: 140, y: 40, w: 680, h: 448 });
+    this.title(t('results.victory'), 480, 84, 600);
+    image(this, 244, 284, 'ant.hero.blue.cocky').setDisplaySize(128, 160);
+    const goalRows: [number, string][] = [
+      [Goal.WON, t('results.goalWon')],
+      [Goal.NO_KO, t('results.goalNoKo')],
+      [Goal.PAR, t('results.goalPar', { par: r.par })],
+    ];
+    goalRows.forEach(([bit, text], i) => {
+      const y = 124 + i * 56;
+      const lit = (r.goals & bit) !== 0;
+      const parts: Phaser.GameObjects.GameObject[] = [
+        image(this, 360, y + 24, lit ? 'ui.acorn.filled' : 'ui.acorn.empty').setDisplaySize(40, 40),
+        lit
+          ? image(this, 384, y + 40, 'ui.icon.check')
+              .setDisplaySize(20, 20)
+              .setTint(color.success)
+          : image(this, 384, y + 40, 'ui.icon.cross')
+              .setDisplaySize(20, 20)
+              .setTint(color['disabled-shade']),
+        bodyFit(this, 392, y + 8, text, 'body', cssColor.ink, 404, 2),
+      ];
+      for (const p of parts) (p as Phaser.GameObjects.Image).setAlpha(0);
+      this.reveal.push(parts);
+    });
+    // The reward row: stage 8 brings rewards; until then it shows the best.
+    const box = new JellyBox(
+      this,
+      { x: 164, y: 296, w: 632, h: 72 },
+      { fill: 'secondary', shade: 'secondary-shade', radius: 16, shadowY: 4 },
+    );
+    const text = r.newBest
+      ? `${t('results.newBest')} ${t('results.best', { acorns: r.bestAcorns, turns: r.bestTurns })}`
+      : t('results.best', { acorns: r.bestAcorns, turns: r.bestTurns });
+    const best = bodyFit(this, 188, 316, text, 'body', cssColor.ink, 584, 2);
+    void box;
+    void best;
+    const next = nextLevel(r.level, BUILT_LEVELS);
+    this.addButton('map', { x: 164, y: 392, w: 176, h: 72 }, t('results.map'), 'secondary', () =>
+      this.toMap(),
+    );
+    this.addButton(
+      'retry',
+      { x: 356, y: 392, w: 176, h: 72 },
+      t('results.retry'),
+      'secondary',
+      () => this.retry(r),
+    );
+    this.addButton('next', { x: 548, y: 392, w: 248, h: 72 }, t('results.next'), 'primary', () =>
+      next === null
+        ? this.toMap()
+        : this.goTo(SCENE.battle, { kind: 'campaign', level: next }, 'replace'),
+    );
+  }
+
+  private defeat(r: CampaignResult, offer: 'none' | 'tip' | 'offer'): void {
+    const relaxed = this.svc.settings.relaxedTurns;
+    const tall = offer !== 'none';
+    new Panel(this, tall ? { x: 200, y: 52, w: 560, h: 436 } : { x: 200, y: 96, w: 560, h: 348 });
+    const top = tall ? 52 : 96;
+    this.title(t('results.dizzy'), 480, top + 52, 480);
+    const sub = new BitmapLabel(this, 480, top + 104, t('results.tryAgain'), 'label', color.ink);
+    sub.setTextOrigin(0.5, 0.5);
+    sub.fitTo(t('results.tryAgain'), 440);
+    if (!tall) {
+      image(this, 284, 300, 'ant.hero.blue.lose').setDisplaySize(96, 120);
+      bodyFit(this, 356, 214, t('results.sameMap'), 'body', cssColor.ink, 372, 3);
+      this.addButton('map', { x: 224, y: 348, w: 176, h: 72 }, t('results.map'), 'secondary', () =>
+        this.toMap(),
+      );
+      this.addButton(
+        'retry',
+        { x: 416, y: 348, w: 320, h: 72 },
+        t('results.retry'),
+        'primary',
+        () => this.retry(r),
+      );
+      return;
+    }
+    // The Dot row (DR-143): the tip, or the offer.
+    const line = offer === 'offer' ? t('results.stuck') : t(tipFor(r, relaxed));
+    new JellyBox(
+      this,
+      { x: 224, y: top + 136, w: 512, h: 88 },
+      { fill: 'secondary', shade: null, radius: 16, shadowY: 3 },
+    );
+    image(this, 256, top + 180, 'dot.avatar').setDisplaySize(56, 56);
+    bodyFit(this, 296, top + 146, line, 'body', cssColor.ink, 428, 3);
+    if (offer === 'offer') {
+      this.addButton(
+        'hint',
+        { x: 224, y: top + 244, w: 512, h: 72 },
+        t('results.retryHint'),
+        'primary',
+        () => this.goTo(SCENE.battle, { kind: 'campaign', level: r.level, hint: true }, 'replace'),
+      );
+      this.addButton(
+        'map',
+        { x: 224, y: top + 324, w: 176, h: 72 },
+        t('results.map'),
+        'secondary',
+        () => this.toMap(),
+      );
+      this.addButton(
+        'skip',
+        { x: 416, y: top + 324, w: 320, h: 72 },
+        t('results.skip'),
+        'secondary',
+        () => {
+          this.svc.update((s) => recordSkip(s, r.level));
+          this.goBackTo(SCENE.levelSelect, 1, 'ui', { skipped: r.level });
+        },
+      );
+    } else {
+      this.addButton(
+        'map',
+        { x: 224, y: top + 324, w: 176, h: 72 },
+        t('results.map'),
+        'secondary',
+        () => this.toMap(),
+      );
+      this.addButton(
+        'retry',
+        { x: 416, y: top + 324, w: 320, h: 72 },
+        t('results.retry'),
+        'primary',
+        () => this.retry(r),
+      );
+    }
+  }
+
+  private retry(r: CampaignResult): void {
+    this.goTo(SCENE.battle, { kind: 'campaign', level: r.level }, 'replace');
+  }
+
+  private toMap(): void {
+    this.goBackTo(SCENE.levelSelect, 1, 'ui');
+  }
+
+  // -------------------------------------------------------------- versus
+
+  private buildVersus(r: VersusResult): void {
+    new Panel(this, { x: 140, y: 40, w: 680, h: 448 });
+    const draw = r.winner === null;
+    const team = (r.winner ?? 0) as 0 | 1;
+    const fill: ColorToken = draw ? 'ink-soft' : team === 0 ? 'team-a' : 'team-b';
+    const shade: ColorToken = draw ? 'ink' : team === 0 ? 'team-a-shade' : 'team-b-shade';
+    new JellyBox(this, { x: 164, y: 64, w: 632, h: 88 }, { fill, shade, radius: 24, shadowY: 4 });
+    const badge = (x: number, key: string) => image(this, x, 108, key).setDisplaySize(56, 56);
+    badge(204, draw ? 'ui.badge.blue' : team === 0 ? 'ui.badge.blue' : 'ui.badge.amber');
+    badge(756, draw ? 'ui.badge.amber' : team === 0 ? 'ui.badge.blue' : 'ui.badge.amber');
+    const text = draw ? t('hud.draw') : t('hud.wins', { name: r.names[team] });
+    const label = new BitmapLabel(
+      this,
+      480,
+      106,
+      display(text),
+      'display',
+      color['meaning-white'],
+      color.ink,
+    );
+    label.setTextOrigin(0.5, 0.5);
+    label.fitTo(display(text), 480);
+    // Winner (cocky) at 420,164; the other (dizzy) at 300, smaller.
+    const pose = (tm: number, p: string) => `ant.hero.${tm === 0 ? 'blue' : 'amber'}.${p}`;
+    if (draw) {
+      image(this, 330, 314, pose(0, 'idle')).setDisplaySize(96, 120);
+      image(this, 630, 314, pose(1, 'idle')).setDisplaySize(96, 120);
+    } else {
+      image(this, 480, 314, pose(team, 'win')).setDisplaySize(120, 150);
+      image(this, 340, 314, pose(1 - team, 'lose')).setDisplaySize(72, 90);
+    }
+    // Stats row (164,316,632,56) sits below the heroes.
+    for (let tm = 0; tm < 2; tm++) {
+      const x = 164 + tm * 316;
+      image(this, x + 24, 344, tm === 0 ? 'ui.badge.blue' : 'ui.badge.amber').setDisplaySize(
+        40,
+        40,
+      );
+      bodyFit(this, x + 52, 322, r.names[tm] ?? '', 'body', cssColor.ink, 120, 1, true);
+      const alive = Math.max(0, r.setup.ants - (r.ko[tm] ?? 0));
+      for (let k = 0; k < r.setup.ants; k++) {
+        this.add
+          .circle(
+            x + 196 + k * 18,
+            334,
+            7,
+            k < alive ? color[tm === 0 ? 'team-a' : 'team-b'] : color.disabled,
+          )
+          .setStrokeStyle(2, color.ink);
+      }
+      bodyFit(
+        this,
+        x + 52,
+        340,
+        t('results.turns', { n: r.turns[tm] ?? 0 }),
+        'caption',
+        cssColor.ink,
+        200,
+      );
+    }
+    this.addButton(
+      'title',
+      { x: 164, y: 392, w: 176, h: 72 },
+      t('results.title'),
+      'secondary',
+      () => this.goBackTo(SCENE.title, 2, 'ui'),
+    );
+    this.addButton(
+      'setup',
+      { x: 356, y: 392, w: 176, h: 72 },
+      t('results.setup'),
+      'secondary',
+      () => this.toSetup(),
+    );
+    this.addButton('rematch', { x: 548, y: 392, w: 248, h: 72 }, t('hud.rematch'), 'primary', () =>
+      // Rematch: the same setup, a fresh match seed (DR-182); nothing is written.
+      this.goTo(
+        SCENE.battle,
+        { kind: 'versus', setup: r.setup, matchSeed: newMatchSeed(Math.random) },
+        'replace',
+      ),
+    );
+  }
+
+  private toSetup(): void {
+    this.goBackTo(SCENE.twoPlayerSetup, 1, 'ui');
+  }
+
+  // ------------------------------------------------------------- reveal
+
+  private addButton(
+    id: string,
+    rect: { x: number; y: number; w: number; h: number },
+    label: string,
+    variant: 'primary' | 'secondary',
+    act: () => void,
+  ): void {
+    const b = this.button(id, rect, label, variant, act);
+    b.setVisible(false).setAlpha(0);
+    this.buttons.push(b);
+  }
+
+  private startReveal(): void {
+    const reduced = reducedMotion();
+    const rows = this.reveal.length;
+    for (let i = 0; i < rows; i++) {
+      const at = reduced ? 0 : (ROW_MS[i] ?? 0);
+      this.time.delayedCall(at, () => this.showRow(i));
+    }
+    this.time.delayedCall(reduced ? 200 : LIVE_MS, () => this.goLive());
+  }
+
+  private showRow(i: number): void {
+    if (this.revealed > i) return;
+    this.revealed = i + 1;
+    for (const o of this.reveal[i] ?? []) {
+      this.tweens.add({ targets: o, alpha: 1, duration: motionMs(160) });
+    }
+  }
+
+  private goLive(): void {
+    if (this.live) return;
+    this.live = true;
+    this.facts.live = true;
+    for (let i = 0; i < this.reveal.length; i++) this.showRow(i);
+    for (const b of this.buttons) {
+      (b as unknown as { setVisible(v: boolean): void }).setVisible(true);
+      b.setAlpha(1);
+    }
+    // After a beat: the Enter that skipped the reveal must not also press Next.
+    this.time.delayedCall(0, () =>
+      this.focus.focus(
+        this.hit.next ? 'next' : this.hit.rematch ? 'rematch' : this.hit.retry ? 'retry' : 'map',
+      ),
+    );
+  }
+
+  private skipReveal(): void {
+    this.goLive();
+  }
+
+  private bindKeys(): void {
+    const key = (e: KeyboardEvent) => {
+      if (e.repeat) return;
+      if (!this.live) {
+        if (e.key === 'Enter' || e.key === ' ') this.skipReveal();
+        return;
+      }
+      if ((e.key === 'r' || e.key === 'R') && this.res.kind === 'campaign') this.retry(this.res);
+    };
+    window.addEventListener('keydown', key);
+    this.events.once('shutdown', () => window.removeEventListener('keydown', key));
+  }
+
+  protected override onBack(action: NavAction, source: BackSource): void {
+    if (action.kind !== 'resultsExit') return;
+    if (this.res.kind === 'campaign') this.goBackTo(SCENE.levelSelect, 1, source);
+    else this.goBackTo(SCENE.twoPlayerSetup, 1, source);
+  }
+}
