@@ -2924,7 +2924,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Known limit (verification review, 2026-12-10):** the solver plans the shot for the fire tick it expects (`fireDelay`). When the solve runs late, `BotDriver` shifts the script, so the shot flies in the wind of a later tick than the one simulated. With `LevelWind` (constant within a turn, the only wind before stage 8) this changes nothing. With a tick-dependent wind (Oscillate, gusts) a slow phone would make the bot slightly less accurate. Fix before stage 8 ships such a wind: when late, re-run the power search for the chosen candidate at the real fire tick (a few sims).
 - **Impact:** `src/ai/solver.ts`, `src/ai/bot.ts` (`BotDriver`, `BOT_SIMS_PER_FRAME`), the Battle bot driver, `tests/solver.test.ts`.
 - **Tier:** G (on a slow phone a high-level bot usually thinks about 0.4 s longer than DR-066 says, up to about 2.5 s in the worst turns).
-- **Status:** proposed 2026-11-24; asked on the stage 6 checklist. The code works this way now, because the only other route (fewer angles on phones) lowers the bot's accuracy below the calibrated curve.
+- **Status:** approved by the owner 2026-12-10 (D13 A). Applied since stage 6.
 - **Revert plan:** cap the sweep at 8 angles when the measured sim cost is high, and re-run `tests/ai-cap.test.ts`.
 
 ## OVR-022 · The bot avoids knocking out its own team
@@ -2933,7 +2933,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Change:** score −20 per knock-out of the bot's own team (mirror of +20). Self-damage can never knock out (DR-035 1 HP floor). Known limit: `simulateShot` does not follow knockback flights, so a knock-out into the void or water after a knockback is not seen by the bot (for enemy or ally).
 - **Impact:** `src/ai/solver.ts` (`scoreShot`), `tests/solver.test.ts`.
 - **Tier:** G (bot behaviour).
-- **Status:** proposed 2026-11-24; asked on the stage 6 checklist. Applied provisionally (one term; it changes a choice only when a shot would knock out a teammate).
+- **Status:** approved by the owner 2026-12-10 (D14 A). Applied since stage 6.
 - **Revert plan:** remove the term in `scoreShot`.
 
 ## OVR-023 · ai-cap assert 9 (Level 70 Preview odds) moves to stage 8

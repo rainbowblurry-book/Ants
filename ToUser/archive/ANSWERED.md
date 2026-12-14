@@ -2,6 +2,17 @@
 
 The builder moves an item here from `../TODO.md` when it is done. Each entry keeps the item ID, your answer, the date, and what the builder does with it.
 
+## 2026-12-10 (stage 6 checklist, decisions; read 2026-12-14)
+
+### C-06 · Stage 6 checklist, D13–D16
+- **Your answers:** D13 A, D14 A, D15 A, D16 C (redraw the ants).
+- **Your comment (D16, paraphrased):** the faces are good, but in the game the ants look ugly and are hard to read as ants. The eyes are too small and the body takes too much space; they do not look cute. The legs do not stand on the ground; they look half in the air. Rethink the approach; is there a connector or tool that can help?
+- **Builder:**
+  - D13: OVR-021 approved. No code change.
+  - D14: OVR-022 approved. No code change.
+  - D15: the small ▲ ▼ on the dial and the power slider are built in stage 7.
+  - D16: `ANT_ART_APPROVED` stays false. The redraw plan is R-09 in `../TODO.md`. The tests (T16–T21, T09, T13, T14) were not saved on the page; they move to the stage 7 checklist.
+
 ## 2026-11-24 (tag)
 
 ### R-08 · Push the `m1-hotseat` tag

@@ -1,14 +1,14 @@
 # To do for you (owner)
 
-Updated: 2026-12-10, stage 6 (Bot AI and the ant art) built. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
+Updated: 2026-12-14, stage 7 started. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
 
-**Stage 6 is built: the bot and the final ants.** Fill in the stage 6 checklist page (C-06); stage 7 waits for it. Your feel notes are kept in R-07 for later. Until you answer the other items, the build follows the docs as written.
+**Your stage 6 answers are in** (D13 A, D14 A, D15 A, D16 redraw). The stage 6 test marks (T16–T21, T09, T13, T14) were not saved on the page, so they move to the stage 7 checklist. The ant redraw plan is R-09 below.
 
 **Summary**
 
 | ID | Short name | Type | Needed before |
 |---|---|---|---|
-| C-06 | Stage 6 checklist (D13–D16, T09, T13, T14, T16–T21) | checklist | stage 7 |
+| R-09 | Ant redraw: pick a side-pose sketch | pick | final ant art |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | Q-17 | Double-tap to find your ant | answer | stage 11 |
 | Q-01 | Back-flip fall damage | answer | stage 8 |
@@ -20,15 +20,14 @@ Updated: 2026-12-10, stage 6 (Bot AI and the ant art) built. How to use this fil
 
 ## Checklist
 
-### C-06 · Stage 6 checklist page
-- **Status:** open. **Needed before:** stage 7.
-- **Where:** https://claude.ai/artifact/211ovC2CfN6yFwSMERE3A3 (source `ToUser/checklists/stage-06.html`). Answers save on the page; the builder reads them from its `answers` store.
-- **What is on it:**
-  - **D13 (OVR-021):** the bot may think longer on a slow phone.
-  - **D14 (OVR-022):** the bot avoids knocking out its own ants.
-  - **D15 (review M-1):** build the small ▲ ▼ on the dial and power slider, or drop them.
-  - **D16 (R-03):** approve the ant art.
-  - **Tests:** T16–T21 (the bot, the new ants), and T09, T13, T14 carried from stage 5b.
+### R-09 · Ant redraw (your D16 answer)
+- **Status:** open. **Needed before:** the final ant art. The game keeps working with the current ants meanwhile.
+- **What you said:** the faces are good; in the game the ants are hard to read, the eyes are small, the body is too big, they are not cute, and the legs float above the ground.
+- **The builder's plan:**
+  1. A cuter side pose: a bigger head (about half the height), much bigger eyes, a smaller and rounder body, thin clear legs and antennae so it reads as an ant at phone size (48–88 px).
+  2. Feet on the ground: the bottom of the feet sits exactly on the ground line, checked by a test that measures the lowest drawn pixel against the ant's position on the terrain.
+  3. You get 3 side-pose sketches on a checklist page, at real game size on real ground. You pick one (or mix). Only then all 24 frames get redrawn.
+- **Tools, honestly:** there is no image generator connected here, and none is free to add. Claude draws the ants as SVG with code, which keeps them sharp at every size. What helps most is **you**: a rough sketch or photo of an ant style you like (even a phone drawing) uploaded to `art/source/`. It is used as a guide for shape and proportions, not traced or shipped.
 
 ---
 
