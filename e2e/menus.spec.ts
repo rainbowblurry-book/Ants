@@ -305,6 +305,28 @@ test.describe('rotate screen (DR-094)', () => {
     await expect.poll(() => page.evaluate(() => window.__ants?.rotate.state)).toBe('landscape');
     await scene(page, 'title');
   });
+
+  test('back from portrait in a match lands on Pause, never running unseen (OVR-035)', async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.use.hasTouch, 'the rotate overlay is for coarse pointers');
+    await openMenus(page, false);
+    await toBattle(page);
+    expect(await page.evaluate(() => window.__ants?.game.scene.isActive('pause'))).toBe(false);
+    const vp = page.viewportSize() as { width: number; height: number };
+    await page.setViewportSize({ width: vp.height, height: vp.width });
+    await page.waitForFunction(() => window.__ants?.game.isPaused === true, null, {
+      timeout: 5_000,
+    });
+    await page.setViewportSize(vp);
+    await page.waitForFunction(() => window.__ants?.game.isPaused === false, null, {
+      timeout: 5_000,
+    });
+    await expect
+      .poll(() => page.evaluate(() => window.__ants?.game.scene.isActive('pause')))
+      .toBe(true);
+    expect(await page.evaluate(() => window.__ants?.game.scene.isActive('battle'))).toBe(false);
+  });
 });
 
 test.describe('pseudo-locale (UI.md §6 check 4)', () => {

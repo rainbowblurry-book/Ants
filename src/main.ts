@@ -1,6 +1,7 @@
 import * as Phaser from 'phaser';
 import { buildGameConfig, REG_RENDER_SCALE } from './boot/config';
 import { LOGICAL_H, parseScaleOverride, pickRenderScale } from './boot/renderScale';
+import { SCENE } from './game/flow';
 import { overlayClosed, overlayOpened } from './html/overlayState';
 import { applyDisplay } from './html/settingsLogic';
 import { setLocale, t } from './i18n';
@@ -107,13 +108,19 @@ function pickScenes(): Phaser.Types.Scenes.SceneType[] {
 
 /**
  * DR-094: the rotate overlay is HTML; here the game freezes behind it. Input is
- * ignored from portrait until 400 ms after the overlay hides.
+ * ignored from portrait until 400 ms after the overlay hides. OVR-035: back in
+ * landscape, a running Battle lands on Pause (DR-171), so a turn never runs on
+ * unseen; menus simply resume.
  */
 function startRotate(game: Phaser.Game): RotateGate {
   let blocked = false;
   const { gate } = watchRotate({
     pause: () => game.pause(),
-    resume: () => game.resume(),
+    resume: () => {
+      game.resume();
+      if (game.scene.isActive(SCENE.battle))
+        (game.scene.getScene(SCENE.battle) as Battle).openPause();
+    },
     blockInput: (on) => {
       if (on === blocked) return;
       blocked = on;

@@ -412,7 +412,8 @@ export class Battle extends Phaser.Scene {
     this.scene.bringToTop(HUD_KEY);
 
     // Auto-pause (DR-171): hidden tab and blur; Android back opens Pause (DR-090). Portrait
-    // freezes the whole game behind the rotate screen (DR-094, main.ts), not through Pause.
+    // freezes the whole game behind the rotate screen (DR-094, main.ts); back in landscape
+    // main.ts opens Pause here (OVR-035).
     const onHidden = () => {
       if (document.visibilityState === 'hidden') this.openPause();
     };
