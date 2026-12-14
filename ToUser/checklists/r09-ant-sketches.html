@@ -61,7 +61,7 @@ ul{margin:6px 0;padding-left:1.2em}li{margin:3px 0}
 <h1>Pick the new ant</h1>
 <p>Your D16 note: the faces are good, but in the game the ants are hard to read. The eyes are small, the body is too big, they aren't cute, and the legs float. Here are three side-pose sketches built to fix that, drawn at real game size on real ground. The current ant is shown last for comparison. <b>Pick one (or a mix), then answer two short questions at the bottom.</b></p>
 </header>
-<div class="hero" id="hero" aria-label="The three sketches and the current ant standing in a row on the ground"></div>
+<div class="hero" id="hero" role="img" aria-label="The three sketches and the current ant standing in a row on the ground"></div>
 
 <h2>The sketches, big</h2>
 <p class="muted">Blue and amber teams. Each card measures where the lowest drawn pixel of the feet lands in the art frame: 100 of 100 means the feet touch the floor of the frame, so nothing floats in the drawing itself.</p>
@@ -91,7 +91,7 @@ ul{margin:6px 0;padding-left:1.2em}li{margin:3px 0}
 <p class="muted">What happens next: the picked ant becomes all 24 frames (idle, walk, aim, hop, flip, knocked out, both teams) and the hero poses, with a test in the game code that checks the feet sit on the ground. The game keeps working with the current ants meanwhile. Final ants still need your approval before the release (D16).</p>
 </main>
 <script>
-{
+(() => {
 const CURRENT = "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 140 100\" width=\"140\" height=\"100\">\u003cg transform=\"translate(70 100) scale(0.96) translate(-70 -100)\">\u003cg transform=\"rotate(-10 110 47) translate(110 47)\">\u003cpath d=\"M-5 -28 L0 -37 L13 -36\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"8.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M-5 -28 L0 -37 L13 -36\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"3.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"13\" cy=\"-36\" r=\"3.42\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003c/g>\u003cpath d=\"M80 63 L56 54 L33 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M80 63 L56 54 L33 92.1\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"29.8\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M86 65 L96 73 L97 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M86 65 L96 73 L97 92.1\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"100.2\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M92 63 L113 55 L126 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M92 63 L113 55 L126 92.1\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"129.2\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cclipPath id=\"gaster\">\u003cellipse cx=\"38\" cy=\"62\" rx=\"30\" ry=\"22.5\" transform=\"rotate(-8 38 62)\"/>\u003c/clipPath>\u003cellipse cx=\"38\" cy=\"62\" rx=\"30\" ry=\"22.5\" transform=\"rotate(-8 38 62)\" fill=\"#B4532A\"/>\u003cg clip-path=\"url(#gaster)\">\u003cpath d=\"M24 30 Q18 62 26 92\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"7\"/>\u003cpath d=\"M47 28 Q41 62 49 94\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"7\"/>\u003c/g>\u003cellipse cx=\"38\" cy=\"62\" rx=\"30\" ry=\"22.5\" transform=\"rotate(-8 38 62)\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"35.5\" cy=\"60\" r=\"8.6\" fill=\"#2E1A47\"/>\u003ccircle cx=\"35.5\" cy=\"60\" r=\"7.22\" fill=\"#FFFFFF\"/>\u003ccircle cx=\"35.5\" cy=\"60\" r=\"4.99\" fill=\"#0072B2\"/>\u003ccircle cx=\"67\" cy=\"63\" r=\"6.5\" fill=\"#B4532A\" stroke=\"#2E1A47\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"82\" cy=\"59\" rx=\"14.5\" ry=\"11.5\" transform=\"rotate(-20 82 59)\" fill=\"#B4532A\" stroke=\"#2E1A47\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M77 66 L62 58 L50 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M77 66 L62 58 L50 92.1\" fill=\"none\" stroke=\"#B4532A\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"46.8\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M83 68 L85 79 L76 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M83 68 L85 79 L76 92.1\" fill=\"none\" stroke=\"#B4532A\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"79.2\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M89 65 L104 57 L115 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M89 65 L104 57 L115 92.1\" fill=\"none\" stroke=\"#B4532A\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"118.2\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"110\" cy=\"47\" r=\"23\" fill=\"#B4532A\" stroke=\"#2E1A47\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"120\" cy=\"47\" rx=\"7.4\" ry=\"8.6\" fill=\"#FFFFFF\" stroke=\"#2E1A47\" stroke-width=\"3.7199999999999998\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"122.11\" cy=\"47.26\" r=\"3.7\" fill=\"#2E1A47\"/>\u003cclipPath id=\"mouth\">\u003cpath d=\"M110 57 Q122 61 132 51 Q129.16 65 123 65 Q116.4 65 110 57 Z\"/>\u003c/clipPath>\u003cpath d=\"M110 57 Q122 61 132 51 Q129.16 65 123 65 Q116.4 65 110 57 Z\" fill=\"#5A1E2A\"/>\u003cg clip-path=\"url(#mouth)\">\u003cpath d=\"M110 57 Q122 61 132 51\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"4.4\"/>\u003c/g>\u003cpath d=\"M110 57 Q122 61 132 51 Q129.16 65 123 65 Q116.4 65 110 57 Z\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"3.7199999999999998\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cg transform=\"rotate(-10 110 47) translate(110 47)\">\u003cpath d=\"M8 -26 L15 -35 L27 -29\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"8.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M8 -26 L15 -35 L27 -29\" fill=\"none\" stroke=\"#B4532A\" stroke-width=\"3.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"27\" cy=\"-29\" r=\"3.42\" fill=\"#B4532A\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M-1.84 -29.9 c-0.46 -5.06 1.38 -7.82 5.52 -7.82 c3.22 0 4.14 3.68 1.38 4.6\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"8.99\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M-1.84 -29.9 c-0.46 -5.06 1.38 -7.82 5.52 -7.82 c3.22 0 4.14 3.68 1.38 4.6\" fill=\"none\" stroke=\"#5E3519\" stroke-width=\"2.99\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M-25.76 -9.66 C-25.76 -26.22 -11.59 -32.66 0 -32.66 C11.59 -32.66 25.76 -26.22 25.76 -9.66 Z\" fill=\"#0072B2\" stroke=\"#2E1A47\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"-12.65\" cy=\"-17.02\" r=\"1.96\" fill=\"#00527F\"/>\u003ccircle cx=\"-1.84\" cy=\"-23.46\" r=\"1.96\" fill=\"#00527F\"/>\u003ccircle cx=\"9.2\" cy=\"-20.24\" r=\"1.96\" fill=\"#00527F\"/>\u003ccircle cx=\"17.02\" cy=\"-14.26\" r=\"1.96\" fill=\"#00527F\"/>\u003crect x=\"-27.68\" y=\"-14.35\" width=\"55.36\" height=\"7.82\" rx=\"3.91\" fill=\"#00527F\" stroke=\"#2E1A47\" stroke-width=\"4.800000000000001\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003c/g>\u003c/g>\u003c/svg>";
 const C = {ink:'#2E1A47',body:'#B4532A',shade:'#7A3418',mouth:'#5A1E2A',white:'#FFFFFF',stem:'#5E3519',
   team:{blue:['#0072B2','#00527F','circle'],amber:['#E69F00','#A66F00','triangle']}};
@@ -128,7 +128,7 @@ function badge(team, x, y) {
   return `<circle cx="${x}" cy="${y}" r="6.5" fill="${C.white}" ${ink(2)}/><path d="M${x} ${y - 4} L${x + 4} ${y + 3} L${x - 4} ${y + 3} Z" fill="${c}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`;
 }
 function ant(k, team) {
-  const v = V[k], h = v.head, g = v.gaster, [cap, capS] = C.team[team], id = 'g' + (++uid);
+  const v = V[k], h = v.head, g = v.gaster, [cap, capS] = C.team[team], id = `g${++uid}`;
   const off = (p, dx, dy) => [p[0] + dx, p[1] + dy];
   const far = v.hips.map((p, i) => leg(off(p, 4, -2), off(v.knees[i], 5, -1), v.feet[i] + 6, C.shade)).join('');
   const near = v.hips.map((p, i) => leg(p, v.knees[i], v.feet[i], C.body)).join('');
@@ -176,8 +176,8 @@ function lowest(svg) {
       res(0);
     };
     img.onerror = () => res(NaN);
-    const s = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\(--([a-z-]+)\)/g, (_, n) => getComputedStyle(document.documentElement).getPropertyValue('--' + (n === 'ink' ? 'ink-g' : n)).trim());
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+    const s = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\(--([a-z-]+)\)/g, (_, n) => getComputedStyle(document.documentElement).getPropertyValue(`--${n === 'ink' ? 'ink-g' : n}`).trim());
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(s)}`;
   });
 }
 $('#cards').innerHTML = KEYS.map((k) => `<div class="card" id="card-${k}"><span class="tag">${k === 'cur' ? 'Now' : k}</span><h3>${NAME(k)}</h3>` +
@@ -186,7 +186,7 @@ $('#cards').innerHTML = KEYS.map((k) => `<div class="card" id="card-${k}"><span 
   `<p class="muted" style="margin:0">${k === 'cur' ? 'Small head and eye, big striped body.' : V[k].note}</p><div class="meter" id="low-${k}">Measuring the feet…</div></div>`).join('');
 KEYS.forEach(async (k) => {
   const y = await lowest(art(k, 'blue'));
-  $('#low-' + k).innerHTML = Number.isNaN(y) ? 'Could not measure in this view.' : `Lowest drawn pixel: <b>${y.toFixed(1)}</b> of 100 ${y >= 99.5 ? '(feet on the frame floor)' : '<i>(feet above the frame floor)</i>'}`;
+  $(`#low-${k}`).innerHTML = Number.isNaN(y) ? 'Could not measure in this view.' : `Lowest drawn pixel: <b>${y.toFixed(1)}</b> of 100 ${y >= 99.5 ? '(feet on the frame floor)' : '<i>(feet above the frame floor)</i>'}`;
 });
 
 // Ground scenes: flat, uphill, downhill.
@@ -221,7 +221,7 @@ function drawScenes() {
 $('#lean').addEventListener('change', drawScenes);
 drawScenes();
 
-$('#phone').innerHTML = KEYS.map((k) => `<figure>${frame(inner(k, 'blue'), 61)}<figcaption>${k === 'cur' ? 'now' : k} · 61</figcaption></figure><figure>${frame(inner(k, 'amber'), 33)}<figcaption>33</figcaption></figure>`).join('') + '<div class="gr"></div>';
+$('#phone').innerHTML = `${KEYS.map((k) => `<figure>${frame(inner(k, 'blue'), 61)}<figcaption>${k === 'cur' ? 'now' : k} · 61</figcaption></figure><figure>${frame(inner(k, 'amber'), 33)}<figcaption>33</figcaption></figure>`).join('')}<div class="gr"></div>`;
 
 // Answers.
 const PICK = [['A', 'A · Bobble head'], ['B', 'B · Perky'], ['C', 'C · Classic'], ['mix', 'A mix (say which parts in the comment)'], ['none', 'None of these: try again (say why in the comment)']];
@@ -234,7 +234,7 @@ const read = () => ({ pick: document.querySelector('input[name=pick]:checked')?.
 function show(v) {
   for (const n of ['pick', 'lean']) document.querySelectorAll(`input[name=${n}]`).forEach((i) => { i.checked = i.value === v[n]; });
   if (document.activeElement !== $('#comment')) $('#comment').value = v.comment ?? '';
-  KEYS.forEach((k) => $('#card-' + k).classList.toggle('pick', k === v.pick));
+  for (const k of KEYS) $(`#card-${k}`).classList.toggle('pick', k === v.pick);
 }
 let db = null, timer = 0;
 async function save() {
@@ -243,13 +243,13 @@ async function save() {
   try { await db.collection('answers').doc('R-09').set({ ...v, at: new Date().toISOString() }); status.textContent = 'Saved.'; }
   catch { status.textContent = 'Could not save here. Use Copy and paste into the chat.'; }
 }
-document.querySelectorAll('input[type=radio]').forEach((i) => i.addEventListener('change', save));
+for (const i of document.querySelectorAll('input[type=radio]')) i.addEventListener('change', save);
 $('#comment').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(save, 800); });
 $('#copy').addEventListener('click', async () => {
   const v = read();
   const txt = `R-09 answer\nPick: ${v.pick || '(none)'}\nLean with the ground: ${v.lean || '(none)'}\nComment: ${v.comment || '(none)'}`;
   try { await navigator.clipboard.writeText(txt); status.textContent = 'Copied. Paste it into the chat.'; }
-  catch { status.textContent = 'Copy was blocked here. Select the text: ' + txt.replaceAll('\n', ' · '); }
+  catch { status.textContent = `Copy was blocked here. Select the text: ${txt.replaceAll('\n', ' · ')}`; }
 });
 const giveUp = setTimeout(() => { status.textContent = 'Saved answers did not load. You can still pick; use Copy to send them.'; }, 10000);
 (async () => {
@@ -261,7 +261,7 @@ const giveUp = setTimeout(() => { status.textContent = 'Saved answers did not lo
     else status.textContent = 'No answer yet.';
   }, () => { clearTimeout(giveUp); status.textContent = 'Saved answers did not load. Use Copy to send them.'; });
 })();
-}
+})();
 </script>
 </body>
 </html>
