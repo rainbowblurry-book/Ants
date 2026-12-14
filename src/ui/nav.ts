@@ -56,6 +56,8 @@ export interface HistoryLike {
   pushState(state: unknown, title: string): void;
   replaceState(state: unknown, title: string): void;
   back(): void;
+  /** Optional: a multi-step pop in one popstate (`window.history.go(-n)`). */
+  go?(delta: number): void;
 }
 
 interface Layer {
@@ -68,11 +70,13 @@ export type BackSource = 'ui' | 'browser' | 'esc';
 export class Nav {
   private layers: Layer[] = [];
   private depth = 0;
+  /** Popstates the game itself caused (a scene change that undoes history entries). */
+  private expectPop = 0;
   scene: SceneKey = 'boot';
 
   constructor(
     private readonly history: HistoryLike,
-    private readonly act: (a: NavAction) => void,
+    private readonly act: (a: NavAction, source: BackSource) => void,
   ) {}
 
   /** Installs the popstate listener (browser only). */
@@ -113,7 +117,41 @@ export class Nav {
     this.history.back();
   }
 
+  /** History entries the player is "in": 0 at the first screen. */
+  get level(): number {
+    return this.depth;
+  }
+
+  /**
+   * The game goes back by itself (Results to the map, Quit, Esc on a menu):
+   * drop `n` history entries so a later browser back does not repeat it, and
+   * ignore the popstate that causes.
+   */
+  pop(scene: SceneKey, n = 1): void {
+    this.scene = scene;
+    const k = Math.min(n, this.depth);
+    if (k <= 0) return;
+    this.depth -= k;
+    this.expectPop++;
+    if (k > 1 && this.history.go) this.history.go(-k);
+    else for (let i = 0; i < k; i++) this.history.back();
+    // A fake history without `go` pops k times, so expect k popstates there.
+    if (k > 1 && !this.history.go) this.expectPop += k - 1;
+  }
+
+  /**
+   * A scene rule that leaves `n` entries behind. From the browser's own back
+   * the first entry is already gone; from Esc or a button it is not.
+   */
+  exit(scene: SceneKey, n: number, source: BackSource): void {
+    this.pop(scene, source === 'browser' ? n - 1 : n);
+  }
+
   onPopState(state: unknown): void {
+    if (this.expectPop > 0) {
+      this.expectPop--;
+      return;
+    }
     const d = (state as { depth?: number } | null)?.depth ?? 0;
     // Forward navigation (depth too high) is ignored and undone.
     if (d > this.depth) {
@@ -139,7 +177,7 @@ export class Nav {
       return action;
     }
     if (source === 'browser' && REPUSH.has(action.kind)) this.repush();
-    this.act(action);
+    this.act(action, source);
     return action;
   }
 

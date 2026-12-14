@@ -8,6 +8,7 @@
 import * as Phaser from 'phaser';
 import { type FontKey, fontLayerKey } from '../assets/manifest';
 import { REG_RENDER_SCALE } from '../boot/config';
+import { logFit } from './fitLog';
 import { type FitResult, fitText, type Role, roleSize } from './fitText';
 import { cssColor, font, tokens } from './theme';
 
@@ -99,6 +100,17 @@ export class BitmapLabel extends Phaser.GameObjects.Container {
     });
     this.setFontSize(r.size).setText(r.lines.join(' '));
     this.fit = r;
+    logFit({
+      text,
+      role: this.role,
+      width: this.fill.width,
+      max: maxWidth,
+      lines: 1,
+      maxLines: 1,
+      overflow: r.overflow,
+      ellipsis: r.ellipsis,
+      ellipsisAllowed,
+    });
     return r;
   }
 }
@@ -124,4 +136,49 @@ export function bodyText(
     lineSpacing: Math.round(t.size * t.lineHeight - t.size),
     ...(wrapWidth ? { wordWrap: { width: wrapWidth, useAdvancedWrap: true } } : {}),
   });
+}
+
+/**
+ * Body or caption text that fits a box: shrink to the floor, wrap to `maxLines`,
+ * never an ellipsis unless `ellipsisAllowed` (names). The fit is logged for the
+ * pseudo-locale check. The text keeps the token's line height.
+ */
+export function bodyFit(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  text: string,
+  role: Extract<Role, 'body' | 'caption'>,
+  colorCss: string,
+  maxWidth: number,
+  maxLines = 1,
+  ellipsisAllowed = false,
+): Phaser.GameObjects.Text {
+  const obj = bodyText(scene, x, y, '', role, colorCss);
+  const measure = (s: string, size: number) => {
+    obj.setFontSize(size).setText(s);
+    return obj.width;
+  };
+  const r = fitText(text, {
+    role,
+    maxWidth,
+    maxLines,
+    ellipsisAllowed,
+    measure,
+    strict: false,
+  });
+  obj.setFontSize(r.size).setText(r.lines.join('\n'));
+  obj.setLineSpacing(Math.round(r.size * tokens.type[role].lineHeight - r.size));
+  logFit({
+    text,
+    role,
+    width: obj.width,
+    max: maxWidth,
+    lines: r.lines.length,
+    maxLines,
+    overflow: r.overflow,
+    ellipsis: r.ellipsis,
+    ellipsisAllowed,
+  });
+  return obj;
 }

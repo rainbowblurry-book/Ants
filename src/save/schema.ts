@@ -23,6 +23,8 @@ export interface LevelProgress {
   skipped: boolean;
   /** Losses in a row, for the tip (2) and the skip offer (3, or 5 on bosses). */
   losses: number;
+  /** The fewest of your own turns in a win ("Your best: 2 acorns, 5 turns", DR-140). Left out until a win. */
+  bestTurns?: number;
 }
 
 export type PreviewResult = '' | 'win' | 'lose';
@@ -77,6 +79,8 @@ export interface Settings {
   textSize: TextSize;
   performanceMode: boolean;
   language: string;
+  /** The Title sound button (DR-093): mute without touching the volume sliders (OVR-029). */
+  muted: boolean;
   twoPlayer: TwoPlayerSetup;
 }
 
@@ -119,6 +123,7 @@ export function defaultSettings(): Settings {
     textSize: 'normal',
     performanceMode: false,
     language: 'en',
+    muted: false,
     twoPlayer: defaultTwoPlayer(),
   };
 }
@@ -194,6 +199,7 @@ function normaliseSettings(v: unknown): Settings {
     textSize: oneOf(v.textSize, ['normal', 'large'] as const, d.textSize),
     performanceMode: bool(v.performanceMode, d.performanceMode),
     language: strOrNull(v.language) ?? d.language,
+    muted: bool(v.muted, d.muted),
     twoPlayer: normaliseTwoPlayer(v.twoPlayer),
   };
 }
@@ -210,12 +216,15 @@ export function normalise(v: unknown): SaveV1 {
   if (isDict(v.progress)) {
     for (const [k, p] of Object.entries(v.progress)) {
       if (!isLevelId(k) || !isDict(p)) continue;
-      out.progress[k] = {
+      const entry: LevelProgress = {
         done: bool(p.done, false),
         goals: int(p.goals, 0, ALL_GOALS, 0),
         skipped: bool(p.skipped, false),
         losses: int(p.losses, 0, 9999, 0),
       };
+      const bt = int(p.bestTurns, 1, 9999, 0);
+      if (bt > 0) entry.bestTurns = bt;
+      out.progress[k] = entry;
     }
   }
   if (isDict(v.level0)) {
@@ -272,8 +281,9 @@ function entry(save: SaveV1, levelId: number): LevelProgress {
 }
 
 /** A win: the level is done, its goals are added, and the loss run ends. */
-export function recordWin(save: SaveV1, levelId: number, goals: number): void {
+export function recordWin(save: SaveV1, levelId: number, goals: number, turns = 0): void {
   const p = entry(save, levelId);
+  if (turns > 0) p.bestTurns = p.bestTurns ? Math.min(p.bestTurns, turns) : turns;
   p.done = true;
   p.goals |= goals & ALL_GOALS;
   p.skipped = false;

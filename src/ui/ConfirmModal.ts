@@ -11,8 +11,10 @@
  */
 
 import * as Phaser from 'phaser';
+import { htmlOverlayOpen } from '../html/overlayState';
 import { t } from '../i18n';
 import { Button, FocusRing, Panel } from './components';
+import { logFit } from './fitLog';
 import { fitText } from './fitText';
 import type { FocusManager } from './focus';
 import { screenSize, worldOffset } from './layout';
@@ -106,6 +108,17 @@ export class ConfirmModal extends Phaser.GameObjects.Container {
       strict: import.meta.env.DEV,
     });
     body.setFontSize(fit.size).setText(fit.lines.join('\n'));
+    logFit({
+      text: o.body,
+      role: 'body',
+      width: body.width,
+      max: innerW,
+      lines: fit.lines.length,
+      maxLines: BODY_MAX_LINES,
+      overflow: fit.overflow,
+      ellipsis: fit.ellipsis,
+      ellipsisAllowed: false,
+    });
     const bodyH = fit.lines.length * BODY_LINE;
     const h = M.padding + TITLE_H + GAP_TITLE + bodyH + GAP_BUTTONS + M.button.h + M.padding;
     const y = Math.round((logical.height - h) / 2);
@@ -157,6 +170,7 @@ export class ConfirmModal extends Phaser.GameObjects.Container {
 
     // B cancels too (DR-172).
     this.keyB = (e: KeyboardEvent) => {
+      if (htmlOverlayOpen()) return;
       if (e.key === 'b' || e.key === 'B') this.cancel();
     };
     window.addEventListener('keydown', this.keyB);

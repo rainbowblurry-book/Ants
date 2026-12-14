@@ -20,6 +20,7 @@ import {
   type SliceSet,
   sliceKey,
 } from '../assets/manifest';
+import { htmlOverlayOpen } from '../html/overlayState';
 import type { Focusable, FocusManager } from './focus';
 import { motionEase, motionMs, motionPx, reducedMotion } from './motion';
 import { BitmapLabel } from './text';
@@ -206,6 +207,11 @@ export abstract class Pressable extends Phaser.GameObjects.Container implements 
 
   rect(): Rect {
     return this.box.rect;
+  }
+
+  /** The pressed part, for adding an icon or a pill (it moves and squashes with the press). */
+  get face(): Phaser.GameObjects.Container {
+    return this.box.face;
   }
 
   enabled(): boolean {
@@ -457,7 +463,7 @@ export class FocusRing extends Phaser.GameObjects.Graphics {
 export function bindFocusKeys(scene: Phaser.Scene, focus: FocusManager): void {
   const name = (e: KeyboardEvent) => (e.key === ' ' ? 'Space' : e.key);
   const down = (e: KeyboardEvent) => {
-    if (e.repeat) return;
+    if (e.repeat || htmlOverlayOpen()) return;
     if (focus.keyDown(name(e), e.shiftKey) && (e.key === 'Tab' || e.key === ' '))
       e.preventDefault();
   };

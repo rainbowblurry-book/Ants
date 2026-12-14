@@ -29,6 +29,10 @@ export interface MatchSlot {
   /** The match seed (coin flip, wind, spread). */
   seed: number | string;
   buildId: string;
+  /** Campaign: Relaxed turns was on (60 s), so the same timer is rebuilt on resume. */
+  relaxed?: boolean;
+  /** Campaign: the bot's memory across turns, so a resumed bot plays on as before (OVR-029). */
+  botMemory?: Record<string, number | boolean>;
   /** The tick the slot was saved on, and the sim state hash there. */
   tick: number;
   hash: number;
@@ -57,7 +61,18 @@ function parseSlot(v: unknown, mode: MatchMode): MatchSlot | undefined {
     if (!isValidCommand(c)) return undefined;
     last = c.tick;
   }
-  return s as MatchSlot;
+  const slot = s as MatchSlot;
+  if (slot.relaxed !== undefined && typeof slot.relaxed !== 'boolean') delete slot.relaxed;
+  if (slot.botMemory !== undefined) {
+    const m = slot.botMemory as unknown;
+    const ok =
+      typeof m === 'object' &&
+      m !== null &&
+      !Array.isArray(m) &&
+      Object.values(m).every((v) => typeof v === 'number' || typeof v === 'boolean');
+    if (!ok) delete slot.botMemory;
+  }
+  return slot;
 }
 
 /** Reads both slots. A missing or damaged slot is simply absent. */
@@ -99,7 +114,12 @@ export function slotOf(
   match: Match,
   buildId: string,
   what:
-    | { mode: 'campaign'; levelId: string }
+    | {
+        mode: 'campaign';
+        levelId: string;
+        relaxed?: boolean;
+        botMemory?: Record<string, number | boolean>;
+      }
     | { mode: 'versus'; setup: TwoPlayerSetup; terrainSeed: number },
 ): MatchSlot {
   return {

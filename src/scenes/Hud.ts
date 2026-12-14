@@ -17,6 +17,7 @@ import * as Phaser from 'phaser';
 import { ANT_SIDE } from '../assets/manifest';
 import { applyScreenCamera, REG_RENDER_SCALE } from '../boot/config';
 import type { RenderScale } from '../boot/renderScale';
+import { htmlOverlayOpen } from '../html/overlayState';
 import {
   Dial,
   FireButton,
@@ -678,7 +679,7 @@ export class Hud extends Phaser.Scene {
 
   private bindKeys(): void {
     const down = (e: KeyboardEvent) => {
-      if (this.link.paused || modalOpen()) return;
+      if (this.link.paused || modalOpen() || htmlOverlayOpen()) return;
       const a = actionOf(e);
       if (e.key !== 'Shift') this.shiftPending = false;
       if (!a) return;
