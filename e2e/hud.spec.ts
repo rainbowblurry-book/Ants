@@ -162,6 +162,37 @@ test('a full turn by touch: gate, stepper, tray, slingshot, FIRE, handover', asy
   expect(errors).toEqual([]);
 });
 
+for (const hand of ['right', 'left'] as const) {
+  test(`the small steppers: one tap steps 1 degree or 1 percent (${hand}-handed, OVR-027)`, async ({
+    page,
+  }, info) => {
+    const touch = info.project.use.hasTouch === true;
+    const errors = await openHud(page, `?pass=1&seed=42&hand=${hand}`);
+    await waitGateOpen(page);
+    await tapRect(page, 'gate', touch);
+    await waitPhase(page, ['aim']);
+    for (const id of ['angleUp', 'angleDown', 'powerUp', 'powerDown']) {
+      const r = await rect(page, id);
+      expect(r.w, id).toBeGreaterThanOrEqual(64);
+      expect(r.h, id).toBeGreaterThanOrEqual(64);
+    }
+    const a0 = (await state(page)).aim;
+    await tapRect(page, 'angleUp', touch);
+    await expect.poll(async () => (await state(page)).aim.angleDeci).toBe(a0.angleDeci + 10);
+    await tapRect(page, 'angleUp', touch);
+    await tapRect(page, 'angleDown', touch);
+    await expect.poll(async () => (await state(page)).aim.angleDeci).toBe(a0.angleDeci + 10);
+    await tapRect(page, 'powerUp', touch);
+    await expect.poll(async () => (await state(page)).aim.powerMille).toBe(a0.powerMille + 10);
+    await tapRect(page, 'powerDown', touch);
+    await tapRect(page, 'powerDown', touch);
+    await expect.poll(async () => (await state(page)).aim.powerMille).toBe(a0.powerMille - 10);
+    // The dial shows what the steppers set.
+    expect((await state(page)).shown.angleDeci).toBe(a0.angleDeci + 10);
+    expect(errors).toEqual([]);
+  });
+}
+
 test('a full turn by keyboard: Space, W, =, Tab, Space, handover', async ({ page }) => {
   const errors = await openHud(page, '?pass=1&seed=42');
   await waitGateOpen(page);

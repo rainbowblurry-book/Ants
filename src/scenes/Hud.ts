@@ -135,6 +135,9 @@ declare global {
   }
 }
 
+/** The small ▲ ▼ step buttons (OVR-027). */
+const STEP_IDS = ['angleUp', 'angleDown', 'powerUp', 'powerDown'] as const;
+
 export class Hud extends Phaser.Scene {
   private link!: BattleLink;
   private L!: HudLayout;
@@ -373,9 +376,21 @@ export class Hud extends Phaser.Scene {
     this.reps.powerDown = new Repeater((c) =>
       this.nudgeAim(0, -(c ? POWER_STEP.coarse : POWER_STEP.fine)),
     );
-    // Layout A (OVR-019): no big steppers on screen. The keys keep them (DR-121), and the
-    // small ▲ ▼ on the dial and slider that OVR-019 lists are not built yet (review M-1,
-    // a question on the stage 6 checklist).
+    // Layout A (OVR-019, OVR-027): small ▲ ▼ beside the dial and the slider (D15 A). They share
+    // the keys' repeaters: a tap steps once (1° or 1%), a hold repeats (DR-121).
+    for (const [id, icon] of [
+      ['angleUp', 'ui.icon.chevron-u'],
+      ['angleDown', 'ui.icon.chevron-d'],
+      ['powerUp', 'ui.icon.chevron-u'],
+      ['powerDown', 'ui.icon.chevron-d'],
+    ] as const) {
+      hold(
+        id,
+        { icon },
+        () => this.reps[id]?.down(performance.now()),
+        () => this.reps[id]?.up(),
+      );
+    }
     hold(
       'walkL',
       { icon: 'ui.icon.chevron-l' },
@@ -427,6 +442,10 @@ export class Hud extends Phaser.Scene {
     for (const id of ['walkL', 'walkR', 'hop', 'flip']) {
       const b = this.ctl[id];
       if (b) b.liveCheck = moveLive;
+    }
+    for (const id of STEP_IDS) {
+      const b = this.ctl[id];
+      if (b) b.liveCheck = aimLive;
     }
     this.dial.liveCheck = aimLive;
     this.slider.liveCheck = aimLive;
@@ -1000,6 +1019,7 @@ export class Hud extends Phaser.Scene {
     this.slots.forEach((s) => {
       s.setLive(canAim);
     });
+    for (const id of STEP_IDS) this.ctl[id]?.setLive(canAim).setDim(fade(id, aimDim));
     this.fireBtn.setLive(canAim).setDim(fade('fire', aimDim));
     const ringFire = turns.ring.pending.some((c) => c.kind === 'fire');
     this.fireBtn.setFireState(canAim ? (ringFire ? 'queued' : 'ready') : 'disabled', now);
@@ -1281,7 +1301,18 @@ export class Hud extends Phaser.Scene {
       state: () => {
         const m = this.link.match;
         const pool = m.ammo[m.turns.team] ?? {};
-        const ids = ['dial', 'power', 'fire', 'weapon', 'walkL', 'walkR', 'hop', 'flip', 'slot0'];
+        const ids = [
+          'dial',
+          'power',
+          'fire',
+          'weapon',
+          'walkL',
+          'walkR',
+          'hop',
+          'flip',
+          'slot0',
+          ...STEP_IDS,
+        ];
         const active: Record<string, boolean> = {};
         const alpha: Record<string, number> = {};
         for (const id of ids) {

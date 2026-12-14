@@ -2972,3 +2972,12 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T
 - **Status:** applied (since stage 6), logged 2026-12-10.
 - **Revert plan:** none needed; a finer refine would need finer command units.
+
+## OVR-027 · Where the small ▲ ▼ steppers sit (D15 A)
+- **Overrides:** OVR-019 layout A rects (the dial, power slider and weapon button move left to make room); nothing else.
+- **Reason:** the owner answered D15 A (2026-12-10): build the small ▲ and ▼ on the aim dial and the power slider, finger-sized, one step a tap, hold to repeat. OVR-019 promised them but gave no rects. They need a 64 px hit each (DR-082) with an 8 px gap, and the clear zone (y 176..328) must stay free, so they cannot sit above or below the dial or slider.
+- **Change:** four 64x64 hit rects at DR-121's old stepper rows (y 388 and 460, visual 48): the angle pair directly left of the dial, the power pair directly left of FIRE (FIRE keeps its 32 gap). The dial, slider (narrow screens) and weapon button shift left by 72 (angle pair) and 72 (power pair), so on W 960 the bottom row reads: weapon 344, angle ▲▼ 424, dial 496, slider 648, power ▲▼ 728, FIRE 824. On wide screens the slider stays in the right strip and the power pair sits between the dial and FIRE, so it is not next to the slider there (known trade-off). Mirrored for the left hand like every bottom rect. A tap steps 1° or 1% (`ANGLE_STEP.fine`, `POWER_STEP.fine`, the keyboard step); a hold repeats through the same `Repeater` as the keys (15 per second, then 5° or 5% at 10 per second after 0.3 s, DR-121). They go stone and dead when aiming is not allowed, like the dial.
+- **Impact:** `src/hud/layout.ts`, `src/scenes/Hud.ts`, `tests/hud-layout.test.ts`, `e2e/hud.spec.ts`.
+- **Tier:** G (the bottom row of the Battle HUD changes).
+- **Status:** applied 2026-12-14 on `build/stage-07-menus`; the owner is asked to look at it (ToUser/TODO.md).
+- **Revert plan:** delete the four rects and the `STEP_IDS` buttons; the dial, slider and weapon button return to their OVR-019 x.

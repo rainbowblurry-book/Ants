@@ -101,9 +101,13 @@ describe('HUD layout A (UI.md §6 check 3, OVR-013, OVR-019)', () => {
     expect(l.wide).toBe(false);
     expect(l.rects.fire).toEqual({ x: 824, y: 404, w: 120, h: 120 });
     expect(l.rects.fireVisual).toEqual({ x: 832, y: 412, w: 104, h: 104 });
-    expect(l.rects.power).toEqual({ x: 720, y: 332, w: 72, h: 192 });
-    expect(l.rects.dial).toEqual({ x: 568, y: 380, w: 144, h: 144 });
-    expect(l.rects.weapon).toEqual({ x: 488, y: 452, w: 72, h: 72 });
+    expect(l.rects.power).toEqual({ x: 648, y: 332, w: 72, h: 192 });
+    expect(l.rects.powerUp).toEqual({ x: 728, y: 388, w: 64, h: 64 });
+    expect(l.rects.powerDown).toEqual({ x: 728, y: 460, w: 64, h: 64 });
+    expect(l.rects.dial).toEqual({ x: 496, y: 380, w: 144, h: 144 });
+    expect(l.rects.angleUp).toEqual({ x: 424, y: 388, w: 64, h: 64 });
+    expect(l.rects.angleDown).toEqual({ x: 424, y: 460, w: 64, h: 64 });
+    expect(l.rects.weapon).toEqual({ x: 344, y: 452, w: 72, h: 72 });
     expect(l.rects.hop).toEqual({ x: 16, y: 372, w: 72, h: 72 });
     expect(l.rects.walkR).toEqual({ x: 96, y: 452, w: 72, h: 72 });
     expect(l.rects.pause).toEqual({ x: 880, y: 16, w: 64, h: 64 });
@@ -122,11 +126,63 @@ describe('HUD layout A (UI.md §6 check 3, OVR-013, OVR-019)', () => {
     expect(l.wide).toBe(true);
     expect(l.rects.fire).toEqual({ x: 1034, y: 404, w: 120, h: 120 });
     expect(l.rects.power).toEqual({ x: 1082, y: 180, w: 72, h: 192 });
-    expect(l.rects.dial).toEqual({ x: 858, y: 380, w: 144, h: 144 });
-    expect(l.rects.weapon).toEqual({ x: 778, y: 452, w: 72, h: 72 });
+    expect(l.rects.dial).toEqual({ x: 786, y: 380, w: 144, h: 144 });
+    expect(l.rects.powerUp).toEqual({ x: 938, y: 388, w: 64, h: 64 });
+    expect(l.rects.angleUp).toEqual({ x: 714, y: 388, w: 64, h: 64 });
+    expect(l.rects.weapon).toEqual({ x: 634, y: 452, w: 72, h: 72 });
     expect(l.rects.pause).toEqual({ x: 1090, y: 16, w: 64, h: 64 });
     expect(l.clear).toEqual({ x: 105, y: 176, w: 960, h: 152 });
     expect(isWide(1080, { top: 16, right: 16, bottom: 16, left: 16 })).toBe(false);
+  });
+
+  it('the small ▲ ▼ steppers (OVR-027): 64 px, one pair each, in both hands and every width', () => {
+    const STEPS = ['angleUp', 'angleDown', 'powerUp', 'powerDown'];
+    for (const W of WIDTHS) {
+      for (const hand of HANDS) {
+        for (const [mName, m] of MARGINS) {
+          const l = hudLayout(m, hand, { weapons: 6 }, null, W);
+          const safe = safeRect(m, W);
+          for (const id of STEPS) {
+            const r = l.rects[id] as Rect;
+            const tag = `W ${W} ${hand} ${mName} ${id}`;
+            expect(l.controls, tag).toContain(id);
+            expect(r.w, tag).toBeGreaterThanOrEqual(64);
+            expect(r.h, tag).toBeGreaterThanOrEqual(64);
+            expect(inside(r, safe), tag).toBe(true);
+            // Each one is clear of every other hit rect and of FIRE by 32.
+            for (const other of l.controls) {
+              if (other === id) continue;
+              const g = gap(r, l.rects[other] as Rect);
+              expect(g, `${tag} / ${other}`).toBeGreaterThanOrEqual(other === 'fire' ? 32 : 8);
+            }
+          }
+          // ▲ above ▼ in each pair, and the pair shares an x.
+          for (const [up, down] of [
+            ['angleUp', 'angleDown'],
+            ['powerUp', 'powerDown'],
+          ] as const) {
+            const a = l.rects[up] as Rect;
+            const b = l.rects[down] as Rect;
+            expect(a.x).toBe(b.x);
+            expect(a.y).toBeLessThan(b.y);
+          }
+          // The angle pair sits beside the dial, the power pair on the FIRE side of it.
+          const dial = l.rects.dial as Rect;
+          const aUp = l.rects.angleUp as Rect;
+          const pUp = l.rects.powerUp as Rect;
+          const fire = l.rects.fire as Rect;
+          if (hand === 'right') {
+            expect(aUp.x + aUp.w).toBeLessThanOrEqual(dial.x);
+            expect(pUp.x).toBeGreaterThanOrEqual(dial.x + dial.w);
+            expect(pUp.x + pUp.w).toBeLessThanOrEqual(fire.x);
+          } else {
+            expect(aUp.x).toBeGreaterThanOrEqual(dial.x + dial.w);
+            expect(pUp.x + pUp.w).toBeLessThanOrEqual(dial.x);
+            expect(pUp.x).toBeGreaterThanOrEqual(fire.x + fire.w);
+          }
+        }
+      }
+    }
   });
 
   it("left-handed mirrors the bottom only, x' = W − x − w", () => {

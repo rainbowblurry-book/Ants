@@ -12,9 +12,12 @@
  * - Left thumb: Hop, Flip, ◀, ▶ in a 2x2 pad.
  * - Right thumb: FIRE in the corner, the angle dial, the power slider and one
  *   weapon button that opens the tray above it (the 6 slots are a pop-up).
+ * - Small ▲ ▼ steppers (OVR-027, owner's D15 A): a 64 px pair left of the
+ *   dial (angle) and a pair left of FIRE (power), at DR-121's y 388 / 460.
+ *   One tap steps by the keyboard step (1° or 1%); a hold repeats.
  * - Wide screens (side strips of at least 88 + margin): the power slider
  *   stands in the right strip above FIRE. Narrow screens: it sits in the
- *   bottom row between the dial and FIRE, so the clear zone stays free.
+ *   bottom row between the dial and the power pair, so the clear zone stays free.
  */
 import { type Anchor, type Margins, placeSpecRect, type Rect, snap } from '../ui/layout.ts';
 import { logical, tokens } from '../ui/theme.ts';
@@ -40,8 +43,12 @@ export const CONTROL_IDS = [
   'walkL',
   'walkR',
   'weapon',
+  'angleUp',
+  'angleDown',
   'dial',
   'power',
+  'powerUp',
+  'powerDown',
   'fire',
 ] as const;
 export type ControlId = (typeof CONTROL_IDS)[number] | `slot${number}`;
@@ -95,9 +102,12 @@ function specs(mode: HudMode, W: number, wide: boolean): Record<string, Spec> {
   // Team pills keep DR-120's 232 where the top row has room, else 192 (OVR-019).
   const pillW = W >= 1040 ? 232 : 192;
   const fireX = W - 16 - T.fireHit;
-  const power = wide ? { x: W - 88, y: 180 } : { x: fireX - 32 - 72, y: 332 };
-  const dialX = wide ? fireX - 32 - 144 : power.x - 8 - 144;
-  const weaponX = dialX - 8 - 72;
+  // OVR-027: the power pair keeps FIRE's 32 gap; the slider is left of it (narrow) or in the strip (wide).
+  const stepX = fireX - 32 - T.hitMin;
+  const power = wide ? { x: W - 88, y: 180 } : { x: stepX - 8 - 72, y: 332 };
+  const dialX = (wide ? stepX : power.x) - 8 - 144;
+  const angleStepX = dialX - 8 - T.hitMin;
+  const weaponX = angleStepX - 8 - 72;
   const out: Record<string, Spec> = {
     // One top row: Blue left, the plate in the middle, Amber right, Pause (OVR-019).
     teamA: top(16, 16, pillW, 48, 'TL'),
@@ -120,7 +130,11 @@ function specs(mode: HudMode, W: number, wide: boolean): Record<string, Spec> {
     // Placed by the Hud next to the ant (OVR-018); this rect gives its size.
     moveBar: bot(16, 344, 152, 24, 'BL'),
     weapon: bot(weaponX, 452, 72, 72, 'BR'),
+    angleUp: bot(angleStepX, 388, T.hitMin, T.hitMin, 'BR'),
+    angleDown: bot(angleStepX, 460, T.hitMin, T.hitMin, 'BR'),
     dial: bot(dialX, 380, 144, 144, 'BR'),
+    powerUp: bot(stepX, 388, T.hitMin, T.hitMin, 'BR'),
+    powerDown: bot(stepX, 460, T.hitMin, T.hitMin, 'BR'),
     power: bot(power.x, power.y, 72, 192, 'BR'),
     fire: bot(fireX, 404, T.fireHit, T.fireHit, 'BR'),
   };
