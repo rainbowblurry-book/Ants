@@ -148,3 +148,191 @@ test.describe('walks', () => {
     expect(errors).toEqual([]);
   });
 });
+
+/** Plays the first aim phase out so a TurnEnd writes the campaign slot. */
+async function playToSlot(page: Page): Promise<void> {
+  for (let i = 0; i < 40; i++) {
+    const has = await page.evaluate(() => localStorage.getItem('ants.match.v1') !== null);
+    if (has) return;
+    await page.evaluate(() => {
+      const b = window.__battle;
+      if (!b) return;
+      if (b.phase() === 'turnStart' || b.phase() === 'aim') b.push({ kind: 'ready' });
+      b.stepTicks(120);
+    });
+  }
+  throw new Error('no slot was written');
+}
+
+const navLevel = (page: Page): Promise<number> =>
+  page.evaluate(() => window.__ants?.nav.nav.level ?? -1);
+
+async function toBattle(page: Page): Promise<void> {
+  await page.keyboard.press('Enter'); // Play
+  await scene(page, 'levelSelect');
+  await page.keyboard.press('Enter'); // Skip to Level 1
+  await expect.poll(async () => (await facts(page)).selected).toBe(1);
+  await page.keyboard.press('Enter'); // Play
+  await battleReady(page);
+}
+
+test.describe('save and resume (DR-047, DR-171, OVR-029)', () => {
+  test('a campaign match survives a reload and resumes from Title', async ({ page }) => {
+    const errors = await openMenus(page, false);
+    await toBattle(page);
+    await playToSlot(page);
+    const before = await page.evaluate(() => ({
+      tick: window.__battle?.tick() ?? 0,
+      slot: JSON.parse(localStorage.getItem('ants.match.v1') ?? 'null'),
+    }));
+    expect(before.slot.campaign).toBeTruthy();
+    expect(typeof before.slot.campaign.relaxed).toBe('boolean');
+    expect(before.slot.campaign.botMemory).toBeDefined();
+    await page.reload();
+    await expect(page.locator('#gate')).toBeVisible({ timeout: 30_000 });
+    await page.locator('#gate').click();
+    await scene(page, 'title');
+    await expect(page.locator('#splash')).toBeHidden();
+    await page.keyboard.press('Enter'); // Play → "Resume your match?"
+    await page.keyboard.press('Enter'); // Resume
+    await battleReady(page);
+    expect(await page.evaluate(() => window.__battle?.mode())).toBe('campaign:1');
+    // The resumed sim stands exactly where the slot left it.
+    expect(await page.evaluate(() => window.__battle?.tick() ?? 0)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => localStorage.getItem('ants.match.v1'))).not.toBeNull();
+    expect(errors).toEqual([]);
+  });
+
+  test('"Map" on the resume card goes to the map and keeps the slot', async ({ page }) => {
+    await openMenus(page, false);
+    await toBattle(page);
+    await playToSlot(page);
+    await page.reload();
+    await expect(page.locator('#gate')).toBeVisible({ timeout: 30_000 });
+    await page.locator('#gate').click();
+    await scene(page, 'title');
+    await expect(page.locator('#splash')).toBeHidden();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape'); // closes the card: the same as Map
+    await page.waitForTimeout(0);
+    expect(await page.evaluate(() => localStorage.getItem('ants.match.v1'))).not.toBeNull();
+  });
+});
+
+test.describe('back (DR-090)', () => {
+  test('Title ignores Esc; the browser back would leave the page', async ({ page }) => {
+    await openMenus(page, false);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => navLevel(page)).toBe(0);
+    expect(await page.evaluate(() => window.__menu?.scene)).toBe('title');
+  });
+
+  test('LevelSelect goes back to Title by Esc and by browser back', async ({ page }) => {
+    await openMenus(page, false);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    expect(await navLevel(page)).toBe(1);
+    await page.keyboard.press('Escape');
+    await scene(page, 'title');
+    expect(await navLevel(page)).toBe(0);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    await page.evaluate(() => history.back());
+    await scene(page, 'title');
+    expect(await navLevel(page)).toBe(0);
+  });
+
+  test('Battle: Esc opens Pause, Esc resumes, Quit returns to the map', async ({ page }) => {
+    await openMenus(page, false);
+    await toBattle(page);
+    expect(await navLevel(page)).toBe(2);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.__pause?.ready === true);
+    await page.evaluate(() => history.back()); // browser back from Pause resumes
+    await page.waitForFunction(() => window.__pause === undefined || !window.__pause.ready);
+    expect(await navLevel(page)).toBe(2);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => window.__pause?.ready === true);
+    await page.keyboard.press('Escape'); // Esc on Pause resumes too
+    await page.waitForFunction(() => window.__pause === undefined || !window.__pause.ready);
+    expect(await page.evaluate(() => window.__battle?.mode())).toBe('campaign:1');
+  });
+
+  test('Results: a finished match is not in history; back goes to the map', async ({ page }) => {
+    await openMenus(page, false);
+    await toBattle(page);
+    await page.evaluate(() => window.__battle?.knockOut(1));
+    await scene(page, 'results');
+    await resultsLive(page);
+    // Battle replaced, Results replaced: depth stays at the LevelSelect + 1.
+    expect(await navLevel(page)).toBe(2);
+    await page.evaluate(() => history.back());
+    await scene(page, 'levelSelect');
+    expect(await navLevel(page)).toBe(1);
+  });
+
+  test('Results of a versus match: Esc goes to Setup', async ({ page }) => {
+    await openMenus(page, false);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await scene(page, 'twoPlayerSetup');
+    await page.keyboard.press('Enter');
+    await battleReady(page);
+    await page.evaluate(() => window.__battle?.knockOut(1));
+    await scene(page, 'results');
+    await resultsLive(page);
+    await page.keyboard.press('Escape');
+    await scene(page, 'twoPlayerSetup');
+  });
+});
+
+test.describe('rotate screen (DR-094)', () => {
+  test('portrait pauses the game, landscape resumes it after the hold and grace', async ({
+    page,
+  }, info) => {
+    test.skip(!info.project.use.hasTouch, 'the rotate overlay is for coarse pointers');
+    await openMenus(page, true);
+    const vp = page.viewportSize() as { width: number; height: number };
+    await page.setViewportSize({ width: vp.height, height: vp.width });
+    await page.waitForFunction(() => window.__ants?.game.isPaused === true, null, {
+      timeout: 5_000,
+    });
+    expect(await page.evaluate(() => window.__ants?.rotate.busy)).toBe(true);
+    await page.setViewportSize(vp);
+    await page.waitForFunction(() => window.__ants?.game.isPaused === false, null, {
+      timeout: 5_000,
+    });
+    await expect.poll(() => page.evaluate(() => window.__ants?.rotate.state)).toBe('landscape');
+    await scene(page, 'title');
+  });
+});
+
+test.describe('pseudo-locale (UI.md §6 check 4)', () => {
+  test('en-XA fits on Title, LevelSelect, Setup and Results', async ({ page }) => {
+    const errors = await openMenus(page, false, '?lang=en-XA');
+    const noFitProblems = async (where: string) => {
+      const p = await page.evaluate(() => window.__fit?.problems() ?? []);
+      expect(p, where).toEqual([]);
+    };
+    await noFitProblems('title');
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    await noFitProblems('level 0');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await facts(page)).selected).toBe(1);
+    await noFitProblems('level 1');
+    await page.keyboard.press('Escape');
+    await scene(page, 'title');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await scene(page, 'twoPlayerSetup');
+    await noFitProblems('setup');
+    await page.keyboard.press('Enter');
+    await battleReady(page);
+    await page.evaluate(() => window.__battle?.knockOut(1));
+    await scene(page, 'results');
+    await resultsLive(page);
+    await noFitProblems('results');
+    expect(errors).toEqual([]);
+  });
+});

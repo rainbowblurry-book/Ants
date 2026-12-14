@@ -315,6 +315,8 @@ export interface ButtonOptions extends Omit<PressOptions, 'hit' | 'radius'> {
   rect: Rect;
   label: string;
   variant?: ButtonVariant;
+  /** Placeholder labels (stage 8 stand-ins) may end in an ellipsis when a locale is too long. */
+  ellipsis?: boolean;
 }
 
 export class Button extends Pressable {
@@ -349,7 +351,7 @@ export class Button extends Pressable {
         .setTint(color[v.text as ColorToken]);
       maxW -= 28 + tokens.space['2'];
     }
-    const fit = this.label.fitTo(o.label, maxW);
+    const fit = this.label.fitTo(o.label, maxW, o.ellipsis === true);
     if (this.icon) {
       const textW = this.label.measure(fit.lines.join(' '), fit.size);
       const total = 28 + tokens.space['2'] + textW;

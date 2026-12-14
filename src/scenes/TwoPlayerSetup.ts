@@ -232,38 +232,38 @@ export class TwoPlayerSetupScene extends MenuScene {
     });
 
     // Row A: Ants stepper and the turn chips.
-    add(new Panel(this, { x: L, y: 388, w: 320, h: 64 }, 4));
+    add(new Panel(this, { x: L, y: 388, w: 328, h: 64 }, 4));
     const ants = new BitmapLabel(this, L + 12, 420, t('setup.antsEach'), 'label', color.ink);
     ants.setTextOrigin(0, 0.5);
-    ants.fitTo(t('setup.antsEach'), 112);
+    ants.fitTo(t('setup.antsEach'), 142);
     add(ants);
-    const minus = this.button('minus', { x: L + 120, y: 388, w: 64, h: 64 }, '-', 'secondary', () =>
+    const minus = this.button('minus', { x: L + 158, y: 388, w: 64, h: 64 }, '-', 'secondary', () =>
       this.antsStep(-1),
     );
-    const plus = this.button('plus', { x: L + 240, y: 388, w: 64, h: 64 }, '+', 'secondary', () =>
+    const plus = this.button('plus', { x: L + 256, y: 388, w: 64, h: 64 }, '+', 'secondary', () =>
       this.antsStep(1),
     );
     minus.setEnabled(s.ants > ANTS_MIN);
     plus.setEnabled(s.ants < ANTS_MAX);
     add(minus);
     add(plus);
-    const n = new BitmapLabel(this, L + 212, 420, String(s.ants), 'numeral', color.ink);
+    const n = new BitmapLabel(this, L + 240, 420, String(s.ants), 'numeral', color.ink);
     n.setTextOrigin(0.5, 0.5);
     n.setFontSize(40);
     add(n);
     add(new Panel(this, { x: 352, y: 388, w: 336, h: 64 }, 4));
     const turn = new BitmapLabel(this, 364, 420, t('setup.turn'), 'label', color.ink);
     turn.setTextOrigin(0, 0.5);
-    turn.fitTo(t('setup.turn'), 56);
+    turn.fitTo(t('setup.turn'), 72);
     add(turn);
     for (const [id, secs, x] of [
-      ['t30', 30, 424],
-      ['t60', 60, 556],
+      ['t30', 30, 436],
+      ['t60', 60, 560],
     ] as const) {
       add(
         this.button(
           id,
-          { x, y: 388, w: 124, h: 64 },
+          { x, y: 388, w: 116, h: 64 },
           t(secs === 30 ? 'setup.t30' : 'setup.t60'),
           s.timer === secs ? 'primary' : 'secondary',
           () => {
@@ -295,8 +295,8 @@ export class TwoPlayerSetupScene extends MenuScene {
       flip();
       this.buildDynamic();
     });
-    b.label.fitTo(label, 200);
-    b.label.setX(-60);
+    b.label.fitTo(label, 216);
+    b.label.setX(-50);
     const g = this.add.graphics();
     const sx = 328 / 2 - 16 - 64;
     g.fillStyle(on ? color.info : color.disabled, 1).fillRoundedRect(sx, -22, 64, 36, 18);

@@ -236,7 +236,7 @@ export class LevelSelect extends MenuScene {
       zero.setTextOrigin(0.5, 0.5);
       const plate = new BitmapLabel(this, 0, 14, t('levelSelect.training'), 'label', color.panel);
       plate.setTextOrigin(0.5, 0.5);
-      plate.fitTo(t('levelSelect.training'), 60);
+      plate.fitTo(t('levelSelect.training'), 60, true);
       sign.face.add([zero, plate]);
       this.pageLayer.add(sign);
     } else delete this.hit.level0;
@@ -293,15 +293,15 @@ export class LevelSelect extends MenuScene {
       let y = 150;
       for (const [id, label, sub] of rows) {
         // Level 0 is stage 8: shown, not usable.
-        push(this.button(id, { x: ix, y, w: inner, h: 64 }, label, 'disabled', () => {}));
-        push(bodyFit(this, ix + 4, y + 70, sub, 'caption', cssColor.ink, inner - 8));
+        push(this.button(id, { x: ix, y, w: inner, h: 64 }, label, 'disabled', () => {}, true));
+        push(bodyFit(this, ix + 4, y + 70, sub, 'caption', cssColor.ink, inner - 8, 2));
         y += 108;
       }
       if (!Object.keys(save.progress).length) {
         push(
           this.button(
             'skip1',
-            { x: ix, y: 372, w: inner, h: 64 },
+            { x: ix - 8, y: 372, w: inner + 16, h: 64 },
             t('levelSelect.skipTo1'),
             'secondary',
             () => {

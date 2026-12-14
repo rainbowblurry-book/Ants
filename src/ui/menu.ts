@@ -129,9 +129,10 @@ export abstract class MenuScene extends Phaser.Scene {
     label: string,
     variant: ButtonVariant,
     onActivate: () => void,
+    ellipsis = false,
   ): Button {
     this.hit[id] = rect;
-    return new Button(this, { id, rect, label, variant, focus: this.focus, onActivate });
+    return new Button(this, { id, rect, label, variant, focus: this.focus, onActivate, ellipsis });
   }
 
   protected iconButton(id: string, hit: Rect, icon: string, onActivate: () => void): IconButton {
