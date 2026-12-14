@@ -2981,3 +2981,39 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** G (the bottom row of the Battle HUD changes).
 - **Status:** applied 2026-12-14 on `build/stage-07-menus`; the owner is asked to look at it (ToUser/TODO.md).
 - **Revert plan:** delete the four rects and the `STEP_IDS` buttons; the dial, slider and weapon button return to their OVR-019 x.
+
+## OVR-031 · No fall damage from the ant's own hop or back-flip (Q-01 A)
+- **Overrides:** DR-026 (the drop from the top of a jump counts as a fall).
+- **Reason:** the owner answered Q-01 A on 2026-12-14: a back-flip on flat ground rises about 147 px and cost about 6 HP every time.
+- **Change (made precise by the owner, ROADMAP refinement 4):** a fall that **starts from the ant's own intentional hop or back-flip** does no fall damage. A launch by a weapon or knockback, walking off a ledge, and terrain dug away under the ant keep the normal fall rules. Tests cover each case, and a mutation that drops the "own hop" condition must fail them.
+- **Impact:** `src/sim` movement and fall damage; replay fixtures change.
+- **Tier:** G (approved by the owner).
+- **Status:** approved 2026-12-14; built in CP1 (stage 8) with new replay fixtures.
+- **Revert plan:** remove the own-jump flag from the fall check.
+
+## OVR-032 · Mound Plop fills on water (Q-02 A)
+- **Overrides:** PLAN §4 "shots that hit water fizzle" for the Mound Plop only (Dewdrop still skips).
+- **Reason:** the owner answered Q-02 A on 2026-12-14; DR-009 says the Plop exists to bridge water.
+- **Change:** a Plop that lands on water does not fizzle; it fills as on land.
+- **Impact:** `src/sim` weapons; replay fixtures change.
+- **Tier:** G (approved by the owner).
+- **Status:** approved 2026-12-14; built in CP1 (stage 8).
+- **Revert plan:** restore the fizzle for the Plop.
+
+## OVR-033 · Dewdrop uses the BOUNCY material bounce (Q-03 A)
+- **Overrides:** DR-034 and PLAN §5 (Dewdrop bounce fixed at 0.55 everywhere), resolving the conflict with DR-022.
+- **Reason:** the owner answered Q-03 A on 2026-12-14.
+- **Change:** on BOUNCY ground the Dewdrop uses the material bounce 0.85; elsewhere 0.55 as before.
+- **Impact:** `src/sim` weapons and collision; replay fixtures change.
+- **Tier:** G (approved by the owner).
+- **Status:** approved 2026-12-14; built in CP1 (stage 8).
+- **Revert plan:** use 0.55 on every material again.
+
+## OVR-034 · No double-tap to find your ant (Q-17 B)
+- **Overrides:** DR-130 (a double-tap on the world recentres the camera on your ant).
+- **Reason:** the owner answered Q-17 B on 2026-12-14: the find-my-ant button and the C key are enough.
+- **Change:** no double-tap gesture; the button and the C key stay.
+- **Impact:** none (it was never built).
+- **Tier:** G (approved by the owner).
+- **Status:** applied 2026-12-14 (no code).
+- **Revert plan:** add a two-tap recentre (the docs give no interval; Q-17 A suggested 300 ms).

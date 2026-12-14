@@ -1,6 +1,6 @@
 # To do for you (owner)
 
-Updated: 2026-12-14, stage 7 started. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
+Updated: 2026-12-14, stage 7 (CP0) in progress. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
 
 **Your stage 6 answers are in** (D13 A, D14 A, D15 A, D16 redraw). The stage 6 test marks (T16–T21, T09, T13, T14) were not saved on the page, so they move to the stage 7 checklist. The ant redraw plan is R-09 below.
 
@@ -10,10 +10,6 @@ Updated: 2026-12-14, stage 7 started. How to use this file: see `README.md` in t
 |---|---|---|---|
 | R-09 | Ant redraw: pick a side-pose sketch | pick | final ant art |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
-| Q-17 | Double-tap to find your ant | answer | stage 11 |
-| Q-01 | Back-flip fall damage | answer | stage 8 |
-| Q-02 | Mound Plop on water | answer | stage 8 |
-| Q-03 | Dewdrop on bouncy ground | answer | stage 8 |
 | R-02 | Phone speed check (ms) | check | stage 13 |
 
 ---
@@ -31,42 +27,6 @@ Updated: 2026-12-14, stage 7 started. How to use this file: see `README.md` in t
 
 ---
 
-## Questions
-
-### Q-17 · Double-tap to find your ant
-- **Status:** open. **Needed before:** stage 11.
-- **Problem:** DR-130 says a double-tap on the world recentres the camera on your ant. The docs give no time between the two taps. Stage 5 has the find-my-ant button and the C key, but no double-tap.
-- **Choices:**
-  - **A:** Two taps within 300 ms (a common phone setting).
-  - **B:** No double-tap. The button and the C key are enough.
-- **Your answer:**
-
-### Q-01 · Back-flip fall damage (Tier G)
-- **Status:** open. **Needed before:** stage 8.
-- **Problem:** DR-026 counts the drop from the top of a jump as a fall. A back-flip on flat ground goes about 147 px high, so it costs about 6 HP each time.
-- **Choices:**
-  - **A:** No fall damage from the ant's own hop or back-flip.
-  - **B:** Raise the free fall height.
-  - **C:** Keep it as it is.
-- **Your answer:**
-
-### Q-02 · Mound Plop on water (Tier G)
-- **Status:** open. **Needed before:** stage 8.
-- **Problem:** PLAN §4: shots that hit water fizzle (only Dewdrop skips). DR-009 says the Plop exists to "bridge WATER". Now it can only bridge by hitting the bank.
-- **Choices:**
-  - **A:** The Plop does not fizzle on water. It fills as on land.
-  - **B:** Keep it as it is.
-- **Your answer:**
-
-### Q-03 · Dewdrop on bouncy ground (Tier G)
-- **Status:** open. **Needed before:** stage 8.
-- **Problem:** DR-022 says the material bounce applies to Dewdrop. DR-034 and PLAN §5 fix the Dewdrop bounce at 0.55. The build uses 0.55 everywhere, so a tent or jelly gives no extra bounce.
-- **Choices:**
-  - **A:** Use the material bounce on BOUNCY ground (0.85).
-  - **B:** Keep 0.55 everywhere.
-- **Your answer:**
-
----
 
 ## Reviews and checks
 

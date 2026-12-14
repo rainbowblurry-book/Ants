@@ -2,6 +2,24 @@
 
 The builder moves an item here from `../TODO.md` when it is done. Each entry keeps the item ID, your answer, the date, and what the builder does with it.
 
+## 2026-12-14 (questions Q-01, Q-02, Q-03, Q-17, answered in chat)
+
+### Q-01 · Back-flip fall damage
+- **Your answer:** A, made precise: no fall damage when the fall starts from the ant's own hop or back-flip; a weapon launch, knockback, walking off a ledge or ground dug away keep the normal fall rules.
+- **Builder:** OVR-031. Built in stage 8 (CP1) with a test for each case.
+
+### Q-02 · Mound Plop on water
+- **Your answer:** A, the Plop fills on water as on land.
+- **Builder:** OVR-032. Built in stage 8 (CP1).
+
+### Q-03 · Dewdrop on bouncy ground
+- **Your answer:** A, Dewdrop uses the bouncy material bounce (0.85).
+- **Builder:** OVR-033. Built in stage 8 (CP1).
+
+### Q-17 · Double-tap to find your ant
+- **Your answer:** B, no double-tap; the button and the C key stay.
+- **Builder:** OVR-034. Nothing to build.
+
 ## 2026-12-10 (stage 6 checklist, decisions; read 2026-12-14)
 
 ### C-06 · Stage 6 checklist, D13–D16

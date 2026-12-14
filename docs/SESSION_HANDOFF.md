@@ -9,9 +9,13 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 ## State
 - Done: stages 0–6 live. Stage 6 answers applied (d109872): OVR-021/022 approved (D13 A, D14 A), archived in `ToUser/archive/ANSWERED.md`; D16 = redraw → `ToUser/TODO.md` R-09 (plan: 3 side-pose sketches first, feet-on-ground test). Stage 6 test marks (T16–T21, T09, T13, T14) were NOT saved on the page → carry to the M2 checklist.
 - D15 A built: c6f6955 (▲▼ steppers on dial and slider, OVR-027). Local checks green (580 tests + 1 todo, lint, tsc, build; its e2e 6/6). CI for c6f6955 not checked.
-- In progress: stage 7. a3c8a81 = the subagent's infrastructure, **committed unchecked** (save service, navHost, splash, MenuScene base, campaign/flow/resume, en-XA, index.html). Known: tsc fails on missing `splash.*` keys in en.json; lint/tests not run. CI on this branch may be red; expected.
-- Remaining stage 7 work: `docs/ROADMAP.md` appendix steps 1–9 (en.json → main.ts → scenes → Battle/Hud/Pause → Settings/credits/save status → PWA/licences → tests → docs OVR-028..030 → gates).
-- Waiting on owner (non-blocking): R-09 sketch pick, branch deletion yes/no, R-07, R-02.
+- In progress: stage 7 (CP0). Step 1 done and green at 56ee306 (splash strings; WIP lint/test fixes; lint, tsc, 580 unit, build, e2e 82 passed).
+- Running since 2026-12-14 ~22:45 UTC (two Sonnet subagents, launched by this session):
+  - **Scenes agent** on the main checkout, pushing to `build/stage-07-menus`: steps 2–4 + their tests (main.ts, Boot/Preload/Title/LevelSelect/TwoPlayerSetup/Results, Battle/Hud/Pause wiring, `e2e/menus.spec.ts`). Calls `openSettings({save,onClose,game})` from `src/html/settings.ts` (stub if missing).
+  - **Settings/PWA agent** in a worktree on local branch `stage07-settings-pwa` (NOT pushed): steps 5–6 (settings.ts, installSheet.ts, `src/ui/saveStatus.ts`, manifest + icons, `public/licenses/`, THIRD_PARTY generator); owns index.html.
+  - If they died at a limit: `git log origin/build/stage-07-menus` shows what the scenes agent pushed; the worktree branch is lost with the container, so redo steps 5–6 from ROADMAP appendix.
+- Docs done this session: owner answers logged as OVR-031 (Q-01), OVR-032 (Q-02), OVR-033 (Q-03), OVR-034 (Q-17); moved to `ToUser/archive/ANSWERED.md`. OVR-028..030 stay reserved for stage 7 (step 8). Next free OVR after that: OVR-035.
+- Waiting on owner (non-blocking, does not stop the build): R-09 sketch pick, branch deletion yes/no, R-07, R-02.
 - Uncommitted work: none after this commit.
 
 ## Decisions (with why)
