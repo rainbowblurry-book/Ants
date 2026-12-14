@@ -2982,6 +2982,41 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Status:** applied 2026-12-14 on `build/stage-07-menus`; the owner is asked to look at it (ToUser/TODO.md).
 - **Revert plan:** delete the four rects and the `STEP_IDS` buttons; the dial, slider and weapon button return to their OVR-019 x.
 
+
+## OVR-028 · Stage 7 stand-ins, disabled buttons and builder-worded copy
+- **Overrides:** fills gaps in UI.md §4.2–4.3, §4.7, §4.11 and DR-100..DR-105, DR-140..DR-145, DR-180..DR-183 until their content exists; nothing in the docs is contradicted.
+- **Reason:** stage 7 builds the menus before the levels (stage 8), the arenas (stage 9) and the collection screens (stage 8). The docs give no numbers or copy for some menu details.
+- **Change:**
+  - **Stand-ins:** 10 stand-in levels for biome 1 (`BUILT_LEVELS = 10`, `src/game/campaign.ts`); biomes 2–10 show as locked pages with fog. One stand-in arena fills all 10 arena slots plus Random (`ARENA_COUNT = 11`, Random = 10); Random draws a seed 0..9999.
+  - **Disabled until stage 8:** Level 0 Practice and Level 70 Preview (shown, disabled; only "Skip to Level 1" works, new save only), Wardrobe, Stickers, Story, the Comic scene, the reward and boss sequences, and the turn-1 Dot hint card.
+  - **Numbers chosen:** match end holds 1600 ms before Results; the Setup map picker wraps both ways; the Ants stepper clamps to 2..4; the 2P name picker has 12 presets (Crumb, Peanut, Waffle, Biscuit, Noodle, Pickle, Sprout, Button, Mochi, Pebble, Doodle, Zippy) plus the team default; equal names get " 2" on Start; the Results tip/skip card is 560x436; splash progress counts files, not bytes.
+  - **Tips (DR-143):** the friendly-fire tip when an own ant was knocked out, otherwise the general tips rotate by the loss count; a tip from 2 losses, the skip offer from 3 (5 on a boss), per J17.
+  - **Copy written by the builder** (the docs give none): `title.version`, `levelSelect.pageOf`, `levelSelect.practiceSub`, `levelSelect.previewSub`, `levelSelect.wardrobe/stickers/story`, `setup.pickName`, `setup.nameDefault`, `pause.quitTitle` ("Quit to map?"), `pause.quitBody`, `pause.quitSetup`. Pause "Quit to map" in a versus match goes to Setup.
+  - **Results headlines are upper case,** because the F128 bitmap font holds only A–Z, digits and a few marks.
+  - **en-XA fits** by small layout nudges: the Setup Ants stepper panel 328 wide, turn chips 116, toggle labels up to 216, the LevelSelect "Skip to Level 1" button 16 wider.
+- **Impact:** `src/scenes/*`, `src/game/campaign.ts`, `src/game/results.ts`, `src/game/setupRules.ts`, `src/i18n/en.json`.
+- **Tier:** T (stand-ins and fill-ins; the owner sees them on the stage 7 checklist).
+- **Status:** applied 2026-12-14 on `build/stage-07-menus`.
+- **Revert plan:** stage 8 and 9 replace the stand-ins; the copy can be reworded in `en.json`.
+
+## OVR-029 · The campaign match slot keeps the bot's memory and the relaxed timer
+- **Overrides:** DR-047 (the slot stores the seed, the command log and the build id) — adds two fields.
+- **Reason:** a resumed campaign match must play the same bot (DR-061 `afterShot` memory, "rattled") and keep Relaxed turns (DR-043), or a reload changes the match.
+- **Change:** `ants.match.v1` holds one slot per mode (`campaign`, `versus`). The campaign slot adds `relaxed` and `botMemory`; it is rewritten one tick after TurnEnd, after the bot's `report()`. A slot from another build reads as "older version" and a damaged log as "failed": never a wrong match. Muting (`settings.muted`, the Title sound button, DR-093) is a separate setting that leaves the volume sliders alone.
+- **Impact:** `src/save/matchSlot.ts`, `src/game/resume.ts`, `src/save/schema.ts`, `src/scenes/Battle.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-14.
+- **Revert plan:** drop the two fields; a resumed bot then starts with fresh memory.
+
+## OVR-030 · Splash "Try again" reloads the page
+- **Overrides:** UI.md §4.1 / DR-091 leave the retry action open ("Retry automatically twice", then "Couldn't load the ants." and "Try again").
+- **Reason:** after a failed or stalled load (20 s without progress) the safest retry is a clean page load; retrying inside a half-loaded Phaser loader can leave textures missing.
+- **Change:** a loader error or a 20 s stall shows the panel; "Try again" reloads the page. The panel body "Check your connection." and the progress bar's accessible name "Loading" are builder copy.
+- **Impact:** `src/html/splash.ts`, `src/scenes/Preload.ts`, `index.html`.
+- **Tier:** T.
+- **Status:** applied 2026-12-14.
+- **Revert plan:** retry the failed files in the loader instead.
+
 ## OVR-031 · No fall damage from the ant's own hop or back-flip (Q-01 A)
 - **Overrides:** DR-026 (the drop from the top of a jump counts as a fall).
 - **Reason:** the owner answered Q-01 A on 2026-12-14: a back-flip on flat ground rises about 147 px and cost about 6 HP every time.
@@ -3017,3 +3052,27 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** G (approved by the owner).
 - **Status:** applied 2026-12-14 (no code).
 - **Revert plan:** add a two-tap recentre (the docs give no interval; Q-17 A suggested 300 ms).
+
+## OVR-035 · Back from portrait, a match lands on Pause
+- **Overrides:** resolves DR-094 ("no Pause scene … then resumes with 400 ms input grace") against DR-171 ("Returning from portrait or blur lands on Pause, never silently running"). No judge ruling covers it.
+- **Reason (designer / tech debate):** GD: a turn timer that restarts the moment the phone turns back loses a child's turn; DR-171 is the Battle-specific rule. TL: both hold if the freeze stays DR-094's (no scene change while in portrait) and only the return differs.
+- **Change:** in portrait the whole game freezes behind the rotate screen (DR-094). Back in landscape, after the 250 ms hold, menus simply resume; a running Battle opens Pause (with its own 600 ms ready delay, DR-171).
+- **Impact:** `src/main.ts` (rotate wiring), e2e `menus.spec.ts` (rotate in a match).
+- **Tier:** T (follows DR-171 for the match).
+- **Status:** applied 2026-12-15.
+- **Revert plan:** remove the `openPause()` call in the rotate resume.
+
+## OVR-036 · Settings, install sheet and save status: builder choices
+- **Overrides:** fills gaps in UI.md §4.10 and DR-095, DR-096, DR-170, DR-173, DR-174.
+- **Reason:** the docs name the sections and the main copy but not every label, number or confirm text.
+- **Change:**
+  - **Copy:** "Sound effects", "Relaxed turns (60 s)", "Exit full screen", "Tips will show again.", "Libraries and fonts", "The licence text could not be loaded.", the Reset confirm body "Your levels, stickers and outfits will be erased. Settings stay.", "Art and code are original. Sound is made in code.", "No ads. Saves stay on this device.", the iPhone sheet "Add to Home Screen for full screen" / "Tap Share, then Add to Home Screen". "Reload now" and "Later" are DR-170's. The language row shows English only, with no promise of more.
+  - **Reset tips:** the save has no tip-seen list yet, so tips are `unlocks` entries with the prefix `tip.`; Reset tips removes those. Stage 8 uses that prefix.
+  - **Esc order:** the confirm closes first, then Credits returns to the main view, then the dialog closes. Overlays stack (the install sheet over Settings); only the top one takes keys.
+  - **Save status:** the "Saving is off" banner is a 560x64 pill at (200,16) with a 64x64 close at (768,16); the disc and banner move in by safe-area margins beyond 16 px.
+  - **PWA:** the manifest and icons are generated from `theme.json` and the ant face by `tools/gen-pwa.ts`; maskable and Apple icons scale the face to 68% (inside the 80% safe circle), the others 78%; `start_url`, `scope` and `id` follow `BASE_PATH` (default `/Ants/`). Credits lists Phaser, Lilita One and Nunito; "Libraries and fonts" opens the generated `THIRD_PARTY.txt`.
+  - **Not yet:** the slider preview blip (no audio until stage 10), manifest screenshots, the service worker (stage 13).
+- **Impact:** `src/html/settings*.ts`, `src/html/overlayKit.ts`, `src/html/installSheet.ts`, `src/html/platform.ts`, `src/ui/saveStatus*.ts`, `tools/gen-pwa.ts`, `tools/gen-licenses.ts`, `public/licenses/`.
+- **Tier:** T.
+- **Status:** applied 2026-12-15.
+- **Revert plan:** reword in `en.json`; the numbers are constants in the files above.
