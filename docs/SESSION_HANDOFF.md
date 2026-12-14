@@ -1,7 +1,7 @@
 # Handoff: ANTS! build → CP0 (finish stage 7); roadmap to v1.0.0 approved
 Seq: 17 | Date: 2026-12-14 | Branch@commit: build/stage-07-menus @ a3c8a81 (WIP) + this commit; main@87af570 (code = ba6c04b, deployed) | Status: in progress (CP0)
 Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
-Active session: none (the planning chat stopped on purpose). The next chat writes its own link here first; if another link is here and that session is still building, do not start a second build.
+Active session: https://claude.ai/code/session_01MKXPHavThvVvHyWsn23YSk (building CP0 since 2026-12-14; hourly self-nudge trig_01CsA2ddotqh3WCWDJSmQkxc into this session only). If this session is still building, do not start a second build.
 
 ## Goal
 Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Completion Mission", 2026-12-14), following `docs/ROADMAP.md` (CP0–CP11 = HANDOFF stages 7–13). Work continuously; stop only for real owner decisions, real-device tests, irreversible actions or missing access.
