@@ -16,7 +16,7 @@
     "test": "vitest run",
     "e2e": "playwright test --trace off",
     "ci": "npm run typecheck && npm run lint && npm test && npm run build",
-    "assets": "node tools/build-ui.ts && node tools/bake-fonts.ts"
+    "assets": "node tools/build-ui.ts && node tools/bake-fonts.ts && node tools/gen-pwa.ts && node tools/gen-licenses.ts"
   },
   "dependencies": {
     "phaser": "3.90.0"
