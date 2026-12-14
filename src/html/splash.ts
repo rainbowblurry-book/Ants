@@ -71,7 +71,10 @@ export class Splash {
     const splash = el('splash');
     splash?.classList.add('is-ready');
     const gate = el<HTMLButtonElement>('gate');
-    if (!gate) return onTap();
+    if (!gate) {
+      onTap();
+      return;
+    }
     gate.hidden = false;
     gate.focus({ preventScroll: true });
     let done = false;

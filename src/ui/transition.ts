@@ -1,6 +1,6 @@
 /**
  * Screen transition (DR-084): 220 ms out and 260 ms in through `ink`
- * (120 ms each under reduced motion). The cover is the `#fade` element over
+ * (120 ms each under reduced motion). The cover is the `#screen-fade` element over
  * the canvas, so it works for every scene, and it takes the pointer while it
  * is up, so a double tap cannot start two screens. Input is never kept
  * waiting for the animation: a caller that cannot wait calls `run` directly.
@@ -16,7 +16,7 @@ export function transitioning(): boolean {
 
 /** Fades out, calls `swap` (start the next scene), then fades back in. */
 export function transition(swap: () => void): void {
-  const cover = document.getElementById('fade');
+  const cover = document.getElementById('screen-fade');
   if (!cover || busy) {
     if (!busy) swap();
     return;

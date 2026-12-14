@@ -89,6 +89,7 @@ describe('ants.save.v1 (DR-018, J18, J48)', () => {
       wardrobe: {},
       settings: {
         music: 70, // DR-170
+        muted: false, // the Title sound button (DR-093, OVR-029)
         sfx: 80,
         assist: false,
         relaxedTurns: false,
