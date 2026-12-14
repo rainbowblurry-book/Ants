@@ -224,7 +224,8 @@ export class Battle extends Phaser.Scene {
 
   init(data?: BattleStart): void {
     // Phaser reuses the scene instance on restart: reset every per-run field.
-    this.start = data ?? null;
+    // Phaser hands an auto-started scene `{}`: only a real BattleStart counts.
+    this.start = data && 'kind' in data ? data : null;
     this.bot = null;
     this.botShown = null;
     this.level = null;
