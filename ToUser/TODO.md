@@ -17,7 +17,8 @@ Updated: 2026-12-14, stage 7 (CP0) in progress. How to use this file: see `READM
 ## Checklist
 
 ### R-09 · Ant redraw (your D16 answer)
-- **Status:** open. **Needed before:** the final ant art. The game keeps working with the current ants meanwhile.
+- **Status:** open, **the sketches are ready**: https://claude.ai/artifact/Q7eeHo6cicRPTy5VtAB69G (page source `checklists/r09-ant-sketches.html`). Pick A, B, C or a mix, and say whether ants lean with the ground. **Needed before:** the final ant art. The game keeps working with the current ants meanwhile.
+- **What the page shows:** A · Bobble head, B · Perky (both eyes show), C · Classic (closest to your reference), and the current ant, big and at game size on flat ground and slopes. It measures the feet: all four drawings touch the floor of their frame. The floating comes from the game: it stands each ant on one point and never tilts it, so on slopes the feet gap by 8–10 px. Leaning with the ground (up to 30°) brings that to 0 on the page; the in-game fix and its test come with the redraw.
 - **What you said:** the faces are good; in the game the ants are hard to read, the eyes are small, the body is too big, they are not cute, and the legs float above the ground.
 - **The builder's plan:**
   1. A cuter side pose: a bigger head (about half the height), much bigger eyes, a smaller and rounder body, thin clear legs and antennae so it reads as an ant at phone size (48–88 px).

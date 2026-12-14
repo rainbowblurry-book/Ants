@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ANTS! ant redraw sketches</title>
+<meta name="claude:search" content="A pick page for the ANTS! phone game: three new side-pose sketches of the cartoon acorn-helmet ant, shown big and at real game size standing on flat ground and on slopes, next to the current ant. Each sketch shows a measured feet-on-ground gap. The owner picks a sketch, says whether ants should lean with the ground, and adds a comment.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FFF7E3,#1E1230);--card:light-dark(#FFFFFF,#2A1B40);--ink:light-dark(#2E1A47,#FFF1D0);--soft:light-dark(#4A2F6B,#E9DDF6);
+--muted:light-dark(#6E5C86,#B9A8CF);--line:light-dark(#E6D9F2,#45305F);--chip:light-dark(#F3ECFA,#3A2754);--rasp:light-dark(#C03055,#F27E9B);
+--teal:light-dark(#137463,#3CC2A6);--ok:light-dark(#22662C,#7CCB3E);--warn:light-dark(#B52A4C,#F27E9B);
+--display:"Lilita One","Arial Rounded MT Bold",ui-rounded,system-ui,sans-serif;--body:"Nunito",ui-rounded,system-ui,sans-serif;
+/* game colours: fixed in both themes (the ants and the ground never change colour) */
+--g-ink:#2E1A47;--g-sky:#FFF1D0;--g-soil:#C98545;--g-leaf:#3E9A3A;
+--ink-g:#2E1A47;--ant-body:#B4532A;--ant-shade:#7A3418;--ant-mouth:#5A1E2A;--acorn-cap:#5E3519;--meaning-white:#FFFFFF;--team-a:#0072B2;--team-a-shade:#00527F}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.55 var(--body);overflow-x:clip;
+padding:0 max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+main{max-width:980px;margin:0 auto}
+header{padding-top:max(24px,env(safe-area-inset-top))}
+h1{font:400 clamp(32px,6vw,48px)/1.05 var(--display);margin:0;letter-spacing:.4px}
+h2{font:400 26px/1.1 var(--display);margin:36px 0 6px;letter-spacing:.3px}
+h3{font:400 22px/1.1 var(--display);margin:0;letter-spacing:.3px}
+p{margin:8px 0;max-width:70ch}.muted{color:var(--muted)}
+.hero{margin:18px -16px 0;background:var(--g-sky);border-block:4px solid var(--g-ink)}
+.hero svg,.scene svg{display:block;width:100%;height:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin-top:12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;display:grid;gap:8px;align-content:start}
+.card.pick{border-color:var(--rasp)}
+.big{background:var(--g-sky);border:3px solid var(--g-ink);border-radius:14px;overflow:hidden}
+.tag{font:800 13px var(--body);background:var(--ink);color:var(--bg);border-radius:8px;padding:2px 8px;justify-self:start}
+.meter{font:800 14px var(--body);font-variant-numeric:tabular-nums}
+.meter b{color:var(--ok)}.meter i{font-style:normal;color:var(--warn)}
+.scene{background:var(--g-sky);border:3px solid var(--g-ink);border-radius:14px;overflow:hidden;margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.phone{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap;background:var(--g-sky);border:3px solid var(--g-ink);border-radius:14px;padding:14px 14px 0;margin-top:10px}
+.phone figure{margin:0;display:grid;justify-items:center;gap:2px;color:var(--g-ink);font:800 12px var(--body)}
+.phone .gr{height:12px;align-self:stretch;background:var(--g-soil);border-top:3px solid var(--g-ink);margin:0 -14px}
+.choices{display:grid;gap:8px}
+.choice{display:flex;gap:10px;align-items:flex-start;background:var(--chip);border:2px solid transparent;border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px}
+.choice input{margin-top:4px;width:18px;height:18px;accent-color:var(--rasp);flex:none}
+.choice:has(input:checked){border-color:var(--rasp)}
+.choice:focus-within{outline:3px solid var(--teal);outline-offset:2px}
+textarea{width:100%;min-height:96px;font:600 16px/1.4 var(--body);color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px}
+button{font:800 16px var(--body);min-height:44px;padding:8px 18px;border-radius:999px;border:2px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button.main{background:var(--rasp);border-color:var(--rasp);color:#fff}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+label.sw{display:flex;gap:8px;align-items:center;font-weight:800;min-height:44px;cursor:pointer}
+label.sw input{width:20px;height:20px;accent-color:var(--rasp)}
+.status{font-size:14px;color:var(--muted);min-height:1.5em}
+ul{margin:6px 0;padding-left:1.2em}li{margin:3px 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Pick the new ant</h1>
+<p>Your D16 note: the faces are good, but in the game the ants are hard to read. The eyes are small, the body is too big, they aren't cute, and the legs float. Here are three side-pose sketches built to fix that, drawn at real game size on real ground. The current ant is shown last for comparison. <b>Pick one (or a mix), then answer two short questions at the bottom.</b></p>
+</header>
+<div class="hero" id="hero" aria-label="The three sketches and the current ant standing in a row on the ground"></div>
+
+<h2>The sketches, big</h2>
+<p class="muted">Blue and amber teams. Each card measures where the lowest drawn pixel of the feet lands in the art frame: 100 of 100 means the feet touch the floor of the frame, so nothing floats in the drawing itself.</p>
+<div class="grid" id="cards"></div>
+
+<h2>On real ground, at game size</h2>
+<p>Each ant stands on flat ground, an uphill and a downhill slope. Ground and ants are in game pixels (the ant is 88 px wide on the 960-wide screen, as in the game). The numbers are the largest gap under any foot, measured from the ground line (floating above it or sunk into it).</p>
+<p class="muted">Why the legs float today: the game stands each ant on one point under its middle and never tilts it. On a slope, the feet on the high side end up in the air. The fix is to lean the ant with the ground (up to 30°) and put the feet on the ground line. Switch it off to see today's behaviour.</p>
+<label class="sw"><input type="checkbox" id="lean" checked> Lean ants with the ground (the fix)</label>
+<div id="scenes"></div>
+
+<h2>Phone size</h2>
+<p class="muted">On a 667 px wide phone screen in landscape, the ant is about 61 px wide, and 33 px at its smallest zoom. If the ant reads well here, it reads well in the game.</p>
+<div class="phone" id="phone"></div>
+
+<h2>Your answers</h2>
+<div class="card">
+<h3>R-09 · Which ant?</h3>
+<div class="choices" id="pick"></div>
+<h3 style="margin-top:12px">Lean with the ground?</h3>
+<div class="choices" id="leanq"></div>
+<h3 style="margin-top:12px">Comment (optional)</h3>
+<textarea id="comment" placeholder="For example: B's eyes with C's body; a bit smaller head…"></textarea>
+<div class="row"><button class="main" id="copy" type="button">Copy my answers</button><span class="status" id="status">Loading your saved answers…</span></div>
+<p class="muted">Your answers save on this page as you pick. If saving doesn't work in your view, press Copy and paste the text into the chat.</p>
+</div>
+<p class="muted">What happens next: the picked ant becomes all 24 frames (idle, walk, aim, hop, flip, knocked out, both teams) and the hero poses, with a test in the game code that checks the feet sit on the ground. The game keeps working with the current ants meanwhile. Final ants still need your approval before the release (D16).</p>
+</main>
+<script>
+{
+const CURRENT = "\u003csvg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 140 100\" width=\"140\" height=\"100\">\u003cg transform=\"translate(70 100) scale(0.96) translate(-70 -100)\">\u003cg transform=\"rotate(-10 110 47) translate(110 47)\">\u003cpath d=\"M-5 -28 L0 -37 L13 -36\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"8.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M-5 -28 L0 -37 L13 -36\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"3.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"13\" cy=\"-36\" r=\"3.42\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003c/g>\u003cpath d=\"M80 63 L56 54 L33 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M80 63 L56 54 L33 92.1\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"29.8\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M86 65 L96 73 L97 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M86 65 L96 73 L97 92.1\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"100.2\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M92 63 L113 55 L126 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M92 63 L113 55 L126 92.1\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"129.2\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cclipPath id=\"gaster\">\u003cellipse cx=\"38\" cy=\"62\" rx=\"30\" ry=\"22.5\" transform=\"rotate(-8 38 62)\"/>\u003c/clipPath>\u003cellipse cx=\"38\" cy=\"62\" rx=\"30\" ry=\"22.5\" transform=\"rotate(-8 38 62)\" fill=\"#B4532A\"/>\u003cg clip-path=\"url(#gaster)\">\u003cpath d=\"M24 30 Q18 62 26 92\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"7\"/>\u003cpath d=\"M47 28 Q41 62 49 94\" fill=\"none\" stroke=\"#7A3418\" stroke-width=\"7\"/>\u003c/g>\u003cellipse cx=\"38\" cy=\"62\" rx=\"30\" ry=\"22.5\" transform=\"rotate(-8 38 62)\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"35.5\" cy=\"60\" r=\"8.6\" fill=\"#2E1A47\"/>\u003ccircle cx=\"35.5\" cy=\"60\" r=\"7.22\" fill=\"#FFFFFF\"/>\u003ccircle cx=\"35.5\" cy=\"60\" r=\"4.99\" fill=\"#0072B2\"/>\u003ccircle cx=\"67\" cy=\"63\" r=\"6.5\" fill=\"#B4532A\" stroke=\"#2E1A47\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"82\" cy=\"59\" rx=\"14.5\" ry=\"11.5\" transform=\"rotate(-20 82 59)\" fill=\"#B4532A\" stroke=\"#2E1A47\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M77 66 L62 58 L50 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M77 66 L62 58 L50 92.1\" fill=\"none\" stroke=\"#B4532A\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"46.8\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M83 68 L85 79 L76 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M83 68 L85 79 L76 92.1\" fill=\"none\" stroke=\"#B4532A\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"79.2\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M89 65 L104 57 L115 92.1\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"9.4\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M89 65 L104 57 L115 92.1\" fill=\"none\" stroke=\"#B4532A\" stroke-width=\"4.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"118.2\" cy=\"95.1\" rx=\"5.6\" ry=\"3.4\" fill=\"#7A3418\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"110\" cy=\"47\" r=\"23\" fill=\"#B4532A\" stroke=\"#2E1A47\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cellipse cx=\"120\" cy=\"47\" rx=\"7.4\" ry=\"8.6\" fill=\"#FFFFFF\" stroke=\"#2E1A47\" stroke-width=\"3.7199999999999998\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"122.11\" cy=\"47.26\" r=\"3.7\" fill=\"#2E1A47\"/>\u003cclipPath id=\"mouth\">\u003cpath d=\"M110 57 Q122 61 132 51 Q129.16 65 123 65 Q116.4 65 110 57 Z\"/>\u003c/clipPath>\u003cpath d=\"M110 57 Q122 61 132 51 Q129.16 65 123 65 Q116.4 65 110 57 Z\" fill=\"#5A1E2A\"/>\u003cg clip-path=\"url(#mouth)\">\u003cpath d=\"M110 57 Q122 61 132 51\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"4.4\"/>\u003c/g>\u003cpath d=\"M110 57 Q122 61 132 51 Q129.16 65 123 65 Q116.4 65 110 57 Z\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"3.7199999999999998\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cg transform=\"rotate(-10 110 47) translate(110 47)\">\u003cpath d=\"M8 -26 L15 -35 L27 -29\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"8.8\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M8 -26 L15 -35 L27 -29\" fill=\"none\" stroke=\"#B4532A\" stroke-width=\"3.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"27\" cy=\"-29\" r=\"3.42\" fill=\"#B4532A\" stroke=\"#2E1A47\" stroke-width=\"2.6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M-1.84 -29.9 c-0.46 -5.06 1.38 -7.82 5.52 -7.82 c3.22 0 4.14 3.68 1.38 4.6\" fill=\"none\" stroke=\"#2E1A47\" stroke-width=\"8.99\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M-1.84 -29.9 c-0.46 -5.06 1.38 -7.82 5.52 -7.82 c3.22 0 4.14 3.68 1.38 4.6\" fill=\"none\" stroke=\"#5E3519\" stroke-width=\"2.99\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003cpath d=\"M-25.76 -9.66 C-25.76 -26.22 -11.59 -32.66 0 -32.66 C11.59 -32.66 25.76 -26.22 25.76 -9.66 Z\" fill=\"#0072B2\" stroke=\"#2E1A47\" stroke-width=\"6\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003ccircle cx=\"-12.65\" cy=\"-17.02\" r=\"1.96\" fill=\"#00527F\"/>\u003ccircle cx=\"-1.84\" cy=\"-23.46\" r=\"1.96\" fill=\"#00527F\"/>\u003ccircle cx=\"9.2\" cy=\"-20.24\" r=\"1.96\" fill=\"#00527F\"/>\u003ccircle cx=\"17.02\" cy=\"-14.26\" r=\"1.96\" fill=\"#00527F\"/>\u003crect x=\"-27.68\" y=\"-14.35\" width=\"55.36\" height=\"7.82\" rx=\"3.91\" fill=\"#00527F\" stroke=\"#2E1A47\" stroke-width=\"4.800000000000001\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>\u003c/g>\u003c/g>\u003c/svg>";
+const C = {ink:'#2E1A47',body:'#B4532A',shade:'#7A3418',mouth:'#5A1E2A',white:'#FFFFFF',stem:'#5E3519',
+  team:{blue:['#0072B2','#00527F','circle'],amber:['#E69F00','#A66F00','triangle']}};
+const O = 5, LW = 3.8, LO = 2.2, FOOT_RY = 2.8, FOOT_CY = 100 - FOOT_RY - LO / 2;
+const V = {
+  A:{name:'A · Bobble head',note:'Biggest head and eyes, small round body. The cutest at phone size.',
+    head:{x:98,y:52,r:25,tilt:-10},eye:{s:1,px:3.5},far:false,
+    thorax:{x:70,y:70,rx:11,ry:8.5,rot:-15},waist:{x:58,y:71,r:4.5},gaster:{x:39,y:67,rx:19,ry:15,rot:-12},
+    hips:[[66,75],[71,76],[76,74]],knees:[[54,81],[72,85],[88,81]],feet:[46,70,94]},
+  B:{name:'B · Perky',note:'Stands up proud, both eyes show, body tucked behind. The most character.',
+    head:{x:100,y:45,r:24,tilt:-8},eye:{s:0.92,px:3},far:true,
+    thorax:{x:77,y:64,rx:12,ry:8,rot:-40},waist:{x:65,y:72,r:4.5},gaster:{x:45,y:73,rx:19,ry:14,rot:18},
+    hips:[[72,70],[77,68],[82,64]],knees:[[60,81],[78,83],[95,77]],feet:[52,76,98]},
+  C:{name:'C · Classic',note:'Closest to your reference picture, with a bigger head and eye and a smaller body than now.',
+    head:{x:104,y:49,r:21,tilt:-12},eye:{s:0.85,px:2.6},far:false,
+    thorax:{x:76,y:63,rx:14,ry:10,rot:-12},waist:{x:61,y:64,r:5},gaster:{x:40,y:59,rx:23,ry:17,rot:-10},
+    hips:[[70,69],[76,71],[82,69]],knees:[[52,74],[70,81],[96,75]],feet:[40,66,100]}
+};
+let uid = 0;
+const ink = (w) => `stroke="${C.ink}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const ell = (e, fill, w = O) => `<ellipse cx="${e.x}" cy="${e.y}" rx="${e.rx}" ry="${e.ry}" transform="rotate(${e.rot || 0} ${e.x} ${e.y})" fill="${fill}" ${ink(w)}/>`;
+function leg(h, k, fx, fill) {
+  const d = `M${h[0]} ${h[1]} L${k[0]} ${k[1]} L${fx} ${FOOT_CY - 2}`;
+  return `<path d="${d}" fill="none" ${ink(LW + 2 * LO)}/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${LW}" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<ellipse cx="${fx + 2}" cy="${FOOT_CY}" rx="5" ry="${FOOT_RY}" fill="${C.shade}" ${ink(LO)}/>`;
+}
+function antenna(b, e, t, fill) {
+  const d = `M${b[0]} ${b[1]} L${e[0]} ${e[1]} L${t[0]} ${t[1]}`;
+  return `<path d="${d}" fill="none" ${ink(7.6)}/><path d="${d}" fill="none" stroke="${fill}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${t[0]}" cy="${t[1]}" r="3.2" fill="${fill}" ${ink(2.4)}/>`;
+}
+function badge(team, x, y) {
+  const [c, , shape] = C.team[team];
+  if (shape === 'circle') return `<circle cx="${x}" cy="${y}" r="6.5" fill="${C.white}" ${ink(2)}/><circle cx="${x}" cy="${y}" r="3.8" fill="${c}"/>`;
+  return `<circle cx="${x}" cy="${y}" r="6.5" fill="${C.white}" ${ink(2)}/><path d="M${x} ${y - 4} L${x + 4} ${y + 3} L${x - 4} ${y + 3} Z" fill="${c}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`;
+}
+function ant(k, team) {
+  const v = V[k], h = v.head, g = v.gaster, [cap, capS] = C.team[team], id = 'g' + (++uid);
+  const off = (p, dx, dy) => [p[0] + dx, p[1] + dy];
+  const far = v.hips.map((p, i) => leg(off(p, 4, -2), off(v.knees[i], 5, -1), v.feet[i] + 6, C.shade)).join('');
+  const near = v.hips.map((p, i) => leg(p, v.knees[i], v.feet[i], C.body)).join('');
+  const bx = h.x + h.r * 0.2, by = h.y - h.r * 1.3, ey = Math.max(5, by - 12), elb = [bx + 5, ey + 2], tip = [bx + 18, ey];
+  const stripes = `<clipPath id="${id}"><ellipse cx="${g.x}" cy="${g.y}" rx="${g.rx}" ry="${g.ry}" transform="rotate(${g.rot} ${g.x} ${g.y})"/></clipPath>` +
+    `<g clip-path="url(#${id})" transform="rotate(${g.rot} ${g.x} ${g.y})"><rect x="${g.x - g.rx * 0.35}" y="${g.y - g.ry}" width="${g.rx * 0.22}" height="${g.ry * 2}" fill="${C.shade}"/><rect x="${g.x - g.rx * 0.82}" y="${g.y - g.ry}" width="${g.rx * 0.2}" height="${g.ry * 2}" fill="${C.shade}"/></g>`;
+  const R = h.r;
+  const capSvg = `<g transform="rotate(${h.tilt} ${h.x} ${h.y})">` +
+    `<path d="M${h.x - R * 1.05} ${h.y - R * 0.5} A${R * 1.05} ${R * 0.95} 0 0 1 ${h.x + R * 1.05} ${h.y - R * 0.5} Z" fill="${cap}" ${ink(O)}/>` +
+    `<rect x="${h.x - R * 1.12}" y="${h.y - R * 0.64}" width="${R * 2.24}" height="${R * 0.3}" rx="${R * 0.15}" fill="${capS}" ${ink(O * 0.8)}/>` +
+    [[-0.45, -0.92], [0.05, -1.12], [0.5, -0.9]].map(([a, b]) => `<circle cx="${h.x + R * a}" cy="${h.y + R * b}" r="${R * 0.08}" fill="${capS}"/>`).join('') +
+    `<path d="M${h.x - 2} ${h.y - R * 1.43} q1 -5 6 -5" fill="none" ${ink(6.4)}/><path d="M${h.x - 2} ${h.y - R * 1.43} q1 -5 6 -5" fill="none" stroke="${C.stem}" stroke-width="2.6" stroke-linecap="round"/></g>`;
+  const k2 = v.eye.s, e = {x:h.x + R * 0.36, y:h.y + R * 0.12, rx:R * 0.4 * k2, ry:R * 0.5 * k2, px:v.eye.px, pr:R * 0.22 * k2}, f = v.far ? {x:h.x - R * 0.22, y:h.y + R * 0.08, rx:R * 0.28, ry:R * 0.42} : null, m = {x:h.x + R * 0.48, y:h.y + R * 0.62};
+  const eyeSvg = (f ? `<ellipse cx="${f.x}" cy="${f.y}" rx="${f.rx}" ry="${f.ry}" fill="${C.white}" ${ink(3)}/><ellipse cx="${f.x + 2.5}" cy="${f.y + 1}" rx="${e.pr * 0.8}" ry="${e.pr}" fill="${C.ink}"/>` : '') +
+    `<ellipse cx="${e.x}" cy="${e.y}" rx="${e.rx}" ry="${e.ry}" fill="${C.white}" ${ink(3)}/><ellipse cx="${e.x + e.px}" cy="${e.y + 1}" rx="${e.pr * 0.85}" ry="${e.pr}" fill="${C.ink}"/>`;
+  return `<g>${antenna([bx - 6, by + 2], [bx - 2, ey + 4], [bx + 10, ey + 1], C.shade)}${far}` +
+    `${ell({x:g.x,y:g.y,rx:g.rx,ry:g.ry,rot:g.rot}, C.body)}${stripes}<ellipse cx="${g.x}" cy="${g.y}" rx="${g.rx}" ry="${g.ry}" transform="rotate(${g.rot} ${g.x} ${g.y})" fill="none" ${ink(O)}/>` +
+    `${badge(team, g.x + g.rx * 0.15, g.y - g.ry * 0.05)}<circle cx="${v.waist.x}" cy="${v.waist.y}" r="${v.waist.r}" fill="${C.body}" ${ink(O * 0.8)}/>${ell(v.thorax, C.body)}${near}` +
+    `<circle cx="${h.x}" cy="${h.y}" r="${R}" fill="${C.body}" ${ink(O)}/>${eyeSvg}` +
+    `<path d="M${m.x - 9} ${m.y - 3} Q${m.x - 1} ${m.y + 6} ${m.x + 8} ${m.y - 4}" fill="none" ${ink(3.4)}/>` +
+    `${capSvg}${antenna([bx, by], elb, tip, C.body)}</g>`;
+}
+const feetOf = (k) => k === 'cur' ? [[29.8, 100], [97, 100], [60, 100]] : V[k].feet.flatMap((x) => [[x + 2, 100], [x + 8, 100]]);
+const frame = (inner, w) => `<svg viewBox="0 0 140 100" width="${w}" height="${w * 100 / 140}" role="img">${inner}</svg>`;
+const art = (k, team) => k === 'cur' ? (team === 'blue' ? CURRENT : CURRENT.replaceAll('#0072B2', '#E69F00').replaceAll('#00527F', '#A66F00')) : frame(ant(k, team), 140);
+const inner = (k, team) => { const s = art(k, team); return s.slice(s.indexOf('>') + 1, s.lastIndexOf('</svg>')); };
+const KEYS = ['A', 'B', 'C', 'cur'];
+const NAME = (k) => k === 'cur' ? 'Current ant (for comparison)' : V[k].name;
+const $ = (s) => document.querySelector(s);
+
+// Hero: all four in a row on flat ground.
+$('#hero').innerHTML = `<svg viewBox="0 0 960 170">` +
+  KEYS.map((k, i) => `<g transform="translate(${70 + i * 235} 22) scale(1.2)">${inner(k, i % 2 ? 'amber' : 'blue')}</g><text x="${154 + i * 235}" y="160" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="22" fill="${C.ink}">${k === 'cur' ? 'now' : k}</text>`).join('') +
+  `<rect x="0" y="142" width="960" height="40" fill="#C98545"/><line x1="0" y1="142" x2="960" y2="142" stroke="${C.ink}" stroke-width="4"/></svg>`;
+
+// Raster check: the lowest drawn pixel of each sketch, in frame units.
+function lowest(svg) {
+  return new Promise((res) => {
+    const img = new Image(), W = 560, H = 400;
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H);
+      const d = x.getImageData(0, 0, W, H).data;
+      for (let y = H - 1; y >= 0; y--) for (let i = 0; i < W; i++) if (d[(y * W + i) * 4 + 3] > 40) return res((y + 1) * 100 / H);
+      res(0);
+    };
+    img.onerror = () => res(NaN);
+    const s = svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace(/var\(--([a-z-]+)\)/g, (_, n) => getComputedStyle(document.documentElement).getPropertyValue('--' + (n === 'ink' ? 'ink-g' : n)).trim());
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+  });
+}
+$('#cards').innerHTML = KEYS.map((k) => `<div class="card" id="card-${k}"><span class="tag">${k === 'cur' ? 'Now' : k}</span><h3>${NAME(k)}</h3>` +
+  `<div class="big">${frame(inner(k, 'blue'), 140).replace('width="140" height="100"', 'width="100%"')}</div>` +
+  `<div class="big">${frame(inner(k, 'amber'), 140).replace('width="140" height="100"', 'width="100%"')}</div>` +
+  `<p class="muted" style="margin:0">${k === 'cur' ? 'Small head and eye, big striped body.' : V[k].note}</p><div class="meter" id="low-${k}">Measuring the feet…</div></div>`).join('');
+KEYS.forEach(async (k) => {
+  const y = await lowest(art(k, 'blue'));
+  $('#low-' + k).innerHTML = Number.isNaN(y) ? 'Could not measure in this view.' : `Lowest drawn pixel: <b>${y.toFixed(1)}</b> of 100 ${y >= 99.5 ? '(feet on the frame floor)' : '<i>(feet above the frame floor)</i>'}`;
+});
+
+// Ground scenes: flat, uphill, downhill.
+const GX = [0, 190, 370, 430, 620, 700], GY = [140, 140, 66, 66, 140, 140];
+const gy = (x) => { for (let i = 0; i < GX.length - 1; i++) if (x <= GX[i + 1]) return GY[i] + (GY[i + 1] - GY[i]) * (x - GX[i]) / (GX[i + 1] - GX[i]); return GY.at(-1); };
+const slope = (x) => Math.atan2(gy(x + 6) - gy(x - 6), 12) * 180 / Math.PI;
+const S = 88 / 140, SPOTS = [95, 280, 525];
+function scene(k, lean) {
+  const team = k === 'B' ? 'amber' : 'blue';
+  let worst = 0;
+  const ants = SPOTS.map((x) => {
+    const th = lean ? Math.max(-30, Math.min(30, slope(x))) : 0, y = gy(x), r = th * Math.PI / 180;
+    for (const [fx, fy] of feetOf(k)) {
+      const dx = (fx - 70) * S, dy = (fy - 100) * S, wx = x + dx * Math.cos(r) - dy * Math.sin(r), wy = y + dx * Math.sin(r) + dy * Math.cos(r);
+      const g2 = gy(wx) - wy; if (Math.abs(g2) > Math.abs(worst)) worst = g2;
+    }
+    return `<g transform="translate(${x} ${y}) rotate(${th}) scale(${S}) translate(-70 -100)">${inner(k, team)}</g>`;
+  }).join('');
+  const pts = GX.map((x, i) => `${x},${GY[i]}`).join(' ');
+  const svg = `<svg viewBox="0 0 700 190"><clipPath id="soil-${k}"><polygon points="${pts} 700,190 0,190"/></clipPath>` +
+    `<polygon points="${pts} 700,190 0,190" fill="#C98545"/><polyline points="${pts}" fill="none" stroke="#3E9A3A" stroke-width="16" clip-path="url(#soil-${k})"/>` +
+    `<polyline points="${pts}" fill="none" stroke="${C.ink}" stroke-width="4" stroke-linejoin="round"/>${ants}</svg>`;
+  return { svg, worst };
+}
+function drawScenes() {
+  const lean = $('#lean').checked;
+  $('#scenes').innerHTML = KEYS.map((k) => {
+    const s = scene(k, lean);
+    return `<div class="row"><h3>${NAME(k)}</h3><span class="meter">Largest gap under a foot: ${Math.abs(s.worst) <= 1 ? `<b>${Math.abs(s.worst).toFixed(1)} px</b>` : `<i>${Math.abs(s.worst).toFixed(1)} px ${s.worst > 0 ? 'floating' : 'sunk into the ground'}</i>`}</span></div><div class="scene">${s.svg}</div>`;
+  }).join('');
+}
+$('#lean').addEventListener('change', drawScenes);
+drawScenes();
+
+$('#phone').innerHTML = KEYS.map((k) => `<figure>${frame(inner(k, 'blue'), 61)}<figcaption>${k === 'cur' ? 'now' : k} · 61</figcaption></figure><figure>${frame(inner(k, 'amber'), 33)}<figcaption>33</figcaption></figure>`).join('') + '<div class="gr"></div>';
+
+// Answers.
+const PICK = [['A', 'A · Bobble head'], ['B', 'B · Perky'], ['C', 'C · Classic'], ['mix', 'A mix (say which parts in the comment)'], ['none', 'None of these: try again (say why in the comment)']];
+const LEAN = [['yes', 'Yes, lean with the ground so the feet stand on it (recommended)'], ['no', 'No, keep ants upright (feet may float on slopes)']];
+const radios = (name, list) => list.map(([v, t]) => `<label class="choice"><input type="radio" name="${name}" value="${v}"><span>${t}</span></label>`).join('');
+$('#pick').innerHTML = radios('pick', PICK);
+$('#leanq').innerHTML = radios('lean', LEAN);
+const status = $('#status');
+const read = () => ({ pick: document.querySelector('input[name=pick]:checked')?.value ?? '', lean: document.querySelector('input[name=lean]:checked')?.value ?? '', comment: $('#comment').value });
+function show(v) {
+  for (const n of ['pick', 'lean']) document.querySelectorAll(`input[name=${n}]`).forEach((i) => { i.checked = i.value === v[n]; });
+  if (document.activeElement !== $('#comment')) $('#comment').value = v.comment ?? '';
+  KEYS.forEach((k) => $('#card-' + k).classList.toggle('pick', k === v.pick));
+}
+let db = null, timer = 0;
+async function save() {
+  const v = read(); show(v);
+  if (!db) return;
+  try { await db.collection('answers').doc('R-09').set({ ...v, at: new Date().toISOString() }); status.textContent = 'Saved.'; }
+  catch { status.textContent = 'Could not save here. Use Copy and paste into the chat.'; }
+}
+document.querySelectorAll('input[type=radio]').forEach((i) => i.addEventListener('change', save));
+$('#comment').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(save, 800); });
+$('#copy').addEventListener('click', async () => {
+  const v = read();
+  const txt = `R-09 answer\nPick: ${v.pick || '(none)'}\nLean with the ground: ${v.lean || '(none)'}\nComment: ${v.comment || '(none)'}`;
+  try { await navigator.clipboard.writeText(txt); status.textContent = 'Copied. Paste it into the chat.'; }
+  catch { status.textContent = 'Copy was blocked here. Select the text: ' + txt.replaceAll('\n', ' · '); }
+});
+const giveUp = setTimeout(() => { status.textContent = 'Saved answers did not load. You can still pick; use Copy to send them.'; }, 10000);
+(async () => {
+  try { db = window.claude ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { clearTimeout(giveUp); status.textContent = 'This view cannot save. Pick, then press Copy and paste into the chat.'; return; }
+  db.collection('answers').doc('R-09').onSnapshot((snap) => {
+    clearTimeout(giveUp);
+    if (snap.exists) { show(snap.data()); status.textContent = 'Your saved answers are loaded.'; }
+    else status.textContent = 'No answer yet.';
+  }, () => { clearTimeout(giveUp); status.textContent = 'Saved answers did not load. Use Copy to send them.'; });
+})();
+}
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
   - **Scenes agent** on the main checkout, pushing to `build/stage-07-menus`: steps 2–4 + their tests (main.ts, Boot/Preload/Title/LevelSelect/TwoPlayerSetup/Results, Battle/Hud/Pause wiring, `e2e/menus.spec.ts`). Calls `openSettings({save,onClose,game})` from `src/html/settings.ts` (stub if missing).
   - **Settings/PWA agent** in a worktree on local branch `stage07-settings-pwa` (NOT pushed): steps 5–6 (settings.ts, installSheet.ts, `src/ui/saveStatus.ts`, manifest + icons, `public/licenses/`, THIRD_PARTY generator); owns index.html.
   - If they died at a limit: `git log origin/build/stage-07-menus` shows what the scenes agent pushed; the worktree branch is lost with the container, so redo steps 5–6 from ROADMAP appendix.
+- R-09 sketch page published 2026-12-14: https://claude.ai/artifact/Q7eeHo6cicRPTy5VtAB69G (slug bb2fd99e-8e74-4fb8-bfbe-8b1e1c852a93, db collection `answers`, doc `R-09`; source ToUser/checklists/r09-ant-sketches.html). Read answers with `mcp__claude-artifacts__db_list`.
 - Docs done this session: owner answers logged as OVR-031 (Q-01), OVR-032 (Q-02), OVR-033 (Q-03), OVR-034 (Q-17); moved to `ToUser/archive/ANSWERED.md`. OVR-028..030 stay reserved for stage 7 (step 8). Next free OVR after that: OVR-035.
 - Waiting on owner (non-blocking, does not stop the build): R-09 sketch pick, branch deletion yes/no, R-07, R-02.
 - Uncommitted work: none after this commit.
