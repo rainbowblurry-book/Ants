@@ -25,6 +25,7 @@ import {
   TERRAIN_PALETTE_PLACEHOLDER,
   type TerrainPalette,
 } from '../assets/manifest';
+import { audioBattle, audioBattleEnd, audioFrame } from '../audio';
 import { applyLogicalCamera, REG_RENDER_SCALE } from '../boot/config';
 import type { RenderScale } from '../boot/renderScale';
 import { startWeapon, teamMaxHp } from '../game/battleStart';
@@ -345,6 +346,7 @@ export class Battle extends Phaser.Scene {
       for (const shot of [...this.match.shots, ...(this.match.shot ? [this.match.shot] : [])])
         this.shotEventIndex.set(shot, shot.events.length);
     }
+    audioBattle(this.match, this.level?.biome ?? 1, this.level?.boss ?? false, this.level !== null);
     const grid = this.match.terrain;
 
     this.terrain = new TerrainView(this, grid, this.palette);
@@ -377,6 +379,7 @@ export class Battle extends Phaser.Scene {
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.__battle = undefined;
+      audioBattleEnd();
     });
     this.installHook();
     if (!this.staticMode) this.startHud(params);
@@ -922,6 +925,7 @@ export class Battle extends Phaser.Scene {
   }
 
   private consumeEvents(now: number): void {
+    audioFrame(this.match);
     const ev = this.match.events;
     for (; this.eventIndex < ev.length; this.eventIndex++) {
       const e = ev[this.eventIndex] as MatchEvent;

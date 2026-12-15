@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { wireAudio } from './audio/wire';
 import { buildGameConfig, REG_RENDER_SCALE } from './boot/config';
 import { LOGICAL_H, parseScaleOverride, pickRenderScale } from './boot/renderScale';
 import { SCENE } from './game/flow';
@@ -206,6 +207,7 @@ async function boot(): Promise<void> {
     game.events.once('battle-ready', hideSplash);
     game.events.once('uilab-ready', hideSplash);
   }
+  wireAudio(game, save);
   window.__ants = { game, renderScale: s, layout, nav, save, rotate: startRotate(game) };
 }
 

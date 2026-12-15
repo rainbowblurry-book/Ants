@@ -1,0 +1,137 @@
+/**
+ * Turns match state into cues. It only reads the match (events, shots, ants);
+ * the sim never sees audio. Ant voices draw from the cosmetic stream and do so
+ * even while muted or locked, so the cosmetic sequence never depends on the
+ * player's sound settings (DR-011).
+ */
+import type { Ant } from '../sim/movement';
+import type { MatchEvent } from '../sim/turn';
+import type { ShotEvent } from '../sim/weapons/types';
+import type { SfxName } from './sfx';
+import { fireSfx } from './sfx';
+import type { IntRng, VoiceKind } from './voice';
+
+export interface CueSink {
+  sfx(name: SfxName): void;
+  voice(kind: VoiceKind, rng: IntRng): void;
+}
+
+interface ShotLike {
+  weapon: string;
+  events: readonly ShotEvent[];
+}
+
+/** The slice of `Match` the observer reads. */
+export interface MatchLike {
+  events: readonly MatchEvent[];
+  shot: ShotLike | null;
+  shots: readonly ShotLike[];
+  ants: readonly Pick<Ant, 'x' | 'state' | 'vy'>[];
+  streams: { cosmetic: IntRng };
+}
+
+export interface ObserveOptions {
+  /** Single player: a loss plays the lose sting. Hot seat always celebrates. */
+  solo: boolean;
+  /** The human's team in single player. */
+  humanTeam: number;
+}
+
+/** Walk steps sound once per this many world pixels. */
+export const STEP_PX = 6;
+
+export class MatchObserver {
+  private eventIndex: number;
+  private shotEvents = new Map<ShotLike, number>();
+  private lastShot: ShotLike | null;
+  private prev: { x: number; state: string }[];
+  private walked = 0;
+  private phase = 'turnStart';
+
+  /** Starts at the current end of the log, so a resumed match is not replayed. */
+  constructor(
+    m: MatchLike,
+    private readonly sink: CueSink,
+    private readonly opt: ObserveOptions,
+  ) {
+    this.eventIndex = m.events.length;
+    for (const s of [...m.shots, ...(m.shot ? [m.shot] : [])])
+      this.shotEvents.set(s, s.events.length);
+    this.lastShot = m.shot;
+    this.prev = m.ants.map((a) => ({ x: a.x, state: a.state }));
+  }
+
+  observe(m: MatchLike): void {
+    const rng = m.streams.cosmetic;
+    for (; this.eventIndex < m.events.length; this.eventIndex++) {
+      const e = m.events[this.eventIndex] as MatchEvent;
+      this.onMatchEvent(e, rng);
+    }
+    // A new live shot is a FIRE.
+    if (m.shot && m.shot !== this.lastShot) this.sink.sfx(fireSfx(m.shot.weapon));
+    this.lastShot = m.shot;
+    for (const shot of m.shot ? [...m.shots, m.shot] : m.shots) {
+      for (let i = this.shotEvents.get(shot) ?? 0; i < shot.events.length; i++) {
+        this.onShotEvent(shot.events[i] as ShotEvent, rng);
+      }
+      this.shotEvents.set(shot, shot.events.length);
+    }
+    this.onMovement(m);
+  }
+
+  private onMatchEvent(e: MatchEvent, rng: IntRng): void {
+    switch (e.kind) {
+      case 'phase':
+        this.phase = e.phase;
+        // The ant at the start of its turn chatters in its own gibberish.
+        if (e.phase === 'aim') this.sink.voice('chatter', rng);
+        break;
+      case 'ko':
+        this.sink.sfx('ko');
+        this.sink.voice('eep', rng);
+        break;
+      case 'pickup':
+        this.sink.sfx('pickup');
+        break;
+      case 'reject':
+        this.sink.sfx('deny');
+        break;
+      case 'end': {
+        const w = e.result.winner;
+        const lost = this.opt.solo && w !== this.opt.humanTeam;
+        this.sink.sfx(lost ? 'lose' : 'win');
+        if (!lost) this.sink.voice('hah', rng);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  private onShotEvent(e: ShotEvent, rng: IntRng): void {
+    if (e.kind === 'blast') {
+      this.sink.sfx('impact');
+      if (e.hits.some((h) => h.dmg > 0)) this.sink.voice('eep', rng);
+    } else if (e.kind === 'fizzle' && e.why === 'water') {
+      this.sink.sfx('splash');
+    }
+  }
+
+  /** Hops and footsteps from ant positions: the sim has no events for them. */
+  private onMovement(m: MatchLike): void {
+    m.ants.forEach((a, i) => {
+      const p = this.prev[i];
+      if (p && this.phase === 'aim') {
+        if (p.state === 'ground' && a.state === 'air' && a.vy < 0) this.sink.sfx('hop');
+        else if (p.state === 'ground' && a.state === 'ground') {
+          this.walked += Math.abs(a.x - p.x);
+          while (this.walked >= STEP_PX) {
+            this.walked -= STEP_PX;
+            this.sink.sfx('walk');
+          }
+        }
+      }
+      this.prev[i] = { x: a.x, state: a.state };
+    });
+  }
+}
