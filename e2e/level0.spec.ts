@@ -91,6 +91,22 @@ async function passToNext(page: Page): Promise<void> {
   throw new Error('Next did not show');
 }
 
+/** Steps the match (no real-time waits) until the player's ant aims: the chips show on its turn only. */
+async function toPlayerAim(page: Page): Promise<void> {
+  for (let guard = 0; guard < 600; guard++) {
+    const done = await page.evaluate(() => {
+      const b = window.__battle as BattleHook;
+      const h = (window.__hud as HudHook).state();
+      if (h.phase === 'aim' && h.team === 0) return true;
+      if (h.phase === 'turnStart') b.push({ kind: 'ready' });
+      b.stepTicks(30);
+      return false;
+    });
+    if (done) return;
+  }
+  throw new Error("the player's turn did not come");
+}
+
 const NEW_SAVE_DONE_P1 = {
   v: 1,
   progress: {},
@@ -141,13 +157,15 @@ test.describe('Level 0', () => {
     await tapId(page, 'practice', touch);
     await battleReady(page);
     await passToNext(page);
+    await toPlayerAim(page);
     await expect
       .poll(async () => (await page.evaluate(() => window.__hud?.state().level0)) ?? null)
       .toMatchObject({ next: true, chips: { grub: 'idle', roller: 'idle', plop: 'idle' } });
     // Next (800,16) ends Part 1: p1Done is saved, the Ready card follows (DR-153).
     const r = await page.evaluate(() => window.__hud?.rects().level0Next ?? null);
     if (!r) throw new Error('no Next');
-    const p = await cssPoint(page, r.x + r.w / 2, r.y + r.h / 2, true);
+    // HUD rects span the whole screen width W (OVR-013), not the centred 960 world.
+    const p = await cssPoint(page, r.x + r.w / 2, r.y + r.h / 2);
     if (touch) await page.touchscreen.tap(p.x, p.y);
     else await page.mouse.click(p.x, p.y);
     await scene(page, 'results');
