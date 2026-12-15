@@ -3190,3 +3190,17 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T (the L30 updraft value is a doc conflict, Tier G until ruled).
 - **Status:** applied 2026-12-15.
 - **Revert plan:** level JSON and the constants above.
+
+## OVR-045 · CP2 boss loop: data shape, cue timing and trick rules
+- **Overrides:** PLAN §8 (boss data in the level file), fills gaps in DR-037, DR-053, DR-126.
+- **Reason:** one boss table keeps HP, phases, loop, trick, cue, cluster and escorts in one checked place; the docs leave timing and edge cases open.
+- **Change:**
+  - **Data:** a level's boss block is id-only, `{ "id": "boss.biomeN" }`; everything else comes from `src/sim/boss.ts` (`bossDef`). The level needs one team-1 boss spawn and exactly the table's escort spawns. L10 Big Mama Leafy 300 HP, L20 Foreman Chip 330, L30 Captain S'more 360 with 2 phases.
+  - **Cue timing:** the cue fires in TurnEnd before the boss's telegraph turn, so every player gets one full aim turn with the cue shown before the trick (HANDOFF stage 9 acceptance). The trick holds the wind for 2×rounds turns from the boss's trick turn and ends early on the cluster turn.
+  - **Tricks:** "away from the boss" is judged by the boss's x against the world centre; a flip blows 3 against the wind at cue time (away from the boss when calm), clamped to ±5; S'more's updraft multiplies the level's smoke column ×2, and the phase-2 "+1" is read as ×3. The gauge shows the next wind and column multiplier ahead.
+  - **Cluster and phases:** the plain shot is Seed; the cluster arms the next shot as a DR-037 Pod (wind ×1.0, ±4°/±8% jitter, 0.5× impact, pellet fan ±36° in 18° steps); a phase change refills escorts at their spawns with starting HP and restarts the loop. Boss and phase cards count inside the 1800 ms TurnEnd cap; the phase banner is one line "PHASE {n}!".
+  - **Wording:** "the giant leaf lifts", "the dust swirls", "dark smoke puffs", and the "{trick} · {n} left" chip are builder wording.
+- **Impact:** `src/sim/{boss,turn,match,wind}.ts`, `src/sim/weapons/*`, `src/levels/{schema,match}.ts`, `public/levels/{010,020,030}.json`, `src/hud/*` (BossPlate), `src/scenes/Hud.ts`, `src/ai/*`, `tests/boss.test.ts`, `e2e/boss.spec.ts`.
+- **Tier:** T, except the L30 updraft strength (Tier G, owner question Q-19).
+- **Status:** applied 2026-12-15.
+- **Revert plan:** the table in `src/sim/boss.ts`.

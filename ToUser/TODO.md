@@ -9,6 +9,7 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 | ID | Short name | Type | Needed before |
 |---|---|---|---|
 | Q-18 | Seed Bundle on Levels 9–10: give Pollen or not? | pick | stage 9 |
+| Q-19 | Level 30 boss smoke: how strong? | pick | stage 9 review |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
 | R-09 | Ant redraw: pick a side-pose sketch | pick | final ant art |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
@@ -17,6 +18,13 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 ---
 
 ## Checklist
+
+### Q-19 · Level 30 boss smoke strength (non-blocking)
+- **Status:** open. The game uses option A until you answer.
+- **The question:** two design notes disagree on Captain S'more's smoke trick on Level 30. One says the smoke column doubles (and triples in his second phase); the other says it grows from 500 to 700. Gravity is 600, so at "doubles" a shot in the middle of the smoke floats up; at 700 it only just lifts.
+- **A (built now):** doubles (×2), triples in phase 2. A big, visible trick.
+- **B:** grows to 700 (×1.4). Gentler; shots barely rise.
+- **Your answer:**
 
 ### Q-18 · Seed Bundle on Levels 9–10 (non-blocking)
 - **Status:** open. **Needed before:** stage 9. The game keeps option A until you answer.
