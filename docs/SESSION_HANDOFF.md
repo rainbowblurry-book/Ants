@@ -1,5 +1,5 @@
 # Handoff: ANTS! build → stage 8 on main (CP1 closed); CP2 (stage 9 batch 1) gate in progress
-Seq: 23 | Date: 2026-12-15 | Branch@commit: main @881750b (= stage 8; CI on main + Pages deploy were running) · build/stage-09-biomes @7ce529c+this handoff (CP2: CI time-out fix + boss screenshots; review not started) · audio/stage-10 @9ab6bbd | Status: in progress; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume). Owner warned the weekly usage limit is close: keep work lean, no subagents unless needed, checkpoint often.
+Seq: 23 | Date: 2026-12-15 | Branch@commit: main @881750b (= stage 8; CI on main + Pages deploy were running) · build/stage-09-biomes @7ce529c+this handoff (CP2: CI time-out fix + boss screenshots + cleanup audit; review not started) · audio/stage-10 @9ab6bbd | Status: PAUSED by the owner to keep a buffer before the weekly usage limit; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume). Owner warned the weekly usage limit is close: keep work lean, no subagents unless needed, checkpoint often.
 Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
 Active session: https://claude.ai/code/session_01MKXPHXSHyGD8xhgZQHbrYU. The hourly self-nudge (trig_01CsA2ddotqh3WCWDJSmQkxc) is DISABLED by the owner's request (2026-12-15).
 
@@ -15,6 +15,12 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
   - Full local e2e for stage 9 was NOT rerun (CI e2e on 25bf5db was green on all 3 projects, incl. `e2e/boss.spec.ts`), to save usage.
   - `wip/cp2-boss-loop` @4803150: redundant; the owner may delete it (push --delete gets HTTP 403).
   - `audio/stage-10` @9ab6bbd: unchanged; integrates at the CP2 boundary (two wiring points: main.ts + 3 lines in Battle.ts → log an OVR). Not listened to by ear.
+- **Cleanup audit (2026-12-15, no code changed):**
+  - Branches the owner can delete (deleting from here gets HTTP 403): `build/stage-07-menus` and `build/stage-08-campaign` (fully in main), `wip/cp2-boss-loop` (fully in stage 9). Keep `build/stage-06-bot-ai` (until D16), `audio/stage-10`, `build/stage-09-biomes`, `main`. Tag `m1-hotseat` only; the owner pushes `m2-campaign`.
+  - No TODO/FIXME, no `console.log`, no `debugger`, no `.only`; the `test.skip` calls are per-viewport on purpose.
+  - knip (`npx -y knip@5`): no unused files or dependencies in the game. ~80 exported constants are not imported elsewhere (spec numbers kept visible on purpose): leave them. Only "unused files" are 3 scripts of the `.claude/skills/design-system` skill.
+  - `preview/ui-preview.html` = `art/reference/ui-preview.html` (identical, BRIEF asks for the copy): keep.
+  - For stage 13 (release): `?scene=uilab` and `?scene=battle` dev routes ship in the live build (tests use them); decide then whether to hide them in production.
 - Logged: OVR-037..045 (next free OVR-046). Waiting on owner (non-blocking): C-07, C-08, Q-18, Q-19, R-09, R-07, R-02, branch deletion.
 
 ## Decisions (with why)
