@@ -168,6 +168,8 @@ export async function explained(
                   ready: hook?.ready,
                   facts: hook?.facts(),
                   focused: hook?.focused(),
+                  leaving: hook?.leaving?.(),
+                  presses: (window as unknown as { __pressTrace?: string[] }).__pressTrace,
                   ids: hook?.ids(),
                   // What the last pointer press would hit, top first: finds a cover over a button.
                   hits: game?.scene.getScenes(true).map((sc) => {
