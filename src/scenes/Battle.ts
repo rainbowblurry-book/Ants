@@ -49,6 +49,7 @@ import {
   type PreviewOutcome,
   settlePractice,
   settlePreview,
+  startPreview,
   trialsDone,
   trialsTried,
 } from '../game/level0';
@@ -328,6 +329,9 @@ export class Battle extends Phaser.Scene {
       });
     } else if (menus && this.start) {
       this.match = this.buildFromStart(this.start);
+      // A fresh Preview is saved at once, so a Quit before its first TurnEnd resumes it (A6).
+      if (this.start.kind === 'level0' && this.start.part === 'preview' && !this.start.resumed)
+        this.writeCurrentSlot();
     } else {
       // A fresh match seed on every start (DR-182); `?seed=` fixes it for tests.
       const seedParam = params.get('seed');
@@ -407,6 +411,8 @@ export class Battle extends Phaser.Scene {
         this.bot.memory = { ...start.resumed.botMemory } as unknown as typeof this.bot.memory;
       }
       this.matchSeed = def.seed;
+      // DR-070 one attempt (CP1 A6): a fresh Preview saves the started marker first.
+      if (start.part === 'preview' && !start.resumed) svc.update((sv) => void startPreview(sv));
       return start.resumed?.match ?? new Match(level0Match(start.part, this.relaxed));
     }
     this.setup = start.setup;

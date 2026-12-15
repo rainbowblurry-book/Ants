@@ -15,7 +15,13 @@ import * as Phaser from 'phaser';
 import { BIOME_COUNT, BUILT_LEVELS, LEVELS_PER_BIOME, level0Def, levelDef } from '../game/campaign';
 import { comicDef, needsComic } from '../game/comic';
 import { SCENE } from '../game/flow';
-import { level0Panel, level0Sign, previewIntro, previewNumbers } from '../game/level0';
+import {
+  level0Panel,
+  level0Sign,
+  previewIntro,
+  previewNumbers,
+  settleAbandonedPreview,
+} from '../game/level0';
 import {
   BIOME_ACORNS_MAX,
   biomeAcorns,
@@ -82,6 +88,10 @@ export class LevelSelect extends MenuScene {
     this.dataIn = (data as LevelSelectData | undefined) ?? {};
     this.storyBtn = null;
     this.signTweens = [];
+    // DR-070 one attempt (CP1 A6): a started Preview whose match is gone counts as played (a loss).
+    const l0 = this.svc.save.level0;
+    if (l0.previewStarted && l0.previewResult === '' && !previewSaved(this.svc.store))
+      this.svc.update((sv) => settleAbandonedPreview(sv, false));
     const save = this.svc.save;
     this.host.arrive('levelSelect', 'set');
     const front = frontierLevel(save, BUILT_LEVELS);

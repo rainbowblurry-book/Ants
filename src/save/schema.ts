@@ -36,6 +36,12 @@ export interface Level0Progress {
   trialsUsed: WeaponId[];
   /** The one-try Level 70 Preview: not played, won or lost. */
   previewResult: PreviewResult;
+  /**
+   * The one attempt has started (DR-070 "one attempt"; CP1 review A6). Written when a fresh
+   * Preview match starts, so quitting it, replacing its slot or restarting it is not a fresh
+   * attempt (src/game/level0.ts `startPreview`).
+   */
+  previewStarted: boolean;
 }
 
 export interface WardrobeSlot {
@@ -136,7 +142,7 @@ export function freshSave(): SaveV1 {
   return {
     v: 1,
     progress: {},
-    level0: { p1Done: false, trialsUsed: [], previewResult: '' },
+    level0: { p1Done: false, trialsUsed: [], previewResult: '', previewStarted: false },
     comicsSeen: [],
     unlocks: [],
     wardrobe: {},
@@ -244,7 +250,11 @@ export function normalise(v: unknown): SaveV1 {
         (WEAPON_IDS as readonly string[]).includes(s),
       ),
       previewResult: oneOf(v.level0.previewResult, ['', 'win', 'lose'] as const, ''),
+      previewStarted: false,
     };
+    // A saved result means the attempt was played, whatever an older save says.
+    out.level0.previewStarted =
+      bool(v.level0.previewStarted, false) || out.level0.previewResult !== '';
   }
   out.comicsSeen = strings(v.comicsSeen);
   out.unlocks = strings(v.unlocks);

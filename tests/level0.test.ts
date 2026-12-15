@@ -18,14 +18,18 @@ import {
   playerTurnsDone,
   previewIntro,
   previewNumbers,
+  settleAbandonedPreview,
   settlePractice,
   settlePreview,
   sneakChip,
+  startPreview,
   trialsDone,
   trialsTried,
   weaponAfterShot,
 } from '../src/game/level0.ts';
+import { configFromSlot } from '../src/game/resume.ts';
 import { PREVIEW_LOSE, PREVIEW_WIN } from '../src/game/rewards.ts';
+import { slotOf } from '../src/save/matchSlot.ts';
 import { freshSave } from '../src/save/schema.ts';
 import { Match } from '../src/sim/match.ts';
 import { isActive } from '../src/sim/movement.ts';
@@ -235,6 +239,63 @@ describe('Level 0 Preview: one try, the cards and the rewards (DR-070, DR-153, D
     expect(previewIntro(save, false)).toEqual({ resume: false, replay: true });
     save.progress['1'] = { done: true, goals: 1, skipped: false, losses: 0 };
     expect(level0Panel(save, false).skip).toBe(false);
+  });
+
+  it('one attempt (CP1 A6): the started marker is saved when the attempt starts', () => {
+    const save = freshSave();
+    expect(startPreview(save)).toBe('attempt');
+    expect(save.level0).toMatchObject({ previewStarted: true, previewResult: '' });
+    // It is no longer a brand-new save, and the sign does not wiggle.
+    expect(level0AutoOpen(save)).toBe(false);
+    // Quit and Resume: the attempt's match is saved; it resumes as the attempt.
+    expect(level0Panel(save, true).preview).toBe('resume');
+    expect(previewIntro(save, true)).toEqual({ resume: true, replay: false });
+    expect(settleAbandonedPreview(save, true)).toBe(false);
+    // The resumed attempt ends: the first result is saved with its reward.
+    const out = settlePreview(save, true);
+    expect(out.replay).toBe(false);
+    expect(save.level0.previewResult).toBe('win');
+    // DR-154 replay after a finished Preview still works: a fresh start is a replay, nothing saved.
+    const before = structuredClone(save);
+    expect(startPreview(save)).toBe('replay');
+    expect(settlePreview(save, false)).toEqual({ won: false, replay: true, rewards: [] });
+    expect(save).toEqual(before);
+  });
+
+  for (const how of [
+    'its slot was replaced by another level',
+    'it was quit before its first save',
+    'it was restarted from the resume card',
+  ]) {
+    it(`one attempt (CP1 A6): no fresh attempt when ${how}`, () => {
+      const save = freshSave();
+      startPreview(save);
+      // The attempt's match is gone (no Preview slot), or a fresh start was asked for anyway.
+      if (how.includes('restarted')) {
+        expect(level0Panel(save, true).preview).toBe('resume');
+      } else {
+        // The map shows the attempt as played (a replay), and settles it as a loss.
+        expect(level0Panel(save, false).preview).toBe('replay');
+        expect(previewIntro(save, false).replay).toBe(true);
+        expect(settleAbandonedPreview(save, false)).toBe(true);
+        expect(save.level0.previewResult).toBe('lose');
+        expect(save.unlocks).toEqual([PREVIEW_LOSE.id]);
+      }
+      // Starting again is a replay: a win now saves nothing and earns no pin.
+      expect(startPreview(save)).toBe('replay');
+      expect(save.level0.previewResult).toBe('lose');
+      expect(settlePreview(save, true)).toEqual({ won: true, replay: true, rewards: [] });
+      expect(save.unlocks).not.toContain(PREVIEW_WIN.id);
+    });
+  }
+
+  it('one attempt (CP1 A6): a fresh Preview saved at tick 0 (Battle writes it at once) resumes', () => {
+    const m = new Match(level0Match('preview', false));
+    const slot = slotOf(m, 'b1', { mode: 'campaign', levelId: PREVIEW_SLOT_ID, relaxed: false });
+    expect(isPreviewSlot(slot)).toBe(true);
+    const cfg = configFromSlot(slot);
+    expect(cfg).not.toBeNull();
+    expect(new Match(cfg as NonNullable<typeof cfg>).stateHash()).toBe(m.stateHash());
   });
 
   it('the Preview slot is the campaign slot under level-0-preview (Quit and Resume, DR-070)', () => {

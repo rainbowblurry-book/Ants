@@ -50,7 +50,12 @@ function filledSave() {
   recordLoss(s, 3);
   recordLoss(s, 3);
   recordSkip(s, 3);
-  s.level0 = { p1Done: true, trialsUsed: ['grub', 'plop'], previewResult: 'lose' };
+  s.level0 = {
+    p1Done: true,
+    trialsUsed: ['grub', 'plop'],
+    previewResult: 'lose',
+    previewStarted: true,
+  };
   s.comicsSeen = ['1', '2', 'epilogue'];
   s.unlocks = ['weapon.dewdrop', 'trinket.leaf-feather', 'sticker.brave-scout'];
   s.wardrobe = { '0': { trinket: 'trinket.leaf-feather', dance: null, nickname: 'nick.06' } };
@@ -83,7 +88,7 @@ describe('ants.save.v1 (DR-018, J18, J48)', () => {
     expect(s).toEqual({
       v: 1,
       progress: {},
-      level0: { p1Done: false, trialsUsed: [], previewResult: '' },
+      level0: { p1Done: false, trialsUsed: [], previewResult: '', previewStarted: false },
       comicsSeen: [],
       unlocks: [],
       wardrobe: {},
@@ -178,7 +183,12 @@ describe('ants.save.v1 (DR-018, J18, J48)', () => {
       extra: 'dropped',
     });
     expect(s.progress).toEqual({ '5': { done: true, goals: 0, skipped: false, losses: 0 } });
-    expect(s.level0).toEqual({ p1Done: false, trialsUsed: ['grub'], previewResult: '' });
+    expect(s.level0).toEqual({
+      p1Done: false,
+      trialsUsed: ['grub'],
+      previewResult: '',
+      previewStarted: false,
+    });
     expect(s.comicsSeen).toEqual(['1']);
     expect(s.unlocks).toEqual([]);
     expect(s.wardrobe).toEqual({ '2': { trinket: null, dance: 'dance.wiggle', nickname: null } });
@@ -443,6 +453,18 @@ describe('ants.match.v1 (DR-047, DR-173)', () => {
     expect(readSlots(store)).toEqual({ v: 1 });
     mem.setItem(MATCH_KEY, '{"v":2}');
     expect(readSlots(store)).toEqual({ v: 1 });
+  });
+});
+
+describe('level0.previewStarted (CP1 A6: the Preview one-attempt marker)', () => {
+  it('normalise keeps it, defaults it to false, and sets it when a result is saved', () => {
+    const lv = (level0: unknown) => normalise({ v: 1, level0 }).level0;
+    expect(lv({ p1Done: true, trialsUsed: [], previewResult: '' }).previewStarted).toBe(false);
+    expect(lv({ previewResult: '', previewStarted: true }).previewStarted).toBe(true);
+    expect(lv({ previewResult: '', previewStarted: 'yes' }).previewStarted).toBe(false);
+    // An older save with a result: the attempt was played.
+    expect(lv({ previewResult: 'lose' }).previewStarted).toBe(true);
+    expect(lv({ previewResult: 'win', previewStarted: false }).previewStarted).toBe(true);
   });
 });
 
