@@ -1,0 +1,41 @@
+{
+  "id": 6,
+  "biome": 1,
+  "slot": "test",
+  "name": null,
+  "seed": 6,
+  "size": [960, 540],
+  "mask": "levels/006.mask",
+  "checksum": "36f6a469",
+  "terrain": {
+    "kit": "jungle",
+    "base": { "preset": "bowl", "baseY": 296, "amp": 50, "rough": 300 },
+    "stamps": [
+      { "id": "root", "x": 300, "y": 260, "flip": true, "w": 150, "h": 50 },
+      { "id": "pit", "x": 480, "y": 360, "flip": false, "w": 150, "h": 90 },
+      { "id": "leafBridge", "x": 480, "y": 330, "flip": false, "w": 190, "h": 8 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 100 },
+    { "team": 0, "x": 220 },
+    { "team": 1, "x": 760 },
+    { "team": 1, "x": 880 }
+  ],
+  "rival": { "colony": "leafcutter-louts", "ai": 6 },
+  "wind": { "fields": [{ "type": "level", "max": 2, "step": 1, "every": 1 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 6,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null
+}

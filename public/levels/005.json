@@ -1,0 +1,40 @@
+{
+  "id": 5,
+  "biome": 1,
+  "slot": "test",
+  "name": null,
+  "seed": 5,
+  "size": [960, 540],
+  "mask": "levels/005.mask",
+  "checksum": "5894e0d2",
+  "terrain": {
+    "kit": "jungle",
+    "base": { "preset": "rolling", "baseY": 300, "amp": 24, "rough": 400 },
+    "stamps": [
+      { "id": "loamMound", "x": 470, "y": 220, "flip": false, "w": 260, "h": 90 },
+      { "id": "stump", "x": 690, "y": 230, "flip": false, "w": 64, "h": 110 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 220 },
+    { "team": 1, "x": 800 },
+    { "team": 1, "x": 900 }
+  ],
+  "rival": { "colony": "leafcutter-louts", "ai": 5 },
+  "wind": { "fields": [{ "type": "level", "max": 2, "step": 1, "every": 1 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 6,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null
+}

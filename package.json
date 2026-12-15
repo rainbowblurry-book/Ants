@@ -16,7 +16,10 @@
     "test": "vitest run",
     "e2e": "playwright test --trace off",
     "ci": "npm run typecheck && npm run lint && npm test && npm run build",
-    "assets": "node tools/build-ui.ts && node tools/bake-fonts.ts && node tools/gen-pwa.ts && node tools/gen-licenses.ts"
+    "assets": "node tools/build-ui.ts && node tools/bake-fonts.ts && node tools/gen-pwa.ts && node tools/gen-licenses.ts && node tools/mask-compiler.ts --check",
+    "levels": "node tools/mask-compiler.ts",
+    "levels:validate": "node --experimental-transform-types --no-warnings tools/validate-levels.ts",
+    "levels:sheet": "node --experimental-transform-types --no-warnings tools/contact-sheet.ts"
   },
   "dependencies": {
     "phaser": "3.90.0"
