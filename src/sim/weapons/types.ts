@@ -55,10 +55,41 @@ export interface World {
    */
   hpFloor?: readonly (number | null)[];
   /**
+   * A boss cluster armed for this turn (DR-037, DR-053 R4; src/sim/boss.ts): a FIRE by ant
+   * `ant` launches the cluster pod instead of the commanded weapon. Absent or null otherwise.
+   */
+  cluster?: ClusterArm | null;
+  /**
    * A bot dry run (src/ai/shotSim.ts): blasts change no terrain and pop no
    * pickups. Only set on a throw-away world copy; a match never sets it.
    */
   dry?: boolean;
+}
+
+/**
+ * A boss cluster (DR-037 template, PLAN §7): a pod that bursts at the apex (or on impact) into
+ * `count` pellets fanned 18° apart (±(count − 1)·9°), each a puff with its own damage and radius.
+ * The flavour modifiers are folded in (wind factor, gravity). The sub-projectile class is the
+ * Pollen Pod's puff (DR-037 TL), so the pod and the pellets step through pollen.ts.
+ */
+export interface ClusterSpec {
+  count: number;
+  /** Damage per pellet (base, before falloff and the 60 per-ant cap). */
+  dmg: number;
+  /** Pellet blast radius in px. */
+  r: number;
+  /** Wind factor of the pod and the pellets (0.8 × the flavour's wind modifier). */
+  windFactor: number;
+  /** Pellet speed at an apex burst, × the pod's velocity (DR-037 speedMul). */
+  speedMul: number;
+  /** Gravity × this for the pod and the pellets (flavour; 1 = normal). */
+  gravityMul: number;
+}
+
+/** The boss ant `ant` fires `spec` this turn. */
+export interface ClusterArm {
+  ant: number;
+  spec: ClusterSpec;
 }
 
 export interface Blast {
@@ -114,9 +145,13 @@ export interface DewBody extends BodyBase {
 }
 export interface PodBody extends BodyBase {
   kind: 'pollen';
+  /** A boss cluster pod (DR-037); absent for the player's Pollen Pod. */
+  cl?: ClusterSpec;
 }
 export interface PuffBody extends BodyBase {
   kind: 'puff';
+  /** A boss cluster pellet (DR-037); absent for a Pollen puff. */
+  cl?: ClusterSpec;
 }
 export interface GrubBody extends BodyBase {
   kind: 'grub';

@@ -49,8 +49,10 @@ import { NOTICE, NoticeQueue } from '../hud/notices';
 import {
   AntPop,
   AntTag,
+  BossPlate,
   DamagePop,
   EdgeIndicator,
+  type EffectChip,
   EffectsRow,
   GateButton,
   MoveBar,
@@ -81,6 +83,7 @@ import { levelKey } from '../levels/catalog';
 import { loadedLevel } from '../levels/store';
 import { clampCentre } from '../render/camera';
 import { REG_SAVE, type SaveService } from '../save/service';
+import { bossView } from '../sim/boss';
 import { FLIP_COST, HOP_COST, isActive } from '../sim/movement';
 import { ANT_CAPSULE } from '../sim/physics';
 import { HONEY_HEAL } from '../sim/pickups';
@@ -155,6 +158,25 @@ export interface HudState {
     pulse: string | null;
     pulsing: boolean;
   } | null;
+  /**
+   * A boss level (DR-126), or null: the plate (name, HP, segments, phase), the cued trick
+   * (the dashed Next chip and the ghost arrow) and the trick in force (the solid chip).
+   */
+  boss: {
+    name: string;
+    hp: number;
+    maxHp: number;
+    segments: number;
+    phase: number;
+    /** The plate is drawn (it replaces the Team B pill). */
+    plate: boolean;
+    next: { trick: string; level: number | null } | null;
+    active: { trick: string; level: number | null; roundsLeft: number } | null;
+    /** The ghost level on the wind readout, or null. */
+    ghost: number | null;
+    /** The effects row's chips, "next:…" / "solid:…" for boss chips. */
+    chips: string[];
+  } | null;
   /** Level 0 (DR-151, DR-152, DR-153), or null. */
   level0: {
     next: boolean;
@@ -194,6 +216,8 @@ export class Hud extends Phaser.Scene {
   // readouts
   private frame: TeamFrame | null = null;
   private pills: TeamPill[] = [];
+  /** The boss plate in place of the Team B pill (DR-126), or null. */
+  private bossPlate: BossPlate | null = null;
   private plate!: TurnPlate;
   private wind!: WindChip;
   private effects!: EffectsRow;
@@ -299,6 +323,7 @@ export class Hud extends Phaser.Scene {
     this.slots = [];
     this.trayList = [];
     this.pills = [];
+    this.bossPlate = null;
     this.ctl = {};
     this.reps = {};
     this.unsubs = [];
@@ -437,6 +462,21 @@ export class Hud extends Phaser.Scene {
 
     for (let team = 0; team < 2; team++) {
       const count = m.ants.filter((a) => a.team === team).length;
+      const boss = m.boss;
+      const bossTeam = boss ? (m.ants[boss.ant]?.team ?? -1) : -1;
+      if (boss && team === bossTeam) {
+        // DR-126: the boss plate replaces the Team B pill.
+        const v = bossView(boss);
+        this.bossPlate = new BossPlate(
+          this,
+          R.teamB as Rect,
+          team,
+          t(v.nameKey as StringKey),
+          v.maxHp,
+          v.segments,
+        ).setDepth(D.hud);
+        continue;
+      }
       // DR-128: the bar is full at the team's real starting HP, not count × 100.
       const max = this.link.teamMax[team] ?? count * 100;
       this.pills.push(
@@ -742,7 +782,12 @@ export class Hud extends Phaser.Scene {
     return hudLayout(
       this.margins,
       this.link.handed,
-      { weapons: this.trayList.length, level0Next: this.link.level0?.practice != null },
+      {
+        weapons: this.trayList.length,
+        level0Next: this.link.level0?.practice != null,
+        // DR-126: the Team B pill becomes the 72-tall boss plate.
+        boss: this.link.match.boss !== null,
+      },
       this.s,
       screenSize.w,
     );
@@ -1433,6 +1478,13 @@ export class Hud extends Phaser.Scene {
       for (const a of m.ants) if (a.team === p.team && isActive(a)) hp += a.hp;
       p.sync(hp, p.team === team && phase !== 'matchEnd');
     }
+    const boss = m.boss ? bossView(m.boss) : null;
+    if (boss && this.bossPlate)
+      this.bossPlate.sync(
+        boss.hp,
+        this.bossPlate.team === team && phase !== 'matchEnd',
+        boss.phase,
+      );
 
     // Wind and effects (DR-125, DR-127). A change pops the gauge and shows a notice (OVR-018, D10).
     const windLv = Math.round(m.world.wind.gauge(m.tick).level);
@@ -1448,7 +1500,19 @@ export class Hud extends Phaser.Scene {
     }
     this.lastWind = windLv;
     this.wind.show(windLv);
-    const chips: string[] = [];
+    const chips: EffectChip[] = [];
+    // DR-126: the boss's Next chip leads the row until the trick fires, then a solid chip.
+    if (boss?.next)
+      chips.push({ text: t(`bossTrick.${boss.next.name}` as StringKey), style: 'next' });
+    if (boss?.active)
+      chips.push({
+        text: t('hud.bossActive', {
+          trick: t(`bossTrick.${boss.active.name}` as StringKey),
+          n: boss.active.roundsLeft,
+        }),
+        style: 'solid',
+      });
+    this.wind.showGhost(boss?.next?.level ?? null);
     const round = turns.round;
     const dewFrom = turns.rules.dewFromRound;
     if (round >= dewFrom) chips.push(t('hud.dewRising'));
@@ -1717,6 +1781,31 @@ export class Hud extends Phaser.Scene {
               ).setDepth(D.world);
           }
           break;
+        case 'bossTelegraph':
+        case 'bossPhase': {
+          const b = m.boss ? bossView(m.boss) : null;
+          if (!b) break;
+          // DR-126: the telegraph banner (1200 ms) and the phase banner (1600 ms).
+          this.notices.push(
+            e.kind === 'bossTelegraph'
+              ? {
+                  text: t('hud.bossTelegraph', {
+                    boss: t(b.nameKey as StringKey),
+                    cue: t(b.cueKey as StringKey),
+                  }),
+                  priority: 'telegraph',
+                  kind: 'banner',
+                  ms: NOTICE.telegraphMs,
+                }
+              : {
+                  text: t('hud.bossPhase', { n: e.phase }),
+                  priority: 'phase',
+                  kind: 'banner',
+                  ms: NOTICE.phaseMs,
+                },
+          );
+          break;
+        }
         case 'dewWarning':
           this.notices.push({
             text: t('hud.dewIn', { n: m.turns.rules.dewFromRound - e.round }),
@@ -1890,6 +1979,29 @@ export class Hud extends Phaser.Scene {
                 pulse: this.campaign.pulse,
                 pulsing: this.slots.some((sl) => sl.pulsing),
               }
+            : null,
+          boss: m.boss
+            ? (() => {
+                const b = bossView(m.boss);
+                return {
+                  name: t(b.nameKey as StringKey),
+                  hp: b.hp,
+                  maxHp: b.maxHp,
+                  segments: b.segments,
+                  phase: b.phase,
+                  plate: this.bossPlate?.visible ?? false,
+                  next: b.next ? { trick: b.next.name, level: b.next.level } : null,
+                  active: b.active
+                    ? {
+                        trick: b.active.name,
+                        level: b.active.level,
+                        roundsLeft: b.active.roundsLeft,
+                      }
+                    : null,
+                  ghost: this.wind.ghost,
+                  chips: [...this.effects.shown],
+                };
+              })()
             : null,
           level0: this.link.level0
             ? {

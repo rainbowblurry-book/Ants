@@ -19,9 +19,12 @@
  * - `notes`: authoring notes (stage hand-offs).
  * - `tagline`, `windHint`, `hint`: the J48 locale keys (optional; null where the docs give no text).
  * - wind `gust` fields and `flipRound` (CP1 review A5; see src/levels/wind.ts).
+ * - `boss`: just `{ "id": "boss.biomeN" }` (stage 9): the PLAN §8 block's numbers (hp, phases,
+ *   loop, trick, cue, cluster, escorts) live once, in the boss table of src/sim/boss.ts.
  *
  * Pure: no Phaser.
  */
+import { type BossId, bossDef, isBossId } from '../sim/boss.ts';
 import type { Bottom } from '../sim/terrain.ts';
 import type { WeaponId } from '../sim/weapons/types.ts';
 
@@ -98,24 +101,13 @@ export interface PickupSpec {
   round?: number;
 }
 
+/**
+ * A boss level's boss (DR-053, DR-056 "boss files"): only the boss table id. HP, phases, loop,
+ * trick, cue, cluster and escorts come from the table in src/sim/boss.ts (`bossDef(id)`), so
+ * they live in one place. The boss ant is the team 1 spawn marked `boss: true`.
+ */
 export interface BossBlock {
-  hp: number;
-  phases: number;
-  /** The boss's own rounds, in order (DR-053, PLAN §7). */
-  loop: string[];
-  trick: { kind: string; wind: number; away: boolean; rounds: number };
-  cue: { visual: string; sound: string };
-  cluster: {
-    count: number;
-    dmg: number;
-    flavour: string;
-    r: number;
-    windFactor: number;
-    speedMul: number;
-  };
-  escorts: number;
-  /** True until stage 9 batch 1 builds the trick loop: the boss plays as a plain bot ant. */
-  trickBuilt: boolean;
+  id: BossId;
 }
 
 /** Level 0 Part 1 rules (DR-070). Data only in stage 8; see the notes in the file. */
@@ -228,5 +220,34 @@ export function shapeErrors(raw: unknown): string[] {
       out.push(`${k}: not a string`);
   const w = l.wind as LevelWindSpec | undefined;
   if (!w || !Array.isArray(w.fields)) out.push('wind: no fields');
+  out.push(...bossErrors(l.boss, l.spawns));
+  return out;
+}
+
+/**
+ * The boss block and the boss spawns (DR-053, J10): null with no `boss: true` spawn, or
+ * `{ "id": <a boss table id> }` with exactly one team 1 boss spawn and the row's escort count.
+ */
+export function bossErrors(boss: unknown, spawns: unknown): string[] {
+  const list = Array.isArray(spawns) ? (spawns as SpawnDef[]) : [];
+  const marked = list.filter((s) => s.boss === true);
+  if (boss === null || boss === undefined) {
+    return marked.length > 0 ? ['spawns: a boss spawn on a level with no boss block'] : [];
+  }
+  if (typeof boss !== 'object') return ['boss: not an object'];
+  const b = boss as Record<string, unknown>;
+  const out: string[] = [];
+  for (const k of Object.keys(b))
+    if (k !== 'id')
+      out.push(`boss.${k}: comes from the boss table (src/sim/boss.ts), not the file`);
+  if (!isBossId(b.id)) {
+    out.push(`boss.id: ${String(b.id)} is not a boss id`);
+    return out;
+  }
+  const def = bossDef(b.id);
+  if (marked.length !== 1 || marked[0]?.team !== 1) out.push('spawns: need one team 1 boss spawn');
+  const escorts = list.filter((s) => s.team === 1 && s.boss !== true).length;
+  if (def && escorts !== def.escorts)
+    out.push(`spawns: ${escorts} escorts, the boss table says ${def.escorts}`);
   return out;
 }

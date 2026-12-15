@@ -9,6 +9,7 @@
  * below must fail its rule. The Level 70 Preview odds (ai-cap assert 9) are
  * tests/preview-odds.test.ts.
  */
+
 import { describe, expect, it } from 'vitest';
 import { effectiveLevel } from '../src/ai/botParams.ts';
 import {
@@ -29,6 +30,7 @@ import type { LevelFile } from '../src/levels/schema.ts';
 import { type LoadedLevel, loadedLevel, registerLevel } from '../src/levels/store.ts';
 import { maxWindAbs, ScriptedWind } from '../src/levels/wind.ts';
 import { slotOf as matchSlotOf } from '../src/save/matchSlot.ts';
+import { bossDef } from '../src/sim/boss.ts';
 import { Match } from '../src/sim/match.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { decodeRle, encodeRle, Material } from '../src/sim/terrain.ts';
@@ -222,10 +224,11 @@ describe('levels: Biome 1 data matches PLAN §6', () => {
 
   it('L10 boss: Big Mama Leafy has 300 HP and 1 escort; a Seed Bundle every 3rd round', () => {
     const f = level(levelKey(10)).file;
-    expect(f.boss?.hp).toBe(300);
-    expect(f.boss?.escorts).toBe(1);
-    expect(f.boss?.cluster).toMatchObject({ count: 5, dmg: 8 });
-    expect(f.boss?.trickBuilt).toBe(false);
+    expect(f.boss).toEqual({ id: 'boss.biome1' });
+    const def = bossDef(f.boss?.id ?? '');
+    expect(def?.hp).toBe(300);
+    expect(def?.escorts).toBe(1);
+    expect(def?.cluster).toMatchObject({ count: 5, dmg: 8 });
     const m = campaignMatch(levelDef(10) as NonNullable<ReturnType<typeof levelDef>>, false);
     const rivals = m.ants.filter((a) => a.team === 1).map((a) => a.hp);
     expect(rivals.sort((a, b) => a - b)).toEqual([100, 300]);

@@ -1,7 +1,7 @@
 /**
  * A match from a level file (PLAN §8; DR-025 spawns by ground scan, DR-026
  * bottom, DR-032 wind, DR-043 timer, DR-044 dew, DR-048 pickups, DR-052 /
- * DR-072 kit and ammo, DR-053 boss HP, DR-070 Level 0 overrides, DR-071
+ * DR-072 kit and ammo, DR-053 boss and its loop, DR-070 Level 0 overrides, DR-071
  * fast TurnStart in L1–10).
  *
  * The match is a pure function of (level file, mask, seed, relaxed), so a
@@ -9,6 +9,7 @@
  *
  * Pure: no Phaser.
  */
+import { bossDef } from '../sim/boss.ts';
 import type { MatchConfig } from '../sim/match.ts';
 import { type Ant, createAnt } from '../sim/movement.ts';
 import { ANT_CAPSULE } from '../sim/physics.ts';
@@ -56,10 +57,18 @@ export function levelAmmo(file: LevelFile): Ammo[] {
   return [{ ...pool }, { ...pool }];
 }
 
-/** Starting HP of a spawn: the boss block, then the Level 0 team override, else 100. */
+/** Starting HP of a spawn: the boss table, then the Level 0 team override, else 100. */
 export function spawnHp(file: LevelFile, team: 0 | 1, boss: boolean): number | null {
-  if (boss && file.boss) return file.boss.hp;
+  const def = boss && file.boss ? bossDef(file.boss.id) : null;
+  if (def) return def.hp;
   return file.teamHp?.[team] ?? null;
+}
+
+/** The boss of a boss level: its table id and the index of its ant (the marked spawn), or null. */
+export function levelBoss(file: LevelFile): MatchConfig['boss'] {
+  if (!file.boss) return null;
+  const ant = file.spawns.findIndex((s) => s.boss === true);
+  return ant < 0 ? null : { id: file.boss.id, ant };
 }
 
 /** The ants, in file order: team 0 faces right, team 1 left, feet on the ground scan. */
@@ -153,6 +162,7 @@ export function levelMatchConfig(level: LoadedLevel, opts: LevelMatchOptions): M
   return {
     kit: file.kit.slice(),
     ...(floor ? { hpFloor: floor } : {}),
+    boss: levelBoss(file),
     seed: opts.seed,
     levelId: opts.levelId,
     terrain,

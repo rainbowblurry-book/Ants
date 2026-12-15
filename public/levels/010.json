@@ -50,17 +50,8 @@
   "reward": null,
   "teamHp": null,
   "maxAttempts": null,
-  "boss": {
-    "hp": 300,
-    "phases": 1,
-    "loop": ["plain", "telegraph", "trick", "cluster"],
-    "trick": { "kind": "leafGust", "wind": 3, "away": true, "rounds": 1 },
-    "cue": { "visual": "giant leaf lifts", "sound": "rustle-whoosh" },
-    "cluster": { "count": 5, "dmg": 8, "flavour": "seed", "r": 20, "windFactor": 0.8, "speedMul": 0.7 },
-    "escorts": 1,
-    "trickBuilt": false
-  },
+  "boss": { "id": "boss.biome1" },
   "notes": [
-    "STAGE 9 HAND-OFF (batch 1): the boss trick loop (telegraph, leaf gust, cluster, DR-053) is not built. Big Mama Leafy plays as a plain bot ant with 300 HP on her leaf-pile fortress, with 1 escort. The 1.6x boss art and the boss plate are stage 9."
+    "Stage 9 batch 1: Big Mama Leafy (boss.biome1 in src/sim/boss.ts) plays the DR-053 loop: plain, telegraph (giant leaf lifts), leaf gust 3 away from her for 1 round, seed cluster. The 1.6x boss art is not drawn yet."
   ]
 }

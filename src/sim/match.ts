@@ -8,6 +8,7 @@
  * A match is fully described by (seed, levelId, [(tick, command)]), so it can
  * be re-simulated exactly: see `replay.ts`.
  */
+import { type BossConfig, BossFight } from './boss.ts';
 import { type Command, type CommandBody, isValidCommand } from './commands.ts';
 import type { Ant } from './movement.ts';
 import type { Ammo, Pickup } from './pickups.ts';
@@ -45,6 +46,8 @@ export interface MatchConfig {
   kit?: readonly WeaponId[];
   /** Per team, the HP a blast cannot go below (Level 0 Practice, DR-058). */
   hpFloor?: readonly (number | null)[];
+  /** A boss level's boss (DR-053, src/sim/boss.ts): its table id and its ant. */
+  boss?: BossConfig | null;
 }
 
 /** Fills in the turn rules; the dew warning follows the dew round unless given (OVR-012). */
@@ -92,6 +95,8 @@ export class Match {
   readonly shots: Shot[] = [];
   /** Turn and match events, oldest first. Not sim state. */
   readonly events: MatchEvent[] = [];
+  /** The boss fight of a boss level (DR-053), or null. */
+  readonly boss: BossFight | null;
 
   constructor(cfg: MatchConfig) {
     this.seed = cfg.seed;
@@ -110,6 +115,8 @@ export class Match {
     if (cfg.kit) this.kit = cfg.kit;
     this.startHp = cfg.ants.map((a) => a.hp);
     this.ammo = cfg.ammo ?? [defaultAmmo(), defaultAmmo()];
+    // The fight wraps the wind before the machine's first wind roll and turn start.
+    this.boss = cfg.boss ? new BossFight(cfg.boss, this.world) : null;
     this.turns = new TurnMachine(this, matchRules(cfg.terrain, cfg.rules));
   }
 
@@ -234,6 +241,7 @@ export class Match {
         mixF(c.dir);
       }
     }
+    if (this.boss) for (const v of this.boss.stateNumbers()) mixF(v);
     mixB(t.result !== null);
     if (t.result) {
       mixF(t.result.winner ?? -1);
@@ -255,6 +263,11 @@ function hashBody(
     case 'dewdrop':
       mixF(b.bounces);
       mixB(b.resting);
+      break;
+    case 'pollen':
+    case 'puff':
+      // A boss cluster pellet (DR-037); a plain Pod hashes as before.
+      if (b.cl) mixF(b.cl.dmg);
       break;
     case 'grub':
       mixB(b.digging);
