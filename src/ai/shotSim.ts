@@ -7,11 +7,13 @@
  *
  * Cost: weapons whose single blast ends the shot (Seed, Dewdrop, Roller) run
  * "dry" on the live grid (no terrain change, no copy). Pollen, Grub and Plop
- * change the terrain during the shot, so they get a grid copy.
+ * change the terrain during the shot, so they get a grid copy. On a boss's cluster turn
+ * (`World.cluster`) the shot is the cluster, as in the match (src/sim/boss.ts).
  */
 import type { Ant } from '../sim/movement.ts';
 import { Rng } from '../sim/rng.ts';
 import {
+  armedCluster,
   fire,
   type ShotEvent,
   shotLive,
@@ -32,6 +34,14 @@ const MUTATES: Readonly<Record<WeaponId, boolean>> = {
   grub: true,
   plop: true,
 };
+
+/**
+ * True when the shot changes the terrain while it flies (it needs a grid copy): Pollen, Grub,
+ * Plop, and a boss cluster (DR-037: several pellets, like the Pod).
+ */
+export function shotMutates(world: World, shooter: number, weapon: WeaponId): boolean {
+  return MUTATES[weapon] || armedCluster(world, shooter) !== null;
+}
 
 export interface ShotSimInput {
   world: World;
@@ -65,15 +75,17 @@ function copyAnt(a: Ant): Ant {
 export function simulateShot(input: ShotSimInput): ShotSimResult {
   const src = input.world;
   const spread = new Rng(src.spread.getState());
+  const mutates = shotMutates(src, input.shooter, input.weapon);
   const world: World = {
-    grid: MUTATES[input.weapon] ? src.grid.clone() : src.grid,
+    grid: mutates ? src.grid.clone() : src.grid,
     ants: src.ants.map(copyAnt),
     wind: input.wind ?? src.wind,
     tick: src.tick,
     spread,
     pickups: [],
     friendlyFire: src.friendlyFire,
-    dry: !MUTATES[input.weapon],
+    cluster: src.cluster ?? null,
+    dry: !mutates,
   };
   const shot = fire(world, input.shooter, input.weapon, input.angleDeci, input.powerMille);
   let ticks = 0;

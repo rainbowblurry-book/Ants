@@ -3,11 +3,14 @@
  * above the terrain below, else on impact. Five puffs fan at −36..+36° in
  * 18° steps about the parent direction, at 0.7× speed (apex) or 0.5× the
  * reflected velocity (impact), with seeded jitter of ±4° and ±8% speed.
+ *
+ * A boss cluster (DR-037, `cl` on the bodies) is the same pod with its own pellet count, fan
+ * (18° apart, ±(count − 1)·9°), pellet damage and radius, wind factor, apex speed and gravity.
  */
 import { rotateDeci } from '../angle.ts';
 import { ANT_CAPSULE, RING_R_SMALL, type Vec2 } from '../physics.ts';
 import { flyStep } from './fly.ts';
-import type { PodBody, PuffBody, StepCtx, WeaponDef } from './types.ts';
+import type { ClusterSpec, PodBody, PuffBody, StepCtx, WeaponDef } from './types.ts';
 
 export const POLLEN: WeaponDef = {
   id: 'pollen',
@@ -26,6 +29,16 @@ export const PUFF_IMPACT_SPEED = 0.5;
 export const PUFF_JITTER_DECI = 40;
 export const PUFF_JITTER_MILLE = 80;
 export const APEX_MIN_HEIGHT = 30;
+/** A boss cluster's pellets are 18° apart (DR-037: fan ±(count − 1)·9°). */
+export const CLUSTER_FAN_STEP_DECI = 180;
+
+/** The fan offsets of a burst in 0.1°: the Pod's five, or a cluster's `count` 18° apart. */
+export function fanOffsets(cl: ClusterSpec | undefined): readonly number[] {
+  if (!cl) return PUFF_FAN_DECI;
+  const out: number[] = [];
+  for (let i = 0; i < cl.count; i++) out.push(i * CLUSTER_FAN_STEP_DECI - (cl.count - 1) * 90);
+  return out;
+}
 
 /** Height of (x, y) above the first solid cell straight below; Infinity over a void. */
 export function heightAboveTerrain(ctx: StepCtx, x: number, y: number): number {
@@ -37,7 +50,7 @@ export function heightAboveTerrain(ctx: StepCtx, x: number, y: number): number {
 function burst(b: PodBody, ctx: StepCtx, base: Vec2): void {
   ctx.event({ tick: ctx.world.tick, kind: 'burst', x: b.p.x, y: b.p.y });
   const rng = ctx.world.spread;
-  for (const off of PUFF_FAN_DECI) {
+  for (const off of fanOffsets(b.cl)) {
     const jitter = rng.int(-PUFF_JITTER_DECI, PUFF_JITTER_DECI);
     const speedMille = 1000 + rng.int(-PUFF_JITTER_MILLE, PUFF_JITTER_MILLE);
     const v = rotateDeci(base.x, base.y, off + jitter);
@@ -48,16 +61,19 @@ function burst(b: PodBody, ctx: StepCtx, base: Vec2): void {
       ignore: b.ignore,
       age: b.age,
     };
+    if (b.cl) puff.cl = b.cl;
     ctx.spawn(puff);
   }
 }
 
 export function stepPollen(b: PodBody, ctx: StepCtx): boolean {
   const vyBefore = b.p.vy;
-  const r = flyStep(b, ctx, POLLEN.windFactor);
+  const cl = b.cl;
+  const r = flyStep(b, ctx, cl ? cl.windFactor : POLLEN.windFactor, cl ? cl.gravityMul : 1);
   if (r.kind === 'flying') {
     if (vyBefore < 0 && b.p.vy >= 0 && heightAboveTerrain(ctx, b.p.x, b.p.y) >= APEX_MIN_HEIGHT) {
-      burst(b, ctx, { x: b.p.vx * PUFF_APEX_SPEED, y: b.p.vy * PUFF_APEX_SPEED });
+      const k = cl ? cl.speedMul : PUFF_APEX_SPEED;
+      burst(b, ctx, { x: b.p.vx * k, y: b.p.vy * k });
       return false;
     }
     return true;
@@ -86,12 +102,15 @@ export function stepPollen(b: PodBody, ctx: StepCtx): boolean {
   return false;
 }
 
-/** A puff explodes on first contact (12 dmg, r 18). */
+/** A puff explodes on first contact (12 dmg, r 18; a cluster pellet: its own damage and radius). */
 export function stepPuff(b: PuffBody, ctx: StepCtx): boolean {
-  const r = flyStep(b, ctx, POLLEN.windFactor);
+  const cl = b.cl;
+  const r = flyStep(b, ctx, cl ? cl.windFactor : POLLEN.windFactor, cl ? cl.gravityMul : 1);
   if (r.kind === 'flying') return true;
-  if (r.kind === 'terrain') ctx.explode(b, POLLEN.damage, POLLEN.blastR, -1);
-  else if (r.kind === 'ant') ctx.explode(b, POLLEN.damage, POLLEN.blastR, r.ant);
+  const dmg = cl ? cl.dmg : POLLEN.damage;
+  const blastR = cl ? cl.r : POLLEN.blastR;
+  if (r.kind === 'terrain') ctx.explode(b, dmg, blastR, -1);
+  else if (r.kind === 'ant') ctx.explode(b, dmg, blastR, r.ant);
   else ctx.fizzle(b, r.kind);
   return false;
 }

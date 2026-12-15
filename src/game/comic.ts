@@ -1,8 +1,8 @@
 /**
  * The comics (DR-110 to DR-112, STORY.md "Comic panels"). Pure: no Phaser.
  *
- * Only Biome 1 (Jungle Home) is written so far; Biomes 2 to 10 come with their levels in
- * stage 9. `comicFor(levelId)` is the hook the flow calls: it returns the comic that plays
+ * Biomes 1 to 3 (Jungle Home, The Clearing, The Camp) are written; Biomes 4 to 10 come with
+ * their levels in later stage 9 batches. `comicFor(levelId)` is the hook the flow calls: it returns the comic that plays
  * before a level, which is the biome's first level (UI.md §3), or null. The panels' text
  * is in en.json under `comic.<biome>.<panel>.caption` and `.bubble` (STORY wording, exact).
  */
@@ -11,7 +11,17 @@ import type { StringKey } from '../i18n/index.ts';
 export type ComicMode = 'first' | 'replay' | 'epilogue';
 
 /** The stand-in scene a panel draws (vector shapes, not final art, DR-111). */
-export type ComicScene = 'b1p1' | 'b1p2' | 'b1p3';
+export type ComicScene =
+  | 'b1p1'
+  | 'b1p2'
+  | 'b1p3'
+  | 'b2p1'
+  | 'b2p2'
+  | 'b2p3'
+  | 'b2p4'
+  | 'b3p1'
+  | 'b3p2'
+  | 'b3p3';
 
 export interface ComicBubble {
   text: StringKey;
@@ -47,7 +57,46 @@ const BIOME_1: ComicDef = {
   ],
 };
 
-const COMICS: Readonly<Record<number, ComicDef>> = { 1: BIOME_1 };
+/** STORY "Biome 2 · The Clearing": the sky grows a shoe, the Queen moves out, the march, the toll. */
+const BIOME_2: ComicDef = {
+  biome: 2,
+  panels: [
+    {
+      scene: 'b2p1',
+      caption: 'comic.2.1.caption',
+      captionSide: 'right',
+      // Bruno, tiny at the bottom left.
+      bubble: { text: 'comic.2.1.bubble', tipX: 208, tipY: 274 },
+    },
+    { scene: 'b2p2', caption: 'comic.2.2.caption', captionSide: 'left' },
+    { scene: 'b2p3', caption: 'comic.2.3.caption', captionSide: 'right' },
+    {
+      scene: 'b2p4',
+      caption: 'comic.2.4.caption',
+      captionSide: 'right',
+      // Pip answers from the left.
+      bubble: { text: 'comic.2.4.bubble', tipX: 256, tipY: 225 },
+    },
+  ],
+};
+
+/** STORY "Biome 3 · The Camp": the glowing tents, the sweet tooth, Bruno on the tent canvas. */
+const BIOME_3: ComicDef = {
+  biome: 3,
+  panels: [
+    { scene: 'b3p1', caption: 'comic.3.1.caption', captionSide: 'right' },
+    { scene: 'b3p2', caption: 'comic.3.2.caption', captionSide: 'left' },
+    {
+      scene: 'b3p3',
+      caption: 'comic.3.3.caption',
+      captionSide: 'right',
+      // Bruno, in the air over the tent.
+      bubble: { text: 'comic.3.3.bubble', tipX: 367, tipY: 154 },
+    },
+  ],
+};
+
+const COMICS: Readonly<Record<number, ComicDef>> = { 1: BIOME_1, 2: BIOME_2, 3: BIOME_3 };
 
 /** The comic of a biome, or null while its panels are not written. */
 export function comicDef(biome: number): ComicDef | null {

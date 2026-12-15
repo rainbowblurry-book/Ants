@@ -3175,3 +3175,32 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-15.
 - **Revert plan:** level JSON and the constants above; re-run assert 9 after any Preview change.
+
+## OVR-044 · CP2 content: Biomes 2–3 (The Clearing, The Camp) authoring choices
+- **Overrides:** fills gaps in DR-022, DR-032, DR-053, DR-056, DR-071 and PLAN §6 for L11–L30.
+- **Reason:** the docs give no value for these; each uses the nearest doc value or the stage 8 convention (OVR-037/038).
+- **Change:**
+  - **Kits:** Clearing = stump (HARD), sawdust (SOFT), hollow log (HARD shell, 10 px, tunnel ≥ 48 px), leaf bridge, pit, stump fort. Camp = tent (BOUNCY, apex blunted to 10 px), marshmallow (SOFT), peg (ROCK, 12x40), sawdust, pit, s'more fort (HARD shell, SOFT core). Forts reuse Biome 1's leaf-fort shape; both biomes reuse the Jungle terrain presets (stand-ins).
+  - **Wind:** Clearing = Level wind max 4, step 3, every 2 rounds. Camp = Level wind max 1 (step 1 every turn, Biome 1's values) plus a new `column` field (500 px/s², half-width 70), placed per level; spawns stay ≥ 70 px clear and the J50 validator counts the column as always on.
+  - **Levels:** terrain lifts for J50; rest levels L19/L29 copy the L9 drop pattern; boss levels L20/L30 copy L10's drop positions and carry `boss.id` `boss.biome2` / `boss.biome3`.
+  - **Bosses (data):** L20 HP 330, trick `sawdustStorm` (wind 3 for 2 rounds), cluster 5 wood chips × 8; L30 HP 360, 2 phases, trick `smokeUpdraft` read as DR-053's ×2. **Doc conflict:** DR-032 says the column "grows to 700" instead; ×2 is used until the owner or a judge rules (listed in TODO as a question when the boss loop lands).
+  - **Rewards:** L11 sticker page 4, L14 Tunnel Grub (card and Dot card), L15 Shuffle dance, L19 Wood Chip Charm, L20 Bottle Cap Badge; L21 page 5, L24 Pill Roller, L25 Bounce dance, L29 Marshmallow Charm, L30 S'more Pin. Names are builder wording; boss levels give a big trinket, not a dance. Pop-up lengths copy DR-071 for the same reward kind.
+  - **UI:** Wardrobe dance rows go compact (64 tall, 68 apart) above 4 rows; Results Next / Try it on a biome's last level plays the next biome's comic first, carrying the chosen weapon.
+- **Impact:** `src/levels/{schema,wind,catalog}.ts`, `src/levels/kits/{clearing,camp}.ts`, `public/levels/011..030`, `src/game/{rewards,comic}.ts`, `src/ui/{comicArt,standins,dance}.ts`, `src/scenes/{Results,Wardrobe}.ts`, `tools/{validate-levels,contact-sheet}.ts`.
+- **Tier:** T (the L30 updraft value is a doc conflict, Tier G until ruled).
+- **Status:** applied 2026-12-15.
+- **Revert plan:** level JSON and the constants above.
+
+## OVR-045 · CP2 boss loop: data shape, cue timing and trick rules
+- **Overrides:** PLAN §8 (boss data in the level file), fills gaps in DR-037, DR-053, DR-126.
+- **Reason:** one boss table keeps HP, phases, loop, trick, cue, cluster and escorts in one checked place; the docs leave timing and edge cases open.
+- **Change:**
+  - **Data:** a level's boss block is id-only, `{ "id": "boss.biomeN" }`; everything else comes from `src/sim/boss.ts` (`bossDef`). The level needs one team-1 boss spawn and exactly the table's escort spawns. L10 Big Mama Leafy 300 HP, L20 Foreman Chip 330, L30 Captain S'more 360 with 2 phases.
+  - **Cue timing:** the cue fires in TurnEnd before the boss's telegraph turn, so every player gets one full aim turn with the cue shown before the trick (HANDOFF stage 9 acceptance). The trick holds the wind for 2×rounds turns from the boss's trick turn and ends early on the cluster turn.
+  - **Tricks:** "away from the boss" is judged by the boss's x against the world centre; a flip blows 3 against the wind at cue time (away from the boss when calm), clamped to ±5; S'more's updraft multiplies the level's smoke column ×2, and the phase-2 "+1" is read as ×3. The gauge shows the next wind and column multiplier ahead.
+  - **Cluster and phases:** the plain shot is Seed; the cluster arms the next shot as a DR-037 Pod (wind ×1.0, ±4°/±8% jitter, 0.5× impact, pellet fan ±36° in 18° steps); a phase change refills escorts at their spawns with starting HP and restarts the loop. Boss and phase cards count inside the 1800 ms TurnEnd cap; the phase banner is one line "PHASE {n}!".
+  - **Wording:** "the giant leaf lifts", "the dust swirls", "dark smoke puffs", and the "{trick} · {n} left" chip are builder wording.
+- **Impact:** `src/sim/{boss,turn,match,wind}.ts`, `src/sim/weapons/*`, `src/levels/{schema,match}.ts`, `public/levels/{010,020,030}.json`, `src/hud/*` (BossPlate), `src/scenes/Hud.ts`, `src/ai/*`, `tests/boss.test.ts`, `e2e/boss.spec.ts`.
+- **Tier:** T, except the L30 updraft strength (Tier G, owner question Q-19).
+- **Status:** applied 2026-12-15.
+- **Revert plan:** the table in `src/sim/boss.ts`.

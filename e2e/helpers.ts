@@ -124,6 +124,14 @@ export async function settledTarget(page: Page, id: string): Promise<void> {
         .catch((e: unknown) => `diagnostics failed: ${String(e)}`);
       console.log(`SETTLE-TIMEOUT ${busy}`);
     });
+  // Phaser adds a new interactive object to its hit list on the next game step (InputPlugin
+  // preUpdate), so a click in the same frame the button appeared hits nothing. A person can't tap
+  // that fast; on slow CI the test could. Wait two game steps.
+  const f0 = await page.evaluate(() => window.__ants?.game.loop.frame ?? 0);
+  await page.waitForFunction((f) => (window.__ants?.game.loop.frame ?? f + 2) >= f + 2, f0, {
+    timeout: 10_000,
+    polling: 'raf',
+  });
 }
 
 /** The page errors of each test's page, for the failure message of a wait that times out. */
@@ -168,6 +176,8 @@ export async function explained(
                   ready: hook?.ready,
                   facts: hook?.facts(),
                   focused: hook?.focused(),
+                  leaving: hook?.leaving?.(),
+                  presses: (window as unknown as { __pressTrace?: string[] }).__pressTrace,
                   ids: hook?.ids(),
                   // What the last pointer press would hit, top first: finds a cover over a button.
                   hits: game?.scene.getScenes(true).map((sc) => {

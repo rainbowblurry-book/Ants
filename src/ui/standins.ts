@@ -46,6 +46,53 @@ const TRINKET_SHAPES: Record<string, Shape> = {
     disc(g, 0, 0, u * 0.36, fill);
     g.fillStyle(color['secondary-shade'], 1).fillCircle(-u * 0.1, -u * 0.1, u * 0.12);
   },
+  // Biome 2 and 3 (stage 9 batch 1): a wood chip with its grain, a crimped bottle cap, a
+  // marshmallow, a s'more (cracker, marshmallow, cracker).
+  'trinket.wood-chip-charm': (g, u, fill) => {
+    g.fillStyle(fill, 1).fillRoundedRect(-u * 0.32, -u * 0.22, u * 0.64, u * 0.44, u * 0.12);
+    g.lineStyle(OUT, color.ink, 1).strokeRoundedRect(
+      -u * 0.32,
+      -u * 0.22,
+      u * 0.64,
+      u * 0.44,
+      u * 0.12,
+    );
+    g.lineStyle(2, color.ink, 1).lineBetween(-u * 0.2, -u * 0.06, u * 0.2, -u * 0.06);
+    g.lineBetween(-u * 0.14, u * 0.08, u * 0.16, u * 0.08);
+  },
+  'trinket.bottle-cap-badge': (g, u, fill) => {
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      g.fillStyle(color.ink, 1).fillCircle(
+        Math.cos(a) * u * 0.34,
+        Math.sin(a) * u * 0.34,
+        u * 0.06,
+      );
+    }
+    disc(g, 0, 0, u * 0.32, fill);
+    disc(g, 0, 0, u * 0.16, color.panel);
+  },
+  'trinket.marshmallow-charm': (g, u, fill) => {
+    g.fillStyle(fill, 1).fillRoundedRect(-u * 0.26, -u * 0.3, u * 0.52, u * 0.6, u * 0.16);
+    g.lineStyle(OUT, color.ink, 1).strokeRoundedRect(
+      -u * 0.26,
+      -u * 0.3,
+      u * 0.52,
+      u * 0.6,
+      u * 0.16,
+    );
+    g.lineStyle(2, color.ink, 1).lineBetween(-u * 0.16, -u * 0.12, u * 0.16, -u * 0.12);
+  },
+  'trinket.smore-pin': (g, u, fill) => {
+    for (const [y, h, f] of [
+      [-0.3, 0.16, fill],
+      [-0.14, 0.24, color.panel],
+      [0.1, 0.16, fill],
+    ] as const) {
+      g.fillStyle(f, 1).fillRoundedRect(-u * 0.32, y * u, u * 0.64, h * u, u * 0.05);
+      g.lineStyle(OUT, color.ink, 1).strokeRoundedRect(-u * 0.32, y * u, u * 0.64, h * u, u * 0.05);
+    }
+  },
 };
 
 const TRINKET_FILL: Record<string, number> = {
@@ -53,6 +100,10 @@ const TRINKET_FILL: Record<string, number> = {
   'trinket.seed-pin': color.acorn,
   'trinket.coconut-charm': color['acorn-shade'],
   'trinket.brass-doorknob-pin': color.secondary,
+  'trinket.wood-chip-charm': color.acorn,
+  'trinket.bottle-cap-badge': color.info,
+  'trinket.marshmallow-charm': color.panel,
+  'trinket.smore-pin': color['acorn-shade'],
 };
 
 /** A trinket icon. `id` may carry the `gold.` prefix. */
@@ -148,7 +199,7 @@ export function stickerArt(
   return c;
 }
 
-/** A dance icon: a little jumping figure (wiggle: slanted body, spin: a ring with an arrow). */
+/** A dance icon (wiggle: a zigzag, spin: a ring with an arrow, shuffle: two feet, bounce: a hop). */
 export function danceIcon(
   scene: Phaser.Scene,
   id: string,
@@ -168,6 +219,18 @@ export function danceIcon(
       size * 0.36,
       -size * 0.2,
     );
+  } else if (id === 'dance.shuffle') {
+    // Two feet side by side.
+    for (const x of [-0.14, 0.14])
+      g.fillStyle(color['ant-body'], 1)
+        .fillEllipse(x * size, size * 0.08, size * 0.18, size * 0.3)
+        .lineStyle(OUT, color.ink, 1)
+        .strokeEllipse(x * size, size * 0.08, size * 0.18, size * 0.3);
+  } else if (id === 'dance.bounce') {
+    // A hop: a ball over a ground line, with an up arrow.
+    disc(g, 0, -size * 0.06, size * 0.12, color.action);
+    g.lineStyle(OUT, color.ink, 1).lineBetween(-size * 0.24, size * 0.22, size * 0.24, size * 0.22);
+    g.lineBetween(size * 0.22, -size * 0.04, size * 0.22, -size * 0.24);
   } else {
     g.lineStyle(OUT + 1, color.action, 1);
     g.beginPath().moveTo(-size * 0.26, size * 0.06);

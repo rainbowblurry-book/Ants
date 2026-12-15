@@ -1,0 +1,52 @@
+{
+  "id": 26,
+  "biome": 3,
+  "slot": "test",
+  "name": null,
+  "seed": 26,
+  "size": [960, 540],
+  "mask": "levels/026.mask",
+  "checksum": "db8b57f3",
+  "terrain": {
+    "kit": "camp",
+    "base": { "preset": "bowl", "baseY": 264, "amp": 34, "rough": 300 },
+    "stamps": [
+      { "id": "tent", "x": 350, "y": 166, "flip": false, "w": 130, "h": 100 },
+      { "id": "marshmallow", "x": 480, "y": 254, "flip": false, "w": 110, "h": 60 },
+      { "id": "tent", "x": 610, "y": 166, "flip": false, "w": 130, "h": 100 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 170 },
+    { "team": 0, "x": 250 },
+    { "team": 1, "x": 740 },
+    { "team": 1, "x": 820 },
+    { "team": 1, "x": 900 }
+  ],
+  "rival": { "colony": "marshmallow-marauders", "ai": 26 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 1, "step": 1, "every": 1 },
+      { "type": "column", "x": 480, "halfWidth": 70, "strength": 500, "dir": -1 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4, "pollen": 3, "grub": 3, "roller": 3 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 8,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Camp: Level max 1 (step 1 every turn, Jungle Home's, the docs give none) plus the campfire smoke updraft, a Column of 500 px/s² with half-width 70 at x 480.",
+    "Test: two tents around a marshmallow bowl, the smoke column in the middle."
+  ]
+}

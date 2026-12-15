@@ -1,0 +1,51 @@
+{
+  "id": 24,
+  "biome": 3,
+  "slot": "test",
+  "name": null,
+  "seed": 24,
+  "size": [960, 540],
+  "mask": "levels/024.mask",
+  "checksum": "ccd6f1b7",
+  "terrain": {
+    "kit": "camp",
+    "base": { "preset": "rolling", "baseY": 286, "amp": 22, "rough": 300 },
+    "stamps": [
+      { "id": "tent", "x": 460, "y": 174, "flip": false, "w": 190, "h": 120 },
+      { "id": "marshmallow", "x": 610, "y": 218, "flip": false, "w": 90, "h": 64 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 180 },
+    { "team": 0, "x": 270 },
+    { "team": 1, "x": 730 },
+    { "team": 1, "x": 820 },
+    { "team": 1, "x": 910 }
+  ],
+  "rival": { "colony": "marshmallow-marauders", "ai": 24 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 1, "step": 1, "every": 1 },
+      { "type": "column", "x": 340, "halfWidth": 70, "strength": 500, "dir": -1 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4, "pollen": 3, "grub": 3, "roller": 4 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 8,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Camp: Level max 1 (step 1 every turn, Jungle Home's, the docs give none) plus the campfire smoke updraft, a Column of 500 px/s² with half-width 70 at x 340.",
+    "Test: Pill Roller unlocks here (DR-009, DR-142): the tent's slopes roll it down towards the rivals."
+  ]
+}

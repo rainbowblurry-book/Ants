@@ -167,6 +167,18 @@ export interface PressOptions {
 }
 
 /**
+ * Test diagnostics: the last 20 pointer steps of every Pressable (`id:down`, `id:up-in`, ...),
+ * read by the e2e timeout report. Costs one short array.
+ */
+function trace(id: string, step: string): void {
+  if (typeof window === 'undefined') return;
+  const w = window as unknown as { __pressTrace?: string[] };
+  w.__pressTrace ??= [];
+  w.__pressTrace.push(`${id}:${step}`);
+  if (w.__pressTrace.length > 20) w.__pressTrace.shift();
+}
+
+/**
  * Pointer and keyboard behaviour shared by Button and IconButton.
  * Pointer-up inside acts; a move of more than 16 px outside cancels.
  */
@@ -249,9 +261,11 @@ export abstract class Pressable extends Phaser.GameObjects.Container implements 
   private onDown(p: Phaser.Input.Pointer): void {
     this.opts.focus?.pointerDown();
     if (!this.enabled()) {
+      trace(this.id, 'deny');
       this.box.deny();
       return;
     }
+    trace(this.id, 'down');
     this.down = p;
     this.box.setPressed(true);
   }
@@ -262,6 +276,7 @@ export abstract class Pressable extends Phaser.GameObjects.Container implements 
     const h = this.hitRect;
     const slop = TOUCH.cancelSlop;
     if (x < h.x - slop || x > h.x + h.w + slop || y < h.y - slop || y > h.y + h.h + slop) {
+      trace(this.id, 'cancel');
       this.down = null;
       this.box.setPressed(false);
     }
@@ -273,7 +288,9 @@ export abstract class Pressable extends Phaser.GameObjects.Container implements 
     this.box.setPressed(false);
     const { x, y } = this.local(p);
     const h = this.hitRect;
-    if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h && this.enabled()) this.fire();
+    const inside = x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h;
+    trace(this.id, inside ? 'up-in' : `up-out@${Math.round(x)},${Math.round(y)}`);
+    if (inside && this.enabled()) this.fire();
   }
 
   private onHover(p: Phaser.Input.Pointer, over: boolean): void {

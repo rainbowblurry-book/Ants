@@ -1,27 +1,32 @@
-# Handoff: ANTS! build → CP1 (stage 8, M2 campaign slice); roadmap to v1.0.0 approved
-Seq: 18 | Date: 2026-12-15 | Branch@commit: build/stage-08-campaign @ merge of s8-levels (see git log) | main@f6b4667 (stage 7, CI green) | Status: in progress (CP1)
+# Handoff: ANTS! build → stage 8 on main (CP1 closed); CP2 (stage 9 batch 1) gate in progress
+Seq: 23 | Date: 2026-12-15 | Branch@commit: main @881750b (= stage 8; CI + Pages deploy GREEN, live) · build/stage-09-biomes @7ce529c+this handoff (CP2: CI time-out fix + boss screenshots + cleanup audit; review not started) · audio/stage-10 @9ab6bbd | Status: PAUSED by the owner to keep a buffer before the weekly usage limit; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume). Owner warned the weekly usage limit is close: keep work lean, no subagents unless needed, checkpoint often.
 Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
-Active session: https://claude.ai/code/session_01MKXPHavThvVvHyWsn23YSk (building since 2026-12-14; hourly self-nudge trig_01CsA2ddotqh3WCWDJSmQkxc into this session only). If this session is still building, do not start a second build.
+Active session: https://claude.ai/code/session_01MKXPHXSHyGD8xhgZQHbrYU. The hourly self-nudge (trig_01CsA2ddotqh3WCWDJSmQkxc) is DISABLED by the owner's request (2026-12-15).
 
 ## Goal
 Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Completion Mission", 2026-12-14), following `docs/ROADMAP.md` (CP0–CP11 = HANDOFF stages 7–13). Work continuously; stop only for real owner decisions, real-device tests, irreversible actions or missing access.
 
 ## State
-- CP0 done 2026-12-15: stage 7 merged ff-only to main (f6b4667); CI green on all 3 e2e projects; deploy run started (check it). Stage 7 checklist published: https://claude.ai/artifact/66hrqfr9oVHp71oZpgS8Kd (slug 294997b3-ada6-443f-a046-3d4104e6e6ec, db `answers`), C-07 in TODO.md.
-- CP1 built so far on `build/stage-08-campaign` (unit 752 green, lint, tsc; full local e2e was running at this commit — check its result before trusting it):
-  - Sim: OVR-031 (own hop/flip no fall damage), OVR-032 (Plop fills on water), OVR-033 (Dewdrop 0.85 on BOUNCY), OVR-021 late-solve re-aim (`BotPlanJob.reaim`). Logged as built in DECISIONS.
-  - Rewards L0/L1–10, Album, Wardrobe, nickname picker, dances, Comic (Biome 1, stand-in vector panels). `e2e/rewards.spec.ts` 21/21 green locally after a dance-tween crash fix.
-  - Level pipeline: `src/levels/*`, `tools/mask-compiler.ts` (`--check` in `npm run assets`), `tools/validate-levels.ts`, `tools/contact-sheet.ts`, `public/levels/{001..010,000-practice,000-preview}`, `tests/levels.test.ts`, `tests/preview-odds.test.ts` (200 seeds only with `PREVIEW_ODDS=1`, ~2.5 min).
-- CP1 not built yet: Level 0 screens and rules (DR-150..154: sparring pop-up at 50 HP, player 1 HP floor, Next after turn 3, Sneak Shot chips, Preview intro/one attempt/win-lose cards); HUD TeamPill max (count×100 shows 60 HP rivals and the 300 HP boss wrong); Seed Bundles restock Pollen in L9/L10 where Pollen is not in the kit; Battle ignores `weapon:'pollen'` start data; boss trick (stage 9 by design, L10 plays as a plain 300 HP boss + escort); L7–L8 wind flip (no DR defines it).
-- Assert 9 (OVR-023) FAILS on the stand-in Porch Preview: AI-25 player wins 0.78 (60 HP) / 0.77 (70 HP); DR-070 wants 0.35–0.60; layout variants 0.60–0.88 on 40 seeds. Rival HP may only be tuned 50–70, never the bot.
-- Builder choices logged: OVR-037 (level authoring), OVR-038 (rewards/album/Wardrobe/Comic).
-- Waiting on owner (non-blocking): C-07, R-09 sketch pick (db empty at 2026-12-15 01:06), R-07, R-02, branch deletion yes/no.
-- Uncommitted work: none.
+- **Resume point (everything is on GitHub):**
+  - `main` @881750b: stage 8 (CP1) fast-forwarded and pushed 2026-12-15 ~20:25 UTC. Branch CI on 881750b was fully green (test + 3 e2e). Main CI (test, 3 e2e, build, deploy) GREEN; stage 8 is live.
+  - Stage 8 checklist published: https://claude.ai/artifact/2piUkvfAjBce7TecpxWayV (slug 0ec2a86e-1731-4394-9e14-9afa9ed97d08, db declared). C-08 added to TODO.md and PROGRESS "Next step" → CP2, both committed on stage 9 (d18f562), not on main, so stage 9 can still fast-forward onto main.
+  - `build/stage-09-biomes` @7ce529c: CI on 25bf5db had 3 e2e green but `test` red on two time-outs: ai-cap CPU budget read 31.3 s (> 30 s, PLAN §10) and the L10 boss bot-match test passed the 5 s default. Alone the ai-cap suite takes ~19 s (stage 8: ~22 s), so the bot is not slower; cause = CPU contention beside the new boss tests. Fix 5ad6201: `npm test` runs `vitest run --exclude tests/ai-cap.test.ts && vitest run tests/ai-cap.test.ts` (budget unchanged); the boss bot-match test got a 20 s limit. Local: tsc, lint (212), unit 881 + 27 passed / 1 skipped. CI on 5ad6201: test + all 3 e2e GREEN (later commits are docs only, CI skips them).
+  - Boss screenshots (HANDOFF stage 9 acceptance) saved: `ToUser/checklists/stage-09-boss-L10/L20/L30-telegraph.png` (one-off Playwright script; each boss loads, cues its trick, no page errors). Noted from the shots, for the review: Biomes 2–3 use the same sky and terrain colours as Biome 1 (terrain palette is still a placeholder); the boss ant looks the same as its escorts (placeholder art); the L30 smoke column is not visible in the shot.
+  - Full local e2e for stage 9 was NOT rerun (CI e2e on 25bf5db was green on all 3 projects, incl. `e2e/boss.spec.ts`), to save usage.
+  - `wip/cp2-boss-loop` @4803150: redundant; the owner may delete it (push --delete gets HTTP 403).
+  - `audio/stage-10` @9ab6bbd: unchanged; integrates at the CP2 boundary (two wiring points: main.ts + 3 lines in Battle.ts → log an OVR). Not listened to by ear.
+- **Cleanup audit (2026-12-15, no code changed):**
+  - Branches the owner can delete (deleting from here gets HTTP 403): `build/stage-07-menus` and `build/stage-08-campaign` (fully in main), `wip/cp2-boss-loop` (fully in stage 9). Keep `build/stage-06-bot-ai` (until D16), `audio/stage-10`, `build/stage-09-biomes`, `main`. Tag `m1-hotseat` only; the owner pushes `m2-campaign`.
+  - No TODO/FIXME, no `console.log`, no `debugger`, no `.only`; the `test.skip` calls are per-viewport on purpose.
+  - knip (`npx -y knip@5`): no unused files or dependencies in the game. ~80 exported constants are not imported elsewhere (spec numbers kept visible on purpose): leave them. Only "unused files" are 3 scripts of the `.claude/skills/design-system` skill.
+  - `preview/ui-preview.html` = `art/reference/ui-preview.html` (identical, BRIEF asks for the copy): keep.
+  - For stage 13 (release): `?scene=uilab` and `?scene=battle` dev routes ship in the live build (tests use them); decide then whether to hide them in production.
+- Logged: OVR-037..045 (next free OVR-046). Waiting on owner (non-blocking): C-07, C-08, Q-18, Q-19, R-09, R-07, R-02, branch deletion.
 
 ## Decisions (with why)
 - Owner 2026-12-14: Q-01 A, Q-02 A, Q-03 A, Q-17 B (OVR-031..034). D16 stays a visible gate (`ANT_ART_APPROVED = false`); never claim owner approval or a device test.
 - M2: publish the playtest checklist and keep building (owner). Reviews: 6-lens at M2, after all biomes, at the RC; 2-reviewer focused review after other stages.
-- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-039). No paid services.
+- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-046). No paid services.
 
 ## Do
 - Recovery = the repo: push every green chunk; update this file at every checkpoint.
@@ -29,7 +34,8 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - Owner answers: `mcp__claude-artifacts__db_list` on the artifact slug, collection `answers`.
 - Fresh container: `npm ci && npm run assets`; e2e needs `npm run build`. Worktrees need `ln -s /home/user/Ants/node_modules node_modules` (remove before `git worktree remove`; never commit it).
 - CI: `gh api repos/rainbowblurry-book/Ants/commits/<sha>/check-runs`; logs `.../actions/jobs/<id>/logs`. CI artifacts can't be downloaded (blob host blocked by the proxy) — the e2e waits in menus.spec now print hook state + page errors on timeout instead.
-- Reproduce slow-CI races locally with `E2E_THROTTLE=6` (menus.spec only).
+- Reproduce slow-CI races locally with `E2E_THROTTLE=6` (menus and rewards specs).
+- e2e taps go through `settledTarget` (e2e/helpers.ts): waits until no finite tween covers the button; waits use `explained` for CI diagnostics.
 - Subagents: exact DR ids, prove each new test fails under a mutation, max 3 at once.
 
 ## Don't
@@ -39,25 +45,23 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - Earlier rules: no far-team taps in e2e; no real-time waits for sim progress; no `active/state/last/name/body` on Containers; reset scene fields in `init()`; npm 10 crashes on install (`npx -y npm@11 install --save-exact`); no Playwright on the live URL; Biome must not touch theme.json, .mcp.json, trig.ts, docs; no PR, no force-push, no tag push (owner pushes tags).
 
 ## Open questions / uncertainty
-- Assert 9: tune the stand-in Porch layout (rival high ground / cover) to land in 0.35–0.60, or log an OVR that calibrates it on the real L64 when the Porch kit lands (CP4). Try tuning first; owner decides only if neither works.
-- "Playwright plays L1 to a win and sees a reward": the current test ends the match with `__battle.knockOut`; decide whether a real aimed shot is needed (no sim-time waits allowed).
-- DR-048 vs DR-052 on Seed Bundle restocking weapons not in the kit (debate + OVR).
-- `levels:validate` / `levels:sheet` need `node --experimental-transform-types` (ui/layout.ts parameter properties).
+- Desktop CI (1280x720, mouse) loses some clicks that pass locally even at 20x CPU throttle. Found and fixed one real cause: Phaser gives a press to one object, ordered by render list, so never-rendered Zones tie and the older zone wins (the reward row zone swallowed the album chip, 75e8793). Second cause (test-only): a click in the same game frame a button appears hits nothing (Phaser inserts new interactive objects on the next step); `settledTarget` now waits two steps. If desktop still fails, the `presses` trace in the log shows which button saw the press.
+- "Playwright plays L1 to a win" uses `__battle.knockOut`, not aimed shots (noted in PROGRESS).
+- `levels:validate` / `levels:sheet` need `node --experimental-transform-types`.
 
-## Next steps
-1. Read the full e2e result (`/tmp/claude-0/s/435873679533/scratchpad/e2e-full8.log` if the container survived, else rerun `npm run build && npx playwright test --trace off`); fix failures; check CI on the stage 8 head and the main deploy.
-2. Log OVRs (OVR-039+) for the kit-only restock (DR-048 vs DR-052) and the HUD pill max fix as you build them.
-3. Build Level 0 screens + rules (DR-150..154), the HUD pill max fix, kit-only restock, and the Preview layout tuning for assert 9 (one Sonnet/Opus subagent, then e2e).
-4. CP1 gate: 6-lens review, fixes, M2 playtest checklist page (carry T09, T13, T14, T16–T21), merge to main after green CI; owner pushes tag `m2-campaign`.
-5. CP2 = stage 9 batch 1 (boss loop, biomes 2–3) per ROADMAP.
+## Next steps (only after the owner's go-ahead)
+1. CP2 gate on `build/stage-09-biomes` (CI already green on 5ad6201): the 2-reviewer focused review (costly: subagents; ask the owner first if the usage limit is close), fix, CI green, ff-merge to main.
+2. Integrate `audio/stage-10` at the CP2 boundary; add a listen test to the next checklist.
+3. Then CP3 (biomes 4–5) per ROADMAP.
 
 ## Key files & links
-- `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-038 last logged).
+- `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-045 last logged).
 - `ToUser/TODO.md` (C-07, R-09). Live: https://rainbowblurry-book.github.io/Ants/ · CI: https://github.com/rainbowblurry-book/Ants/actions
 
 ## Previous handoffs
+- seq 22 (2026-12-15): stage 8 CI green on desktop, stage 9 e2e running.
+- seq 21 (2026-12-15): desktop CI cause found (same-frame click); test fix pushed.
+- seq 20 (2026-12-15): resume point stored; no auto-resume (owner).
+- seq 19 (2026-12-15): CP1 gate pending desktop CI; CP2 builders started.
+- seq 18 (2026-12-15): CP1 in progress on build/stage-08-campaign.
 - seq 17 (2026-12-14): CP0 in progress on build/stage-07-menus.
-- seq 16 (2026-12-14): owner answered C-06 (redraw ants); on build/stage-06-bot-ai only.
-- seq 15 (2026-12-10): stage 6 done and deployed, waiting on C-06.
-- seq 14 (2026-11-24): stage 5 (M1) closed; next stage 6.
-- seq 13 (2026-11-24): stage 5b live, waiting for the owner's phone test.

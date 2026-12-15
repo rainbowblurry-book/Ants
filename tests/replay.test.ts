@@ -98,7 +98,8 @@ describe('replay (DR-011, DR-047)', () => {
       expect(again.events).toEqual(live.events);
       expect(again.shots.map((s) => s.events)).toEqual(live.shots.map((s) => s.events));
       expect(again.result).toEqual(live.result);
-    });
+      // A correctness check, not a speed one: ~0.5 s alone, 10x that on CI beside the bot suites.
+    }, 20_000);
   }
 
   it('resumes from a saved log: replay to the saved tick, then play on identically', () => {

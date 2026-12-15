@@ -27,7 +27,7 @@ import { menuShift } from './menuShift';
 import type { BackSource, NavAction, SceneKey } from './nav';
 import { type NavHost, REG_NAV } from './navHost';
 import { type ColorToken, color, cssColor } from './theme';
-import { transition } from './transition';
+import { transition, transitioning } from './transition';
 
 export interface MenuHook {
   scene: string;
@@ -39,6 +39,8 @@ export interface MenuHook {
   modalSettled(): boolean;
   /** Scene facts for tests: texts, states, counts. */
   facts(): Record<string, unknown>;
+  /** For test diagnostics: the scene has asked to leave, and a screen transition is running. */
+  leaving(): { left: boolean; fading: boolean };
 }
 
 declare global {
@@ -123,6 +125,7 @@ export abstract class MenuScene extends Phaser.Scene {
       focused: () => this.focus.current?.id ?? null,
       modalSettled,
       facts: () => ({ ...this.facts }),
+      leaving: () => ({ left: this.left, fading: transitioning() }),
     };
   }
 

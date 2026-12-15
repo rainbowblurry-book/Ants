@@ -1,0 +1,59 @@
+{
+  "id": 20,
+  "biome": 2,
+  "slot": "boss",
+  "name": null,
+  "seed": 20,
+  "size": [960, 540],
+  "mask": "levels/020.mask",
+  "checksum": "92d5e2cf",
+  "terrain": {
+    "kit": "clearing",
+    "base": { "preset": "rolling", "baseY": 294, "amp": 16, "rough": 300 },
+    "stamps": [
+      { "id": "sawdustPile", "x": 430, "y": 246, "flip": false, "w": 200, "h": 56 },
+      { "id": "stumpFort", "x": 800, "y": 230, "flip": false, "w": 240, "h": 150 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 100 },
+    { "team": 0, "x": 230 },
+    { "team": 1, "x": 770, "boss": true },
+    { "team": 1, "x": 880 }
+  ],
+  "rival": { "colony": "sawdust-sappers", "ai": 25 },
+  "wind": { "fields": [{ "type": "level", "max": 4, "step": 3, "every": 2 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4, "pollen": 3, "grub": 3 },
+  "pickups": [
+    { "kind": "seeds", "x": 300, "round": 3 },
+    { "kind": "seeds", "x": 480, "round": 6 },
+    { "kind": "seeds", "x": 620, "round": 9 },
+    { "kind": "seeds", "x": 300, "round": 12 },
+    { "kind": "seeds", "x": 480, "round": 15 },
+    { "kind": "seeds", "x": 620, "round": 18 },
+    { "kind": "seeds", "x": 300, "round": 21 },
+    { "kind": "seeds", "x": 480, "round": 24 },
+    { "kind": "seeds", "x": 620, "round": 27 },
+    { "kind": "seeds", "x": 300, "round": 30 },
+    { "kind": "seeds", "x": 480, "round": 33 },
+    { "kind": "seeds", "x": 620, "round": 36 },
+    { "kind": "seeds", "x": 300, "round": 39 }
+  ],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 14,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": { "id": "boss.biome2" },
+  "notes": [
+    "DR-032 The Clearing: Level field max 4, step 3, rolled every 2 turns (a new wind each round).",
+    "Boss (DR-053, PLAN §7): Foreman Chip, 330 HP, 1 escort, on a stump fort (HARD shell, SOFT sawdust core, the weak seam facing the player). Seed Bundle every 3rd round at x 300/480/620 as on L10.",
+    "BOSS LOOP (stage 9 batch 1): the boss block is just the table id; HP, phases, loop, trick, cue, cluster and escorts come from 'boss.biome2' in src/sim/boss.ts (330 HP, 1 phase, 'sawdustStorm': wind 3 against the wind blowing at the cue for 2 rounds, wood-chip cluster 5 x 8, 1 escort). The 1.6x boss art is not drawn yet."
+  ]
+}

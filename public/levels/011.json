@@ -1,0 +1,44 @@
+{
+  "id": 11,
+  "biome": 2,
+  "slot": "teach",
+  "name": null,
+  "seed": 11,
+  "size": [960, 540],
+  "mask": "levels/011.mask",
+  "checksum": "22384104",
+  "terrain": {
+    "kit": "clearing",
+    "base": { "preset": "rolling", "baseY": 284, "amp": 18, "rough": 300 },
+    "stamps": [
+      { "id": "stump", "x": 330, "y": 206, "flip": false, "w": 60, "h": 96 },
+      { "id": "sawdustPile", "x": 520, "y": 218, "flip": false, "w": 220, "h": 64 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 100 },
+    { "team": 0, "x": 210 },
+    { "team": 1, "x": 760 },
+    { "team": 1, "x": 870 }
+  ],
+  "rival": { "colony": "sawdust-sappers", "ai": 11 },
+  "wind": { "fields": [{ "type": "level", "max": 4, "step": 3, "every": 2 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 5, "pollen": 3 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 6,
+  "timer": 60,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Clearing: Level field max 4, step 3, rolled every 2 turns (a new wind each round).",
+    "Teach: the sawdust pile (SOFT, a 1.5x crater) in the middle and a HARD stump in front of the player."
+  ]
+}

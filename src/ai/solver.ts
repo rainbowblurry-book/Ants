@@ -54,6 +54,7 @@ import type { TerrainGrid } from '../sim/terrain.ts';
 import { cosDeci, sinDeci } from '../sim/trig.ts';
 import { SETTLE_SPEED } from '../sim/turn.ts';
 import {
+  armedCluster,
   fire,
   shotLive,
   stepShot,
@@ -67,6 +68,7 @@ import {
   SHOT_SIM_MAX_TICKS,
   type ShotSimInput,
   type ShotSimResult,
+  shotMutates,
   simulateShot,
 } from './shotSim.ts';
 import type { Candidate, MovePlan } from './types.ts';
@@ -157,7 +159,7 @@ export interface SolverInput {
   fireDelay?: number;
   /** Allow the move-first check (default true). */
   allowMove?: boolean;
-  /** Restrict the weapons searched (tests); still filtered by ammo and the Plop rule. */
+  /** Restrict the weapons searched (tests; a boss's plain shot); still filtered by ammo and the Plop rule. */
   weapons?: readonly WeaponId[];
   /** Per-turn sim cap (default 1,200; DR-060). */
   maxSims?: number;
@@ -426,15 +428,6 @@ function restoreDirty(scratch: TerrainGrid, live: TerrainGrid): void {
   }
 }
 
-const MUTATES: Readonly<Record<WeaponId, boolean>> = {
-  seed: false,
-  dewdrop: false,
-  roller: false,
-  pollen: true,
-  grub: true,
-  plop: true,
-};
-
 /**
  * `simulateShot` for the terrain-changing weapons (Pollen, Grub), on a scratch
  * copy of the live grid instead of a fresh clone per sim: the same `fire` +
@@ -451,6 +444,7 @@ export function simulateOnScratch(input: ShotSimInput, scratch: TerrainGrid): Sh
     spread: new Rng(src.spread.getState()),
     pickups: [],
     friendlyFire: src.friendlyFire,
+    cluster: src.cluster ?? null,
     dry: false,
   };
   scratch.drainDirty();
@@ -529,7 +523,7 @@ class Search {
     const tick = src.tick + (this.input.fireDelay ?? 0) + stand.delay;
     const a = angleDeci < AIM_MIN ? AIM_MIN : Math.min(angleDeci, AIM_MAX);
     const p = powerMille < 0 ? 0 : Math.min(powerMille, POWER_MAX_MILLE);
-    const res = MUTATES[weapon]
+    const res = shotMutates(src, this.shooter, weapon)
       ? simulateOnScratch(
           {
             world: { ...src, ants, tick },
@@ -749,13 +743,15 @@ class Search {
 
     let all: Candidate[] = [];
     for (const weapon of weapons) {
+      // A boss cluster (src/sim/boss.ts) costs what a Pod costs.
+      const heavy = HEAVY[weapon] || armedCluster(src, this.shooter) !== null;
       const got = yield* this.weaponSearch(
         stand,
         weapon,
         targets,
         SWEEP_ANGLES,
-        HEAVY[weapon] ? SIMS_PER_ANGLE_HEAVY : SIMS_PER_ANGLE,
-        HEAVY[weapon] ? Math.floor(perWeapon * HEAVY_SHARE) : perWeapon,
+        heavy ? SIMS_PER_ANGLE_HEAVY : SIMS_PER_ANGLE,
+        heavy ? Math.floor(perWeapon * HEAVY_SHARE) : perWeapon,
         TOP_N,
       );
       all = all.concat(got);

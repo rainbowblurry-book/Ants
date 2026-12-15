@@ -1,6 +1,6 @@
 /**
- * Rewards of Level 0 and L1 to L10 (DR-070, DR-071, DR-141, DR-142, DR-160 to DR-164, J42, J43),
- * the Comic data (DR-110 to DR-112, STORY.md) and the wardrobe rules. Pure, no Phaser.
+ * Rewards of Level 0 and L1 to L30 (DR-070, DR-071, DR-141, DR-142, DR-160 to DR-164, J42, J43),
+ * the Comic data of Biomes 1 to 3 (DR-110 to DR-112, STORY.md) and the wardrobe rules. Pure, no Phaser.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -24,6 +24,7 @@ import {
   applyGrants,
   autoEquip,
   DANCES,
+  danceRowBand,
   earnedSlots,
   equipDance,
   equipTrinket,
@@ -71,11 +72,28 @@ describe('the reward table (DR-071)', () => {
     expect(ids(8)).toEqual(['dance.spin']);
     expect(ids(9)).toEqual(['trinket.coconut-charm']);
     expect(ids(10)).toEqual(['weapon.pollen', 'sticker.page.3']);
-    expect(Object.keys(LEVEL_REWARDS).length).toBe(10);
+  });
+
+  it('L11 to L30 follow the DR-071 rhythm, with Grub at L14 and Roller at L24 (DR-142)', () => {
+    const ids = (n: number) => (LEVEL_REWARDS[n] ?? []).map((d) => d.id);
+    // Biome 2: page on its first level, a dance mid-biome, a trinket on the rest and the boss.
+    expect(ids(11)).toEqual(['sticker.page.4']);
+    expect(ids(14)).toEqual(['weapon.grub']);
+    expect(ids(15)).toEqual(['dance.shuffle']);
+    expect(ids(19)).toEqual(['trinket.wood-chip-charm']);
+    expect(ids(20)).toEqual(['trinket.bottle-cap-badge']);
+    // Biome 3, the same rhythm.
+    expect(ids(21)).toEqual(['sticker.page.5']);
+    expect(ids(24)).toEqual(['weapon.roller']);
+    expect(ids(25)).toEqual(['dance.bounce']);
+    expect(ids(29)).toEqual(['trinket.marshmallow-charm']);
+    expect(ids(30)).toEqual(['trinket.smore-pin']);
+    for (const n of [12, 13, 16, 17, 18, 22, 23, 26, 27, 28]) expect(ids(n)).toEqual([]);
+    expect(Object.keys(LEVEL_REWARDS).length).toBe(20);
   });
 
   it('never queues more than 2 per clear, in the DR-141 order (weapon, trinket or dance, sticker, nickname)', () => {
-    for (let n = 1; n <= 10; n++) {
+    for (const n of Object.keys(LEVEL_REWARDS).map(Number)) {
       const g = grantFor(n, 3, freshSave());
       expect(g.length).toBeGreaterThan(0);
       expect(g.length).toBeLessThanOrEqual(2);
@@ -89,6 +107,13 @@ describe('the reward table (DR-071)', () => {
     expect(popupMs(1, plain)).toBe(1500);
     expect(popupMs(1, gold)).toBe(1500 + GOLD_EXTRA_MS);
     expect([2, 4, 9, 10].map((n) => popupMs(n, plain))).toEqual([1200, 2200, 1800, 2800]);
+    // L11 on: the same length as the same kind of reward in Biome 1.
+    expect([11, 14, 15, 19, 20].map((n) => popupMs(n, plain))).toEqual([
+      1200, 2200, 1500, 1800, 1500,
+    ]);
+    expect([21, 24, 25, 29, 30].map((n) => popupMs(n, plain))).toEqual([
+      1200, 2200, 1500, 1800, 1500,
+    ]);
   });
 });
 
@@ -158,7 +183,7 @@ describe('grantFor: newly earned, never twice (DR-071, DR-070)', () => {
   });
 
   it('levels without a reward in the table give nothing', () => {
-    expect(grantFor(11, 3, freshSave())).toEqual([]);
+    expect(grantFor(12, 3, freshSave())).toEqual([]);
     expect(grantFor(0, 3, freshSave())).toEqual([]);
   });
 
@@ -297,6 +322,31 @@ describe('the wardrobe (DR-161, DR-162, DR-163, DR-164)', () => {
       expect(sourceLevel(x.id)).toBe(x.level);
     }
     expect(sourceLevel('nickname.picker')).toBe(3);
+    expect(TRINKETS.map((x) => x.level)).toEqual(expect.arrayContaining([19, 20, 29, 30]));
+    expect(DANCES.map((x) => x.id)).toEqual([
+      'dance.wiggle',
+      'dance.spin',
+      'dance.shuffle',
+      'dance.bounce',
+    ]);
+  });
+
+  it('dance rows: 4 rows keep the 72-tall layout; 5 rows (None + 4 dances) fit y 160..496', () => {
+    expect([0, 1, 2, 3].map((i) => danceRowBand(i, 4))).toEqual([
+      { y: 168, h: 72 },
+      { y: 248, h: 72 },
+      { y: 328, h: 72 },
+      { y: 408, h: 72 },
+    ]);
+    const rows = DANCES.length + 1;
+    const bands = Array.from({ length: rows }, (_, i) => danceRowBand(i, rows));
+    for (const [i, b] of bands.entries()) {
+      expect(b.h).toBeGreaterThanOrEqual(64); // DR-082 hit size
+      expect(b.y).toBeGreaterThanOrEqual(160);
+      expect(b.y + b.h).toBeLessThanOrEqual(496);
+      const next = bands[i + 1];
+      if (next) expect(next.y).toBeGreaterThanOrEqual(b.y + b.h + 4);
+    }
   });
 });
 
@@ -318,16 +368,17 @@ describe('the sticker album (DR-160)', () => {
     expect(pages.slice(4).map((p) => p.biome)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
-  it('the Jungle page ids are exactly the ones the L2, L7 and L10 rewards grant', () => {
-    const rewardPages = [2, 7, 10].map(
+  it('the page ids are exactly the ones the L2, L7, L10, L11 and L21 rewards grant', () => {
+    const rewardPages = [2, 7, 10, 11, 21].map(
       (n) => (LEVEL_REWARDS[n] ?? []).find((d) => d.kind === 'sticker')?.id,
     );
     expect(rewardPages).toEqual(
       albumPages()
-        .slice(1, 4)
+        .slice(1, 6)
         .map((p) => p.id),
     );
     expect(pageOfReward('sticker.page.2')).toBe(2);
+    expect(pageOfReward('sticker.page.5')).toBe(5);
     expect(pageOfReward('sticker.brave-scout')).toBe(0);
   });
 
@@ -387,11 +438,11 @@ describe('save compatibility (ants.save.v1)', () => {
 });
 
 describe('the Comic (DR-110 to DR-112, STORY.md)', () => {
-  it('Biome 1 has 3 panels; the comic plays before a biome first level only', () => {
-    expect(comicDef(1)?.panels.length).toBe(3);
-    expect(comicFor(1)?.biome).toBe(1);
-    for (const id of [2, 5, 10]) expect(comicFor(id)).toBeNull();
-    expect(comicFor(11)).toBeNull(); // Biome 2's panels arrive with stage 9
+  it('Biomes 1 to 3 have 3, 4 and 3 panels; the comic plays before a biome first level only', () => {
+    expect([1, 2, 3].map((b) => comicDef(b)?.panels.length)).toEqual([3, 4, 3]);
+    expect([1, 11, 21].map((id) => comicFor(id)?.biome)).toEqual([1, 2, 3]);
+    for (const id of [2, 5, 10, 12, 20, 22, 30]) expect(comicFor(id)).toBeNull();
+    expect(comicFor(31)).toBeNull(); // Biome 4's panels arrive with its levels
     expect(comicFor(0)).toBeNull();
   });
 
@@ -405,21 +456,33 @@ describe('the Comic (DR-110 to DR-112, STORY.md)', () => {
     expect(needsComic(seen, 2)).toBe(false);
   });
 
-  it('captions and the bubble are the STORY.md text, word for word', () => {
+  it('captions and bubbles are the STORY.md text, word for word, in panel order', () => {
     const story = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8');
-    const biome1 = story.slice(story.indexOf('### Biome 1'), story.indexOf('### Biome 2'));
-    const def = comicDef(1);
-    expect(def).not.toBeNull();
-    const texts = (def?.panels ?? []).flatMap((p) => [
-      t(p.caption),
-      ...(p.bubble ? [t(p.bubble.text)] : []),
-    ]);
-    expect(texts.length).toBe(4);
-    for (const text of texts) expect(biome1).toContain(text);
+    for (const [b, count] of [
+      [1, 4],
+      [2, 6],
+      [3, 4],
+    ] as const) {
+      const part = story.slice(
+        story.indexOf(`### Biome ${b}`),
+        story.indexOf(`### Biome ${b + 1}`),
+      );
+      const def = comicDef(b);
+      expect(def).not.toBeNull();
+      const panels = def?.panels ?? [];
+      const texts = panels.flatMap((p) => [t(p.caption), ...(p.bubble ? [t(p.bubble.text)] : [])]);
+      expect(texts.length).toBe(count);
+      // Panel n's text is on STORY's line "n. ...".
+      for (const [i, p] of panels.entries()) {
+        const line = part.split('\n').find((l) => l.startsWith(`${i + 1}. `)) ?? '';
+        expect(line).toContain(`"${t(p.caption)}"`);
+        if (p.bubble) expect(line).toContain(`"${t(p.bubble.text)}"`);
+      }
+    }
   });
 
   it('a panel has one caption and at most 2 bubbles; the bubble tip is inside the text-safe area', () => {
-    for (const p of comicDef(1)?.panels ?? []) {
+    for (const p of [1, 2, 3].flatMap((b) => comicDef(b)?.panels ?? [])) {
       expect(p.bubble ? 1 : 0).toBeLessThanOrEqual(2);
       if (p.bubble) {
         expect(p.bubble.tipX).toBeGreaterThanOrEqual(70);

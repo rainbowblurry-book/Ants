@@ -9,6 +9,8 @@
  * Pure: no Phaser.
  */
 import { encodeRle, Material } from '../sim/terrain.ts';
+import { CAMP } from './kits/camp.ts';
+import { CLEARING } from './kits/clearing.ts';
 import { type Canvas, type Kit, newCanvas } from './kits/common.ts';
 import { JUNGLE } from './kits/jungle.ts';
 import { PORCH_STANDIN } from './kits/porch.ts';
@@ -16,6 +18,8 @@ import { type KitId, LEVEL_SIZE, type LevelFile } from './schema.ts';
 
 export const KITS: Readonly<Record<KitId, Kit>> = {
   jungle: JUNGLE,
+  clearing: CLEARING,
+  camp: CAMP,
   'porch-standin': PORCH_STANDIN,
 };
 

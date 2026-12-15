@@ -56,6 +56,8 @@ export interface BotMatchOptions {
   maxTicks?: number;
   /** Called after each shot resolves. */
   onShot?: (log: BotShotLog) => void;
+  /** Called after every sim step (tests: per-tick state). */
+  onStep?: (match: Match) => void;
 }
 
 export interface BotMatchResult {
@@ -68,6 +70,8 @@ export interface BotMatchResult {
   /** Turn timeouts and rejected commands (both should stay 0 for bots). */
   timeouts: number;
   rejects: number;
+  /** The finished match (its events, shots and boss state, for tests). */
+  match: Match;
 }
 
 /** The DR-061 / DR-067 outcome of one bot shot, for `afterShot`. */
@@ -224,6 +228,7 @@ export function runBotMatch(opts: BotMatchOptions): BotMatchResult {
       aimTicks++;
     }
     match.step();
+    opts.onStep?.(match);
   }
   settle();
   let timeouts = 0;
@@ -240,5 +245,6 @@ export function runBotMatch(opts: BotMatchOptions): BotMatchResult {
     stateHash: match.stateHash(),
     timeouts,
     rejects,
+    match,
   };
 }

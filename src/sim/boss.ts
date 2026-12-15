@@ -1,0 +1,624 @@
+/**
+ * Bosses: the telegraphed boss loop (DR-053 template, DR-037 cluster, DR-126 telegraph HUD,
+ * DR-044 boss dew, PLAN §7; DR-054's final boss is not built yet, see "Later" below).
+ *
+ * ## API
+ *
+ * - **Ids.** `BOSS_IDS`: `boss.biome1` (Big Mama Leafy, L10), `boss.biome2` (Foreman Chip, L20),
+ *   `boss.biome3` (Captain S'more, L30). `bossDef(id)` returns the table row or null;
+ *   `isBossId(x)` checks a string.
+ * - **Level file.** A boss level holds `"boss": { "id": "boss.biome2" }` and marks exactly one
+ *   team 1 spawn `"boss": true`; the other team 1 spawns are the escorts (their count must be
+ *   the row's `escorts`, J10: boss + escorts ≤ 4). HP, phases, trick, cue, cluster and escorts
+ *   come from this table only (src/levels/schema.ts checks the block, src/levels/match.ts builds
+ *   `MatchConfig.boss = { id, ant }`). The boss level's dew starts at round 30 (DR-044).
+ * - **Match.** `Match.boss` is the `BossFight` (or null): it hooks the turn machine
+ *   (`TurnBoss`), wraps the level's wind (`BossWind`) and arms the cluster on the world
+ *   (`World.cluster`, read by `fire`). `bossView(fight, ants)` is what the HUD draws.
+ * - **Bot.** `bossWeapons(match, ant)`: the boss's plain shot is the Seed Spitter (DR-072 b: the
+ *   boss uses its plain shot, trick and cluster loop, not the unlock list); on its cluster turn
+ *   the same FIRE launches the cluster, and the bot's shot sims see `World.cluster` too.
+ *
+ * ## The loop (counted on the boss's own turns, DR-053)
+ *
+ *   phase 1: plain → telegraph → trick → cluster → plain …
+ *   phase 2+ (bosses with 2 phases, from 50% HP): telegraph → trick → cluster, trick strength +1,
+ *   escorts refill; the phase change has its own event and banner.
+ *
+ * - **Telegraph (the cue).** At the TurnEnd just before the boss's telegraph turn, the trick's
+ *   exact value is fixed and announced (`bossTelegraph` event, 1200 ms TurnEnd card, DR-042).
+ *   The boss then fires a plain shot, and the player takes at least one full turn before the
+ *   boss's next own turn: one full turn between the cue and the trick (DR-053, HANDOFF stage 9).
+ * - **Trick.** At the start of the boss's trick turn (`bossTrick`) the telegraphed value takes
+ *   over: a wind level is set for `rounds` rounds (2 × rounds turns, a round being one turn each,
+ *   DR-044), or the level's Column fields (the updraft; L30's smoke column) pull `mul` times as
+ *   hard (a level with no Column has nothing to multiply). The gauge carries it exactly:
+ *   `columnMul` now and `nextColumnMul` from the cue on (src/sim/wind.ts `WindGauge`). The boss's own plain shot flies in it; its AI reads
+ *   the true wind (DR-063). The trick ends early at the boss's cluster turn ("the wind decays
+ *   back", R4).
+ * - **Cluster.** On the cluster turn (`bossCluster`) the boss's FIRE launches the DR-037 cluster:
+ *   count 5 + ⌊(b−1)/3⌋, pellet damage 8 + ⌊(b−1)/2⌋, radius 20, wind factor 0.8, apex speed
+ *   ×0.7, flavour modifiers; the 60 per-ant cap holds.
+ *
+ * Everything is driven by the turn machine and the world: no clock, no RNG of its own (the trick
+ * values are fixed by the table and the wind at the cue), so a saved match replays exactly.
+ *
+ * ## Later (DR-054, not built)
+ *
+ * Queen Gloria Glaze needs three phases with their own tricks (hood, fridge, both together), a
+ * terrain pop, escorts that leave, and a sky-spawned sprinkle storm. `BossDef.phases` already
+ * holds one `PhaseDef` per phase (HP threshold, loop, trick, refill), so she is a new row plus
+ * those trick kinds; pellet bounces (pea, button) and sky spawns are not in `ClusterSpec` yet.
+ *
+ * Pure: no Phaser, no clock.
+ */
+import { type Ant, isActive } from './movement.ts';
+import { WIND_K } from './physics.ts';
+import type { Rng } from './rng.ts';
+import {
+  nextAnt,
+  TURN_END_BOSS_CARD_TICKS,
+  TURN_END_BOSS_PHASE_TICKS,
+  type TurnBoss,
+  type TurnHost,
+  type TurnMachine,
+} from './turn.ts';
+import type { ClusterSpec, WeaponId, World } from './weapons/types.ts';
+import {
+  ColumnWind,
+  CompositeWind,
+  type Vec2,
+  WIND_MAX_LEVEL,
+  type WindField,
+  type WindGauge,
+} from './wind.ts';
+
+export const BOSS_IDS = ['boss.biome1', 'boss.biome2', 'boss.biome3'] as const;
+export type BossId = (typeof BOSS_IDS)[number];
+
+/** One step of the boss loop, on the boss's own turns (DR-053). */
+export type LoopStep = 'plain' | 'telegraph' | 'trick' | 'cluster';
+
+/**
+ * A boss trick (DR-053 table):
+ * - `gust`: the wind is set to `strength` levels blowing away from the boss.
+ * - `flip`: the wind is set to `strength` levels against the wind blowing at the cue
+ *   (away from the boss when that wind is calm).
+ * - `updraft`: the level's updraft (its Column fields) is multiplied by `strength`.
+ */
+export type TrickKind = 'gust' | 'flip' | 'updraft';
+
+export interface TrickDef {
+  kind: TrickKind;
+  /** Locale key stem: the trick's name is `bossTrick.<name>`. */
+  name: string;
+  /** Wind levels (gust, flip; clamped to ±5, DR-032) or the updraft multiplier. */
+  strength: number;
+  /** Rounds it lasts (a round is one turn each, DR-044). */
+  rounds: number;
+}
+
+/** One phase of a boss (DR-053 phases; DR-054 has three). */
+export interface PhaseDef {
+  /** The phase starts at the TurnEnd where the boss's HP is at or below this. */
+  fromHp: number;
+  loop: readonly LoopStep[];
+  trick: TrickDef;
+  /** Escorts come back at full HP when this phase starts. */
+  refill: boolean;
+}
+
+export interface BossDef {
+  id: BossId;
+  /** b in DR-037 (boss 1..10). */
+  index: number;
+  biome: number;
+  /** The campaign level it is fought on. */
+  level: number;
+  /** Locale key of the boss's name. */
+  nameKey: string;
+  /** Locale key of the cue line on the telegraph banner (DR-126). */
+  cueKey: string;
+  hp: number;
+  /** Phase 1 first; `phases.length` is the table's "Phases" column. */
+  phases: readonly PhaseDef[];
+  /** The telegraph cue (DR-053 table): for the art and audio stages. */
+  cue: { visual: string; sound: string };
+  flavour: ClusterFlavour;
+  cluster: ClusterSpec;
+  escorts: number;
+}
+
+// ------------------------------------------------------------------ cluster
+
+/** The DR-037 cluster template: pellet radius, wind factor and apex speed. */
+export const CLUSTER_R = 20;
+export const CLUSTER_WIND_FACTOR = 0.8;
+export const CLUSTER_SPEED_MUL = 0.7;
+
+export type ClusterFlavour = 'seed' | 'wood-chip' | 'puff';
+
+/** DR-037 flavour modifiers (biomes 1–3; the rest arrive with their bosses). */
+export const FLAVOURS: Readonly<
+  Record<ClusterFlavour, { wind: number; gravity: number; count: number; dmg: number }>
+> = {
+  seed: { wind: 1, gravity: 1, count: 0, dmg: 0 },
+  'wood-chip': { wind: 1.2, gravity: 1, count: 0, dmg: 0 },
+  puff: { wind: 1.2, gravity: 0.6, count: 0, dmg: 0 },
+};
+
+/** The cluster of boss b (DR-037): count 5 + ⌊(b−1)/3⌋, damage 8 + ⌊(b−1)/2⌋, plus the flavour. */
+export function clusterFor(b: number, flavour: ClusterFlavour): ClusterSpec {
+  const f = FLAVOURS[flavour];
+  return {
+    count: 5 + Math.floor((b - 1) / 3) + f.count,
+    dmg: 8 + Math.floor((b - 1) / 2) + f.dmg,
+    r: CLUSTER_R,
+    windFactor: CLUSTER_WIND_FACTOR * f.wind,
+    speedMul: CLUSTER_SPEED_MUL,
+    gravityMul: f.gravity,
+  };
+}
+
+// -------------------------------------------------------------------- table
+
+const LOOP_1: readonly LoopStep[] = ['plain', 'telegraph', 'trick', 'cluster'];
+/** From phase 2 the loop shortens by one round (DR-053): telegraph, trick, cluster. */
+const LOOP_2: readonly LoopStep[] = ['telegraph', 'trick', 'cluster'];
+
+/** The standard phases: one, or a second at 50% HP with trick strength +1 and a refill. */
+function standardPhases(hp: number, count: number, trick: TrickDef): PhaseDef[] {
+  const out: PhaseDef[] = [{ fromHp: hp, loop: LOOP_1, trick, refill: false }];
+  if (count >= 2) {
+    out.push({
+      fromHp: hp / 2,
+      loop: LOOP_2,
+      trick: { ...trick, strength: trick.strength + 1 },
+      refill: true,
+    });
+  }
+  return out;
+}
+
+function row(o: {
+  id: BossId;
+  index: number;
+  hp: number;
+  phases: number;
+  trick: TrickDef;
+  cue: { visual: string; sound: string };
+  flavour: ClusterFlavour;
+  escorts: number;
+}): BossDef {
+  return {
+    id: o.id,
+    index: o.index,
+    biome: o.index,
+    level: o.index * 10,
+    nameKey: `boss.${o.id.slice('boss.'.length)}`,
+    cueKey: `bossCue.${o.id.slice('boss.'.length)}`,
+    hp: o.hp,
+    phases: standardPhases(o.hp, o.phases, o.trick),
+    cue: o.cue,
+    flavour: o.flavour,
+    cluster: clusterFor(o.index, o.flavour),
+    escorts: o.escorts,
+  };
+}
+
+/** DR-053 / PLAN §7 rows 1–3 (cluster numbers from DR-037, J13). */
+export const BOSSES: Readonly<Record<BossId, BossDef>> = {
+  'boss.biome1': row({
+    id: 'boss.biome1',
+    index: 1,
+    hp: 300,
+    phases: 1,
+    // "leaf gust, away from boss, +3, 1 round"
+    trick: { kind: 'gust', name: 'leafGust', strength: 3, rounds: 1 },
+    cue: { visual: 'giant leaf lifts', sound: 'rustle-whoosh' },
+    flavour: 'seed',
+    escorts: 1,
+  }),
+  'boss.biome2': row({
+    id: 'boss.biome2',
+    index: 2,
+    hp: 330,
+    phases: 1,
+    // "sawdust storm, flips wind, 3, 2 rounds"
+    trick: { kind: 'flip', name: 'sawdustStorm', strength: 3, rounds: 2 },
+    cue: { visual: 'dust swirls', sound: 'hammering clatter' },
+    flavour: 'wood-chip',
+    escorts: 1,
+  }),
+  'boss.biome3': row({
+    id: 'boss.biome3',
+    index: 3,
+    hp: 360,
+    phases: 2,
+    // "smoke thickens, updraft ×2, 2 rounds"
+    trick: { kind: 'updraft', name: 'smokeThickens', strength: 2, rounds: 2 },
+    cue: { visual: 'dark smoke puffs', sound: 'crackle swell' },
+    flavour: 'puff',
+    escorts: 2,
+  }),
+};
+
+export function isBossId(x: unknown): x is BossId {
+  return typeof x === 'string' && (BOSS_IDS as readonly string[]).includes(x);
+}
+
+/** The boss table row, or null for an unknown id. */
+export function bossDef(id: string): BossDef | null {
+  return isBossId(id) ? BOSSES[id] : null;
+}
+
+/** The boss's plain shot (DR-072 b): what the bot may fire with the boss ant. */
+export const BOSS_PLAIN_WEAPON: WeaponId = 'seed';
+
+// ------------------------------------------------------------------- tricks
+
+/** A trick's value, fixed at the cue so the telegraph is exact (DR-126). */
+export interface TrickValue {
+  kind: TrickKind;
+  name: string;
+  /** The horizontal level it sets (gust, flip), else null. */
+  level: number | null;
+  /** The updraft multiplier (updraft), else 1. */
+  mul: number;
+  rounds: number;
+}
+
+export interface ActiveTrick extends TrickValue {
+  /** Turns left including the current one. */
+  turnsLeft: number;
+}
+
+function clampLevel(v: number): number {
+  return v < -WIND_MAX_LEVEL ? -WIND_MAX_LEVEL : Math.min(v, WIND_MAX_LEVEL);
+}
+
+/**
+ * The value of `trick` cued now (DR-053): `away` is the sign of a wind blowing away from the
+ * boss, `windNow` the level blowing at the cue.
+ */
+export function trickValue(trick: TrickDef, away: 1 | -1, windNow: number): TrickValue {
+  const base = { kind: trick.kind, name: trick.name, rounds: trick.rounds };
+  if (trick.kind === 'updraft') return { ...base, level: null, mul: trick.strength };
+  const w = Math.round(windNow);
+  const sign = trick.kind === 'flip' && w !== 0 ? (w > 0 ? -1 : 1) : away;
+  return { ...base, level: clampLevel(sign * trick.strength), mul: 1 };
+}
+
+// --------------------------------------------------------------------- wind
+
+/** The Column fields of a wind (a Column, or the Columns of a Composite, at any depth). */
+export function columnsOf(w: WindField): ColumnWind[] {
+  if (w instanceof ColumnWind) return [w];
+  if (w instanceof CompositeWind) return w.children.flatMap(columnsOf);
+  return [];
+}
+
+/**
+ * The level's wind with the boss's trick on top (DR-032: "a scheduled gust or amplifier on the
+ * same fields"). The inner field keeps its own schedule (and its `wind` stream draws) under the
+ * trick, so the wind after the trick is the one the level would have had.
+ */
+export class BossWind implements WindField {
+  readonly inner: WindField;
+  /** The level's Column fields (DR-032 updrafts) inside `inner`: what an updraft trick multiplies. */
+  readonly columns: readonly ColumnWind[];
+  private readonly fight: BossFight;
+
+  constructor(inner: WindField, fight: BossFight) {
+    this.inner = inner;
+    this.columns = columnsOf(inner);
+    this.fight = fight;
+  }
+
+  onTurnStart(turn: number, rng: Rng): void {
+    this.inner.onTurnStart(turn, rng);
+  }
+
+  accel(x: number, y: number, tick: number): Vec2 {
+    const a = this.inner.accel(x, y, tick);
+    const t = this.fight.active;
+    if (!t) return a;
+    if (t.level === null) {
+      // Updraft ×mul: the Columns' pull counts mul times; the rest of the wind is untouched.
+      let col = 0;
+      for (const c of this.columns) col += c.accel(x).y;
+      return { x: a.x, y: a.y + (t.mul - 1) * col };
+    }
+    return { x: t.level * WIND_K, y: a.y };
+  }
+
+  gauge(tick?: number): WindGauge {
+    const g = this.inner.gauge(tick);
+    const t = this.fight.active;
+    const out: WindGauge = { ...g };
+    if (t && t.level !== null) out.level = t.level;
+    if (t && t.level === null) out.columnMul = t.mul;
+    const next = this.fight.nextLevel();
+    if (next !== null) out.next = next;
+    const mul = this.fight.nextColumnMul();
+    if (mul !== 1) out.nextColumnMul = mul;
+    return out;
+  }
+}
+
+// -------------------------------------------------------------------- fight
+
+export interface BossConfig {
+  id: BossId;
+  /** The boss ant's index in the match. */
+  ant: number;
+}
+
+/** What the HUD shows (DR-126). */
+export interface BossView {
+  id: BossId;
+  nameKey: string;
+  cueKey: string;
+  hp: number;
+  maxHp: number;
+  /** One segment per phase (DR-126), and the phase now (1-based). */
+  segments: number;
+  phase: number;
+  /** A cued trick that has not fired yet: the dashed "Next" chip and the ghost arrow. */
+  next: { name: string; level: number | null; mul: number } | null;
+  /** The trick blowing now: the solid chip with rounds left. */
+  active: { name: string; level: number | null; mul: number; roundsLeft: number } | null;
+}
+
+/**
+ * One boss fight: the loop state machine, the trick wind and the cluster arm. Created by `Match`
+ * from `MatchConfig.boss`; every field below is sim state (in `stateNumbers`).
+ */
+export class BossFight implements TurnBoss {
+  readonly def: BossDef;
+  readonly ant: number;
+  readonly maxHp: number;
+  /** The escorts (the boss's team mates) and where and how strong they started. */
+  readonly escorts: readonly number[];
+  private readonly escortStart: readonly { x: number; y: number; hp: number }[];
+  readonly wind: BossWind;
+  /** 1-based phase. */
+  phase = 1;
+  /** Index in the phase's loop of the boss's next own turn. */
+  step = 0;
+  /** The boss's own turns begun so far. */
+  ownTurns = 0;
+  /** The step of the boss's current own turn; null on other turns. */
+  current: LoopStep | null = null;
+  /** The cued trick waiting for the boss's trick turn. */
+  pending: TrickValue | null = null;
+  /** The trick in force. */
+  active: ActiveTrick | null = null;
+  /** Turn indices of the last cue and the last trick (−1: none yet). */
+  telegraphTurn = -1;
+  trickTurn = -1;
+  readonly world: World;
+  private machine: TurnMachine | null = null;
+
+  constructor(cfg: BossConfig, world: World) {
+    const def = bossDef(cfg.id);
+    if (!def) throw new RangeError(`boss: unknown id ${cfg.id}`);
+    const me = world.ants[cfg.ant];
+    if (!me) throw new RangeError('boss: no boss ant');
+    this.def = def;
+    this.ant = cfg.ant;
+    this.world = world;
+    this.maxHp = me.hp;
+    const escorts: number[] = [];
+    world.ants.forEach((a, i) => {
+      if (a.team === me.team && i !== cfg.ant) escorts.push(i);
+    });
+    this.escorts = escorts;
+    this.escortStart = escorts.map((i) => {
+      const a = world.ants[i] as Ant;
+      return { x: a.x, y: a.y, hp: a.hp };
+    });
+    this.wind = new BossWind(world.wind, this);
+    world.wind = this.wind;
+  }
+
+  private get phaseDef(): PhaseDef {
+    return this.def.phases[this.phase - 1] as PhaseDef;
+  }
+
+  /** The loop of the current phase. */
+  get loop(): readonly LoopStep[] {
+    return this.phaseDef.loop;
+  }
+
+  /** The step the boss's next own turn plays. */
+  get nextStep(): LoopStep {
+    return this.loop[this.step] as LoopStep;
+  }
+
+  private get bossAnt(): Ant {
+    return this.world.ants[this.ant] as Ant;
+  }
+
+  /** Sign of a wind blowing away from the boss (toward the player's side). */
+  private away(): 1 | -1 {
+    return this.bossAnt.x < this.world.grid.w / 2 ? 1 : -1;
+  }
+
+  /** The ant whose turn comes next, from the machine's state now (−1 if none). */
+  private nextAntIndex(m: TurnMachine): number {
+    const teams = m.lastAnt.length;
+    const team = (m.team + 1) % teams;
+    return nextAnt(this.world.ants, team, m.lastAnt[team] ?? -1);
+  }
+
+  /**
+   * The trick in force on the next turn, or null when the level's own wind blows then: the
+   * trick still running past this turn, or the cued trick if the boss's trick turn is next.
+   */
+  private nextTrick(): { level: number | null; mul: number } | null {
+    const m = this.machine;
+    if (!m) return null;
+    const bossNext = isActive(this.bossAnt) && this.nextAntIndex(m) === this.ant;
+    if (bossNext && this.nextStep === 'cluster') return null;
+    const t = this.active;
+    if (t && t.turnsLeft > 1) return t;
+    const p = this.pending;
+    if (bossNext && this.nextStep === 'trick' && p) return p;
+    return null;
+  }
+
+  /**
+   * The horizontal level the boss sets for the next turn, or null when the level's own wind
+   * blows then (the gauge's exact `next`, DR-031).
+   */
+  nextLevel(): number | null {
+    return this.nextTrick()?.level ?? null;
+  }
+
+  /** The updraft multiplier on the next turn (the gauge's `nextColumnMul`), 1 when none. */
+  nextColumnMul(): number {
+    const t = this.nextTrick();
+    return t && t.level === null ? t.mul : 1;
+  }
+
+  // ------------------------------------------------------------ turn hooks
+
+  turnBegin(host: TurnHost, m: TurnMachine): void {
+    this.machine = m;
+    host.world.cluster = null;
+    if (this.active) {
+      this.active.turnsLeft -= 1;
+      if (this.active.turnsLeft <= 0) this.active = null;
+    }
+    this.current = null;
+    if (m.ant !== this.ant) return;
+    const loop = this.loop;
+    const kind = loop[this.step] as LoopStep;
+    this.step = (this.step + 1) % loop.length;
+    this.ownTurns += 1;
+    const tick = host.world.tick;
+    if (kind === 'trick' && this.pending) {
+      const p = this.pending;
+      this.pending = null;
+      this.active = { ...p, turnsLeft: 2 * p.rounds };
+      this.trickTurn = m.turn;
+      host.events.push({ tick, kind: 'bossTrick', turn: m.turn, trick: p.name });
+      this.current = 'trick';
+      return;
+    }
+    if (kind === 'cluster') {
+      // R4: the cluster fires and the wind decays back.
+      this.active = null;
+      host.world.cluster = { ant: this.ant, spec: this.def.cluster };
+      host.events.push({ tick, kind: 'bossCluster', turn: m.turn });
+      this.current = 'cluster';
+      return;
+    }
+    // A trick turn with nothing cued (never after a cue) is a plain shot: no unseen tricks.
+    this.current = kind === 'trick' ? 'plain' : kind;
+  }
+
+  beforeJudge(host: TurnHost, m: TurnMachine): number {
+    const boss = this.bossAnt;
+    const next = this.def.phases[this.phase];
+    if (!next || !isActive(boss) || boss.hp > next.fromHp) return 0;
+    this.phase += 1;
+    if (next.refill) this.refill(m);
+    // A cued trick still fires (never an unfired cue); otherwise the new loop starts.
+    this.step = this.pending ? Math.max(0, next.loop.indexOf('trick')) : 0;
+    host.events.push({ tick: host.world.tick, kind: 'bossPhase', phase: this.phase });
+    return TURN_END_BOSS_PHASE_TICKS;
+  }
+
+  afterJudge(host: TurnHost, m: TurnMachine): number {
+    this.machine = m;
+    if (this.pending || this.nextStep !== 'telegraph') return 0;
+    if (!isActive(this.bossAnt) || this.nextAntIndex(m) !== this.ant) return 0;
+    const windNow = this.wind.gauge(host.world.tick).level;
+    const v = trickValue(this.phaseDef.trick, this.away(), windNow);
+    this.pending = v;
+    this.telegraphTurn = m.turn;
+    host.events.push({
+      tick: host.world.tick,
+      kind: 'bossTelegraph',
+      turn: m.turn,
+      trick: v.name,
+      level: v.level,
+      mul: v.mul,
+    });
+    return TURN_END_BOSS_CARD_TICKS;
+  }
+
+  /** Escorts back at full HP; a knocked-out one drops back in at its spawn (DR-053 phases). */
+  private refill(m: TurnMachine): void {
+    this.escorts.forEach((i, k) => {
+      const a = this.world.ants[i] as Ant;
+      const s = this.escortStart[k] as { x: number; y: number; hp: number };
+      if (!isActive(a)) {
+        a.x = s.x;
+        a.y = s.y;
+        a.state = 'air';
+        a.vx = 0;
+        a.vy = 0;
+        a.apexY = s.y;
+        a.bounced = false;
+        a.ownJump = false;
+        a.waterTicks = 0;
+        a.koBy = undefined;
+        m.markActive(i);
+      }
+      a.hp = s.hp;
+    });
+  }
+
+  /** Every number that is sim state here, for the replay hash (DR-011). */
+  stateNumbers(): number[] {
+    const STEP: Record<LoopStep, number> = { plain: 1, telegraph: 2, trick: 3, cluster: 4 };
+    const p = this.pending;
+    const t = this.active;
+    return [
+      this.phase,
+      this.step,
+      this.ownTurns,
+      this.current ? STEP[this.current] : 0,
+      p ? 1 : 0,
+      p?.level ?? 99,
+      p?.mul ?? 0,
+      t ? t.turnsLeft : -1,
+      t?.level ?? 99,
+      t?.mul ?? 0,
+      this.telegraphTurn,
+      this.trickTurn,
+      this.world.cluster ? 1 : 0,
+    ];
+  }
+}
+
+/** The boss weapons the bot searches for `ant` (only the plain shot for the boss), else null. */
+export function bossWeapons(
+  fight: BossFight | null | undefined,
+  ant: number,
+): readonly WeaponId[] | null {
+  return fight && fight.ant === ant ? [BOSS_PLAIN_WEAPON] : null;
+}
+
+/** The boss plate and telegraph state (DR-126). */
+export function bossView(fight: BossFight): BossView {
+  const boss = fight.world.ants[fight.ant] as Ant;
+  const p = fight.pending;
+  const t = fight.active;
+  return {
+    id: fight.def.id,
+    nameKey: fight.def.nameKey,
+    cueKey: fight.def.cueKey,
+    hp: isActive(boss) ? boss.hp : 0,
+    maxHp: fight.maxHp,
+    segments: fight.def.phases.length,
+    phase: fight.phase,
+    next: p ? { name: p.name, level: p.level, mul: p.mul } : null,
+    active: t
+      ? { name: t.name, level: t.level, mul: t.mul, roundsLeft: Math.ceil(t.turnsLeft / 2) }
+      : null,
+  };
+}
