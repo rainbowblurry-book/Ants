@@ -10,6 +10,28 @@
 
 ## Build log
 
+### Stage 8 · M2 campaign slice (HARD) — built and reviewed 2026-12-15
+Branch `build/stage-08-campaign`. Built by parallel subagents (sim and bot changes; levels, compiler and validator; rewards and screens; Level 0 and the HUD), a 6-lens review by three Opus reviewers, and three fix batches (sim and data; screens; HUD, Level 0 and Dot cards).
+
+**Built**
+- **Sim (owner answers Q-01..03, OVR-031..033):** the ownJump fall rule, Plop on water, the Dewdrop bounce, `hpFloor` and `popBack` for Level 0, bonus ammo and kit-only restock (OVR-039, Q-18 open). The OVR-021 late-solve fix: a late plan is re-aimed for the ticks already gone.
+- **Levels:** level schema, Jungle and Porch stand-in kits, the mask compiler (`npm run levels`), the validator with the J50 spawn rule over the DR-085 margin envelope (`npm run levels:validate`), a contact sheet, and L1–L10, Practice and the Level 70 Preview as JSON and RLE masks. Tick-free wind: Level fields, the L7–L8 flip at round 4, the Preview door gust (OVR-043).
+- **Level 0:** Practice (can't lose, scripted wind, Dot cards, Next after turn 3, Sneak Shot chips) and the one-try Preview (ai-cap assert 9: 98 of 200 = 0.490), with a 24-seed sentinel and a pin in the unit tests.
+- **Rewards and screens:** L1–L10 rewards (trinkets, dances, sticker pages, Dewdrop at L4, Pollen at L10), the reward row and weapon card on Results, Album (73 earnable), Wardrobe (trinkets, dances, nicknames), the Comic scene with the Biome 1 panels (stand-in vector art), the Practice and Preview cards.
+- **HUD:** the tray holds the level kit; the L1 teach card and wind-gauge ring; the L4 Dewdrop card with Try it and a New! tag; Retry with a hint; keys N and H.
+- **CI timing (OVR-040):** Phaser game time now follows real time on slow frames; CI's 3–4 fps runners had run game time at about 6% speed.
+- **Logged:** OVR-037..043.
+
+**Review and fixes (3 Opus reviewers, 6 lenses)**
+- **Sim and data:** the J50 rule checked one margin only (8 levels raised 2–30 px), no L7–L8 flip or Preview gust, the Preview could be restarted by quitting, assert 9 had no always-on guard, L9 had no Honey Drops, the level store kept decoded grids.
+- **Screens:** Sheet cleanup and R under modals, pager focus in Comic and Album, the reward row's scale, contrast and text fit, an album that could never be completed (78 → 73), Try it with no next level, the Preview card layout.
+- **HUD and Level 0:** no campaign Dot moments, a tray with weapons the level never gives, a replayed Practice that trapped the player, text overflow, tweens on the wrong object, redraws every frame.
+- **Found by me:** a Wardrobe crash from a dance tween on a destroyed sprite; CI-only e2e timing (taps during the confirm card's pop-in, the L4 card closing before the tap, album flips, a slow screenshot letting the bot fire).
+- **Mutation checks:** every new unit test was shown to fail under a mutation.
+
+**Deferred, with reasons**
+- Final comic, jungle and ant art (stand-ins; R-09 and the art stages). Weapon cards for Grub, Roller and Plop (their levels come in stage 9). "Playwright plays L1 to a win" uses the test knock-out hook, not aimed shots. The boss loop and biomes 2–10 (CP2 onward).
+
 ### Stage 7 · Menus and system screens (ROUTINE) — built and reviewed 2026-12-15
 Branch `build/stage-07-menus`. Infrastructure by a subagent (a3c8a81, committed unchecked before a usage limit), then two Sonnet builders in parallel (scenes and wiring; Settings, PWA and licences), a 2-reviewer focused review (Opus: logic against the docs; UI, accessibility and overlays) and two fix batches.
 
