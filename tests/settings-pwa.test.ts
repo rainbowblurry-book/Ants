@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { trapIndex } from '../src/html/overlayKit.ts';
 import { isIos, isStandalone, needsInstallHint, type PlatformEnv } from '../src/html/platform.ts';
 import {
@@ -24,7 +24,7 @@ import { allStrings } from '../src/i18n/index.ts';
 import { SaveService } from '../src/save/service.ts';
 import { MemoryStore, SaveStore } from '../src/save/store.ts';
 import { reducedMotion, setReducedMotion } from '../src/ui/motion.ts';
-import { DISC_MS, SaveStatusModel } from '../src/ui/saveStatusModel.ts';
+import { DISC_MS, resetSessionDismissal, SaveStatusModel } from '../src/ui/saveStatusModel.ts';
 import { buildThirdParty, type Lock, runtimeDeps } from '../tools/gen-licenses.ts';
 import { buildManifest, DEFAULT_SCOPE, ICONS, iconSvg, writePwa } from '../tools/gen-pwa.ts';
 import { loadTheme } from '../tools/gen-theme.ts';
@@ -143,6 +143,7 @@ describe('Focus trap', () => {
 });
 
 describe('Save status (DR-173)', () => {
+  beforeEach(resetSessionDismissal);
   it('shows the disc for 1200 ms after a kept write', () => {
     const m = new SaveStatusModel(true);
     expect(m.discVisible(0)).toBe(false);
@@ -160,6 +161,16 @@ describe('Save status (DR-173)', () => {
     expect(m.discVisible(1)).toBe(false);
     m.dismiss();
     expect(m.bannerVisible()).toBe(false);
+  });
+  it('a closed banner stays closed on the next screen, and Results never shows it', () => {
+    const a = new SaveStatusModel(false);
+    expect(a.showBanner(true)).toBe(true);
+    expect(a.showBanner(false)).toBe(false);
+    a.dismiss();
+    // Another screen builds a new model: the session's dismissal still holds.
+    expect(new SaveStatusModel(false).showBanner(true)).toBe(false);
+    resetSessionDismissal();
+    expect(new SaveStatusModel(false).showBanner(true)).toBe(true);
   });
   it('follows the real service: a blocked store reports not kept', () => {
     const blocked = new SaveService(
@@ -210,11 +221,26 @@ describe('Licences (DR-174)', () => {
     expect(text).toContain('Lilita One (SIL OFL 1.1)');
     expect(text).toContain('Nunito (SIL OFL 1.1)');
   });
+  it('puts each runtime package licence text in the file (MIT needs the notice)', () => {
+    const text = buildThirdParty(lock, (n) => (n === 'phaser' ? 'MIT PHASER NOTICE' : null));
+    expect(text).toContain('MIT PHASER NOTICE');
+    expect(text).toContain('No licence file ships with this package');
+    expect(text).not.toContain('vite 8.0.0');
+    const real = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')) as Lock;
+    const full = buildThirdParty(real);
+    expect(full).toContain('Richard Davey');
+    expect(full).toContain('eventemitter3 ');
+  });
   it('the real lock lists Phaser, and the credits version matches the pin', () => {
     const real = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')) as Lock;
     const phaser = runtimeDeps(real).find((d) => d.name === 'phaser');
     expect(phaser?.license).toBe('MIT');
     expect(CREDITS[0]?.version).toBe(phaser?.version);
+  });
+  it('the default manifest scope is the same as vite base (cp0 fix 10)', () => {
+    const cfg = readFileSync(join(root, 'vite.config.ts'), 'utf8');
+    expect(cfg).toContain("process.env.BASE_PATH ?? '/'");
+    expect(buildManifest(loadTheme()).scope).toBe('/');
   });
   it('ships the licence texts, and each credit row has a file', () => {
     for (const c of CREDITS) {
@@ -233,14 +259,15 @@ describe('Licences (DR-174)', () => {
 
 describe('PWA manifest and icons (DR-096, DR-018)', () => {
   const theme = loadTheme();
-  const m = buildManifest(theme);
+  const m = buildManifest(theme, '/Ants/');
   it('has the fields of DR-096', () => {
     expect(m.name).toBe('ANTS!');
     expect(m.short_name).toBe('ANTS!');
     expect(m.start_url).toBe('/Ants/');
     expect(m.scope).toBe('/Ants/');
     expect(m.id).toBe('/Ants/');
-    expect(DEFAULT_SCOPE).toBe('/Ants/');
+    // vite.config.ts defaults base to '/', so a local build gets an in-scope manifest; CI sets BASE_PATH.
+    expect(DEFAULT_SCOPE).toBe('/');
     expect(m.display).toBe('fullscreen');
     expect(m.display_override).toEqual(['fullscreen', 'standalone']);
     expect(m.orientation).toBe('landscape');

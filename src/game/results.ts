@@ -68,6 +68,7 @@ export function campaignResult(save: SaveV1, level: LevelDef, f: Finish): Campai
     ownTurns: f.ownTurns,
     par: level.par,
     boss: level.boss,
+    wasDone: before?.done ?? false,
     losses: won ? 0 : (before?.losses ?? 0) + 1,
     bestAcorns,
     bestTurns,
@@ -104,9 +105,10 @@ export function versusResult(
 
 export type LossOffer = 'none' | 'tip' | 'offer';
 
-/** DR-143: a Dot tip from the 2nd loss in a row; the skip offer from the 3rd (the 5th on a boss). */
-export function lossOffer(losses: number, boss: boolean): LossOffer {
-  if (losses >= (boss ? 5 : 3)) return 'offer';
+/** DR-143: a Dot tip from the 2nd loss in a row; the skip offer from the 3rd (the 5th on a boss), never on a cleared level. */
+export function lossOffer(losses: number, boss: boolean, wasDone = false): LossOffer {
+  // A cleared level is already behind the player: skipping it would do nothing (DR-055).
+  if (!wasDone && losses >= (boss ? 5 : 3)) return 'offer';
   if (losses >= 2) return 'tip';
   return 'none';
 }

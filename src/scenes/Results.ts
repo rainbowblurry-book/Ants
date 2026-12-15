@@ -56,7 +56,7 @@ export class Results extends MenuScene {
     if (this.res.kind === 'campaign') this.buildCampaign(this.res);
     else this.buildVersus(this.res);
     this.startReveal();
-    attachSaveStatus(this, this.svc, { focus: this.focus });
+    attachSaveStatus(this, this.svc, { focus: this.focus, banner: false });
     this.facts.kind = this.res.kind;
     this.facts.live = false;
     this.facts.won =
@@ -70,7 +70,7 @@ export class Results extends MenuScene {
   // ------------------------------------------------------------ campaign
 
   private buildCampaign(r: CampaignResult): void {
-    const offer = r.won ? 'none' : lossOffer(r.losses, r.boss);
+    const offer = r.won ? 'none' : lossOffer(r.losses, r.boss, r.wasDone);
     this.facts.offer = offer;
     if (r.won) this.victory(r);
     else this.defeat(r, offer);

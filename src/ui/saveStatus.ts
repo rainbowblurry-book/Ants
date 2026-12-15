@@ -23,6 +23,8 @@ const DEPTH = 9000;
 export interface SaveStatusOptions {
   /** The scene's focus manager, so the banner's close button can take keyboard focus. */
   focus?: FocusManager | null;
+  /** The banner shows on Title and LevelSelect only (DR-173); Results passes false. Default true. */
+  banner?: boolean;
 }
 
 /** Returns a function that removes the indicator early. */
@@ -53,7 +55,7 @@ export function attachSaveStatus(
   let banner: Phaser.GameObjects.Container | null = null;
   let closeBtn: IconButton | null = null;
   const showBanner = () => {
-    if (banner || !model.bannerVisible()) return;
+    if (banner || !model.showBanner(opts.banner !== false)) return;
     const dy = inset('top');
     const c = scene.add.container(0, dy).setDepth(DEPTH);
     const pill = new JellyBox(scene, BANNER, {

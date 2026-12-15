@@ -7,6 +7,7 @@
  * to listen. Pure: no Phaser, so node tests drive it.
  */
 
+import { MATCH_KEY } from './matchSlot.ts';
 import { freshSave, type SaveV1, type Settings } from './schema.ts';
 import type { LoadStatus, SaveStore } from './store.ts';
 
@@ -56,12 +57,14 @@ export class SaveService {
     return () => this.settingListeners.delete(l);
   }
 
-  /** "Reset progress" (DR-170): levels, unlocks and the wardrobe start again; settings stay. */
+  /** "Reset progress" (DR-170): levels, unlocks, the wardrobe and any saved match start again; settings stay. */
   reset(): void {
     this.update((s) => {
       const keep = s.settings;
       Object.assign(s, freshSave());
       s.settings = keep;
     });
+    // A saved match belongs to the progress that is gone: Title must not offer "Resume" (DR-170).
+    this.store.remove(MATCH_KEY);
   }
 }

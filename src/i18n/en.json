@@ -19,6 +19,7 @@
   "save.remembering": "The ants are remembering…",
   "save.startOver": "Start over",
   "save.oldBuild": "That match is from an older version.",
+  "save.damaged": "That saved match could not be restored.",
   "save.back": "Back",
   "save.restartLevel": "Restart level",
   "save.offTitle": "Saving is off on this device.",

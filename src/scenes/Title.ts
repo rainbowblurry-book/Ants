@@ -6,6 +6,7 @@
  * first (Resume or Map). A new save opens the map with the Level 0 panel up (DR-150).
  * Not built yet, and so left out: the seed arc every 6 s between the hero ants.
  */
+import { buildId } from '../game/build';
 import { BUILT_LEVELS } from '../game/campaign';
 import { SCENE } from '../game/flow';
 import { frontierLevel, hasProgress } from '../game/progress';
@@ -31,6 +32,8 @@ export class Title extends MenuScene {
   protected readonly bg: ColorToken = 'ink-soft';
   private soundBtn!: IconButton;
   private fs: IconButton | null = null;
+  /** Where focus lands after a rebuild that Settings caused. */
+  private refocus: string | null = null;
 
   constructor() {
     super(TITLE_KEY);
@@ -103,11 +106,18 @@ export class Title extends MenuScene {
     );
     this.buildFullscreen();
 
-    const id = String(import.meta.env.VITE_BUILD_ID ?? 'dev');
-    bodyText(this, this.edgeL, 506, t('title.version', { id }), 'caption', cssColor.panel);
+    bodyText(
+      this,
+      this.edgeL,
+      506,
+      t('title.version', { id: buildId() }),
+      'caption',
+      cssColor.panel,
+    );
 
     this.facts.cont = cont;
-    this.focus.focus('play');
+    this.focus.focus(this.refocus ?? 'play');
+    this.refocus = null;
     attachSaveStatus(this, this.svc, { focus: this.focus });
   }
 
@@ -181,6 +191,12 @@ export class Title extends MenuScene {
       game: this.game,
       onClose: () => {
         this.focus.enabled = true;
+        // "Erase" in Settings changes what Title shows (Continue, the level pill): build it again.
+        if (hasProgress(this.svc.save) !== this.facts.cont) {
+          this.refocus = 'settings';
+          this.scene.restart();
+          return;
+        }
         this.focus.focus('settings');
       },
     });
@@ -198,7 +214,9 @@ export class Title extends MenuScene {
         style: 'primary',
         focus: this.focus,
         nav: this.host.nav,
+        // "Map" is its own button; Esc, B, a scrim tap and nav back only close the card.
         onCancel: () => this.toMap(),
+        onDismiss: () => {},
         onConfirm: () =>
           resumeWithCard(this, this.focus, this.host.nav, slot, {
             onOk: (match) => {

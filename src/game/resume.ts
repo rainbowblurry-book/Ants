@@ -29,6 +29,33 @@ export function configFromSlot(slot: MatchSlot): MatchConfig | null {
   return slot.setup ? versusMatch(slot.setup, slot.seed) : null;
 }
 
+/** What the card after a failed resume says and offers (DR-173). */
+export interface FailedResumeCard {
+  body: 'save.oldBuild' | 'save.damaged';
+  /** Campaign restarts the level; a versus match starts over from Setup's values. */
+  confirm: 'save.restartLevel' | 'save.startOver';
+}
+
+/**
+ * Wording per reason: another build ("an older version") is not a damaged log, and a
+ * two-player match has no level to restart. Either way the slot is useless: the caller drops it.
+ */
+export function failedResumeCard(
+  reason: Extract<Resume, { ok: false }>['reason'],
+  mode: MatchSlot['mode'],
+): FailedResumeCard {
+  return {
+    body: reason === 'build' ? 'save.oldBuild' : 'save.damaged',
+    confirm: mode === 'campaign' ? 'save.restartLevel' : 'save.startOver',
+  };
+}
+
+/**
+ * The replay is synchronous and short: a 40 000 tick log (about 11 minutes of play) replays in
+ * about 90 ms in node, so even a phone 10x slower stays under 1 s. DR-173's "Start over after
+ * 5 s of remembering" therefore cannot be reached by a real match, and the replay is not
+ * chunked (measured at CP0 fix time, see OVR text).
+ */
 export function resumeSlot(slot: MatchSlot, buildId: string): Resume {
   return resumeMatch(slot, buildId, (s) => {
     const cfg = configFromSlot(s);

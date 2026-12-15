@@ -56,6 +56,8 @@ export interface CampaignResult {
   ownTurns: number;
   par: number;
   boss: boolean;
+  /** The level was already cleared before this match: a loss offers no skip (DR-143). */
+  wasDone: boolean;
   /** Losses in a row on this level after this match. */
   losses: number;
   /** After this match: the best acorns and fewest turns, and whether this beat them (DR-140). */

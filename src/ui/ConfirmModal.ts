@@ -50,6 +50,12 @@ export interface ConfirmOptions {
   nav?: Nav | null;
   onConfirm: () => void;
   onCancel?: () => void;
+  /**
+   * What a dismissal does (scrim tap, Esc, B, nav back). Without it a dismissal is the Cancel
+   * button. Pass it when the left button is an action in its own right ("New match", "Map"):
+   * then only that button runs `onCancel`, and a dismissal just closes the card.
+   */
+  onDismiss?: () => void;
 }
 
 let openModal: ConfirmModal | null = null;
@@ -89,7 +95,7 @@ export class ConfirmModal extends Phaser.GameObjects.Container {
       .setOrigin(0, 0)
       .setInteractive();
     scrim.on('pointerup', () => {
-      if (!destructive) this.cancel();
+      if (!destructive) this.dismiss();
     });
     this.add(scrim);
 
@@ -137,7 +143,7 @@ export class ConfirmModal extends Phaser.GameObjects.Container {
     const by = y + h - M.padding - M.button.h;
     const bx0 = M.x + M.padding;
     const bx1 = bx0 + M.button.w + M.button.gap;
-    o.focus.pushScope(() => this.cancel());
+    o.focus.pushScope(() => this.dismiss());
     this.cancelButton = new Button(scene, {
       id: 'modal-cancel',
       rect: { x: bx0, y: by, w: M.button.w, h: M.button.h },
@@ -171,10 +177,10 @@ export class ConfirmModal extends Phaser.GameObjects.Container {
     // B cancels too (DR-172).
     this.keyB = (e: KeyboardEvent) => {
       if (htmlOverlayOpen()) return;
-      if (e.key === 'b' || e.key === 'B') this.cancel();
+      if (e.key === 'b' || e.key === 'B') this.dismiss();
     };
     window.addEventListener('keydown', this.keyB);
-    o.nav?.pushLayer('confirm', () => this.cancel());
+    o.nav?.pushLayer('confirm', () => this.dismiss());
 
     // Open: scrim fade 120 ms + card pop 0.9 -> 1 in 160 ms; reduced: 80 ms fade only.
     const reduced = reducedMotion();
@@ -215,6 +221,17 @@ export class ConfirmModal extends Phaser.GameObjects.Container {
     this.o.nav?.removeLayer('confirm');
     this.o.focus.popScope();
     this.destroy();
+  }
+
+  /** Esc, B, a scrim tap or nav back: the Cancel button, unless `onDismiss` says otherwise. */
+  dismiss(): void {
+    if (this.closed) return;
+    if (!this.o.onDismiss) {
+      this.cancel();
+      return;
+    }
+    this.close();
+    this.o.onDismiss();
   }
 
   cancel(): void {

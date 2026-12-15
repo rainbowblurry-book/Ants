@@ -6,7 +6,7 @@
  * themselves (OFL-LilitaOne.txt, OFL-Nunito.txt, MIT-Phaser.txt) are copied
  * files beside it. Run with `node tools/gen-licenses.ts`.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -49,10 +49,25 @@ export function runtimeDeps(lock: Lock): Dep[] {
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function buildThirdParty(lock: Lock): string {
+/** The LICENSE file of an installed package, or null (MIT needs its notice to travel, DR-174). */
+export function licenceTextOf(
+  name: string,
+  modules: string = join(root, 'node_modules'),
+): string | null {
+  const dir = join(modules, name);
+  if (!existsSync(dir)) return null;
+  const file = readdirSync(dir).find((f) => /^(licen[sc]e|copying)(\..*)?$/i.test(f));
+  return file ? readFileSync(join(dir, file), 'utf8').trim() : null;
+}
+
+export function buildThirdParty(
+  lock: Lock,
+  textOf: (name: string) => string | null = (n) => licenceTextOf(n),
+): string {
   const lines = ['ANTS! third-party software and fonts', ''];
+  const deps = runtimeDeps(lock);
   lines.push('Libraries the game runs on:');
-  for (const d of runtimeDeps(lock)) lines.push(`- ${d.name} ${d.version} (${d.license})`);
+  for (const d of deps) lines.push(`- ${d.name} ${d.version} (${d.license})`);
   lines.push('', 'Fonts (self-hosted):');
   for (const f of FONTS) lines.push(`- ${f.name} (${f.license})`);
   lines.push(
@@ -60,6 +75,14 @@ export function buildThirdParty(lock: Lock): string {
     'Licence texts: MIT-Phaser.txt, OFL-LilitaOne.txt and OFL-Nunito.txt in this folder.',
     '',
   );
+  for (const d of deps) {
+    const text = textOf(d.name);
+    lines.push('='.repeat(72), `${d.name} ${d.version} (${d.license})`, '='.repeat(72));
+    lines.push(
+      text ?? `(No licence file ships with this package; licence field: ${d.license}.)`,
+      '',
+    );
+  }
   return lines.join('\n');
 }
 

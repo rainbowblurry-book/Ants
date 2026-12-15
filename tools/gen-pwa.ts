@@ -20,8 +20,8 @@ import { loadTheme, resolveSemanticColors, type ThemeJson } from './gen-theme.ts
 const root = fileURLToPath(new URL('..', import.meta.url));
 export const PWA_OUT = join(root, 'public');
 
-/** GitHub Pages serves the game from /Ants/ (DR-017, DR-096). CI also sets BASE_PATH. */
-export const DEFAULT_SCOPE = '/Ants/';
+/** The same default as vite.config.ts (base '/'); CI sets BASE_PATH to /Ants/ for GitHub Pages (DR-017, DR-096). */
+export const DEFAULT_SCOPE = '/';
 
 export const DESCRIPTION = 'Small ants. Big shots. A turn-based ant artillery game.';
 

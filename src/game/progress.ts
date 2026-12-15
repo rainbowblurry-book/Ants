@@ -18,6 +18,19 @@ export function frontierLevel(save: SaveV1, built: number): number {
   return built;
 }
 
+/**
+ * The level a locked node waits for: the first one not cleared or skipped (never past the
+ * node's own predecessor). "Go to Level N" on a locked card jumps there.
+ */
+export function unlockingLevel(save: SaveV1, id: number, built: number): number {
+  return Math.max(1, Math.min(frontierLevel(save, built), id - 1));
+}
+
+/** The page keys (Q/E, PageUp/PageDown) and swipes do nothing under a modal or an HTML overlay. */
+export function pagerEnabled(modalIsOpen: boolean, overlayIsOpen: boolean): boolean {
+  return !modalIsOpen && !overlayIsOpen;
+}
+
 /** Acorns earned in one biome, for the header pill ("8 / 30"). */
 export function biomeAcorns(save: SaveV1, biome: number): number {
   let n = 0;

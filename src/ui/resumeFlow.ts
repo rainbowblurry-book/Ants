@@ -1,12 +1,15 @@
 /**
  * Resuming a saved match from a menu (DR-047, DR-173): "The ants are remembering…" on a
  * card while the log replays, then the match; a match from another build, or one that no
- * longer reproduces, offers Back or Restart level instead.
+ * longer reproduces, offers Back or Restart level (Start over, in a two-player match) instead.
+ * Either way the slot is dropped when the player answers, so it is not offered again for ever.
  */
 import type * as Phaser from 'phaser';
-import { resumeSlot } from '../game/resume';
+import { buildId } from '../game/build';
+import { failedResumeCard, resumeSlot } from '../game/resume';
 import { t } from '../i18n';
-import type { MatchSlot } from '../save/matchSlot';
+import { clearSlot, type MatchSlot } from '../save/matchSlot';
+import { REG_SAVE, type SaveService } from '../save/service';
 import type { Match } from '../sim/match';
 import { ConfirmModal } from './ConfirmModal';
 import { Panel } from './components';
@@ -15,13 +18,9 @@ import type { Nav } from './nav';
 import { BitmapLabel } from './text';
 import { color } from './theme';
 
-export function buildId(): string {
-  return String(import.meta.env.VITE_BUILD_ID ?? 'dev');
-}
-
 export interface ResumeHandlers {
   onOk(match: Match): void;
-  /** "Restart level" after a failed resume (the slot is dropped by the caller). */
+  /** "Restart level" or "Start over" after a failed resume (the slot is dropped before this runs). */
   onRestart(): void;
 }
 
@@ -48,15 +47,25 @@ export function resumeWithCard(
       h.onOk(res.match);
       return;
     }
+    const failed = failedResumeCard(res.reason, slot.mode);
+    const store = (scene.registry.get(REG_SAVE) as SaveService | undefined)?.store;
+    const drop = () => {
+      if (store) clearSlot(store, slot.mode);
+    };
     ConfirmModal.open(scene, {
       title: t('save.resumeTitle'),
-      body: t('save.oldBuild'),
-      confirm: t('save.restartLevel'),
+      body: t(failed.body),
+      confirm: t(failed.confirm),
       cancel: t('save.back'),
       style: 'primary',
       focus,
       nav,
-      onConfirm: h.onRestart,
+      onConfirm: () => {
+        drop();
+        h.onRestart();
+      },
+      onCancel: drop,
+      onDismiss: drop,
     });
   });
 }
