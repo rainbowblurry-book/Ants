@@ -274,7 +274,8 @@ describe('levels: the match from a level file', () => {
 
   it('terrain is the mask, ants stand on the ground scan, the player first', () => {
     const m = campaignMatch(L1, false);
-    expect(m.terrain.cells).toEqual(decodeRle(level(L1.key).mask, W * H));
+    const mask = Buffer.from(decodeRle(level(L1.key).mask, W * H));
+    expect(Buffer.from(m.terrain.cells).equals(mask)).toBe(true);
     expect(m.terrain.cells).not.toBe(campaignMatch(L1, false).terrain.cells);
     for (const a of m.ants) expect(a.y).toBe(groundY(m.terrain, a.x));
     expect(m.ants.map((a) => a.team)).toEqual([0, 0, 1]);
