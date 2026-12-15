@@ -11,7 +11,7 @@ import type { BattleHook } from '../src/scenes/Battle';
 import type { HudHook } from '../src/scenes/Hud';
 import type { PauseHook } from '../src/scenes/Pause';
 import type { MenuHook } from '../src/ui/menu';
-import { cssPoint, settledTarget } from './helpers';
+import { cssPoint, explained, pageErrors, settledTarget } from './helpers';
 
 declare global {
   interface Window {
@@ -26,6 +26,7 @@ type Facts = Record<string, unknown>;
 
 async function openMenus(page: Page, touch: boolean, seed?: object): Promise<string[]> {
   const errors: string[] = [];
+  pageErrors.set(page, errors);
   page.on('pageerror', (e) => {
     errors.push(e.message);
     // CI-only failures have no trace: put the error and its stack in the job log.
@@ -49,9 +50,11 @@ async function openMenus(page: Page, touch: boolean, seed?: object): Promise<str
 }
 
 async function scene(page: Page, key: string): Promise<void> {
-  await page.waitForFunction((k) => window.__menu?.scene === k && window.__menu.ready, key, {
-    timeout: 20_000,
-  });
+  await explained(page, `scene ${key}`, () =>
+    page.waitForFunction((k) => window.__menu?.scene === k && window.__menu.ready, key, {
+      timeout: 20_000,
+    }),
+  );
   await page.waitForFunction(
     () =>
       getComputedStyle(document.getElementById('screen-fade') as Element).pointerEvents === 'none',
@@ -73,7 +76,9 @@ async function tapId(page: Page, id: string, touch: boolean): Promise<void> {
 }
 
 async function battleReady(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.__battle?.ready === true, null, { timeout: 20_000 });
+  await explained(page, 'battle ready', () =>
+    page.waitForFunction(() => window.__battle?.ready === true, null, { timeout: 20_000 }),
+  );
   await page.waitForFunction(() => window.__hud?.ready === true, null, { timeout: 20_000 });
 }
 

@@ -91,7 +91,7 @@ export async function settledTarget(page: Page, id: string): Promise<void> {
           for (const tw of sc.tweens.getTweens()) {
             if (tw.isInfinite || tw.data.some((d) => (d as { repeat?: number }).repeat === -1))
               continue;
-            for (const t of tw.targets as { getBounds?: () => Phaser.Geom.Rectangle }[]) {
+            for (const t of (tw.targets ?? []) as { getBounds?: () => Phaser.Geom.Rectangle }[]) {
               const b = t?.getBounds?.();
               if (b?.contains(cx, cy)) return false;
             }
@@ -105,16 +105,75 @@ export async function settledTarget(page: Page, id: string): Promise<void> {
     .catch(async () => {
       if (!process.env.CI) return;
       // Say what still moved over the button, for the job log.
-      const busy = await page.evaluate((i) => {
-        const r = window.__menu?.rect(i);
-        const game = window.__ants?.game;
-        if (!r || !game) return 'no rect or game';
-        const out: string[] = [];
-        for (const sc of game.scene.getScenes(true))
-          for (const tw of sc.tweens.getTweens())
-            out.push(`${sc.scene.key}:${tw.duration}ms:${tw.isInfinite}:${tw.targets.length}`);
-        return `${i} ${JSON.stringify(r)} tweens ${out.join(' ')}`;
-      }, id);
+      const busy = await page
+        .evaluate((i) => {
+          const r = window.__menu?.rect(i);
+          const game = window.__ants?.game;
+          if (!r || !game) return 'no rect or game';
+          const out: string[] = [];
+          for (const sc of game.scene.getScenes(true))
+            for (const tw of sc.tweens.getTweens())
+              out.push(
+                `${sc.scene.key}:${tw.duration}ms:${tw.isInfinite}:${tw.targets?.length ?? 0}`,
+              );
+          return `${i} ${JSON.stringify(r)} tweens ${out.join(' ')}`;
+        }, id)
+        .catch((e: unknown) => `diagnostics failed: ${String(e)}`);
       console.log(`SETTLE-TIMEOUT ${busy}`);
     });
+}
+
+/** The page errors of each test's page, for the failure message of a wait that times out. */
+export const pageErrors = new WeakMap<Page, string[]>();
+
+/** Run a wait; on a timeout, say what the page was doing (CI-only failures have no trace). */
+export async function explained(
+  page: Page,
+  what: string,
+  wait: () => Promise<unknown>,
+): Promise<void> {
+  try {
+    await wait();
+  } catch (e) {
+    const state = await page
+      .evaluate(
+        () =>
+          new Promise((done) => {
+            const hook = window.__menu;
+            const t = setTimeout(() => done({ frames: false }), 1000);
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                clearTimeout(t);
+                const game = window.__ants?.game;
+                const live = game?.scene.getScenes(true).map((sc) => ({
+                  key: sc.scene.key,
+                  now: Math.round(sc.time.now),
+                  paused: sc.time.paused,
+                }));
+                done({
+                  frames: true,
+                  loop: game && {
+                    fps: Math.round(game.loop.actualFps),
+                    delta: Math.round(game.loop.delta),
+                    running: game.loop.running,
+                    focus: game.hasFocus,
+                    rotate: window.__ants?.rotate.state,
+                  },
+                  scenes: live,
+                  visibility: document.visibilityState,
+                  scene: hook?.scene,
+                  ready: hook?.ready,
+                  facts: hook?.facts(),
+                  focused: hook?.focused(),
+                  ids: hook?.ids(),
+                });
+              }),
+            );
+          }),
+      )
+      .catch((x: Error) => ({ evaluate: x.message }));
+    throw new Error(
+      `${what}: ${(e as Error).message}\nstate: ${JSON.stringify(state)}\nerrors: ${JSON.stringify(pageErrors.get(page) ?? [])}`,
+    );
+  }
 }

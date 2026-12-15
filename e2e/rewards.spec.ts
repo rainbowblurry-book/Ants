@@ -9,7 +9,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { BattleHook } from '../src/scenes/Battle';
 import type { MenuHook } from '../src/ui/menu';
-import { cssPoint, settledTarget } from './helpers';
+import { cssPoint, explained, pageErrors, settledTarget } from './helpers';
 
 declare global {
   interface Window {
@@ -32,6 +32,7 @@ const AFTER_L1 = {
 
 async function openMenus(page: Page, touch: boolean, seed?: object): Promise<string[]> {
   const errors: string[] = [];
+  pageErrors.set(page, errors);
   if (process.env.E2E_THROTTLE) {
     // Local only: slow the CPU like a CI runner (e.g. E2E_THROTTLE=6).
     const cdp = await page.context().newCDPSession(page);
@@ -60,9 +61,11 @@ async function openMenus(page: Page, touch: boolean, seed?: object): Promise<str
 }
 
 async function scene(page: Page, key: string): Promise<void> {
-  await page.waitForFunction((k) => window.__menu?.scene === k && window.__menu.ready, key, {
-    timeout: 20_000,
-  });
+  await explained(page, `scene ${key}`, () =>
+    page.waitForFunction((k) => window.__menu?.scene === k && window.__menu.ready, key, {
+      timeout: 20_000,
+    }),
+  );
   // Taps during the ink transition fall on the cover: wait for it to lift.
   await page.waitForFunction(
     () =>
@@ -109,7 +112,9 @@ async function tapAt(page: Page, x: number, y: number, touch: boolean): Promise<
 }
 
 async function battleReady(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.__battle?.ready === true, null, { timeout: 20_000 });
+  await explained(page, 'battle ready', () =>
+    page.waitForFunction(() => window.__battle?.ready === true, null, { timeout: 20_000 }),
+  );
 }
 
 async function resultsLive(page: Page): Promise<void> {

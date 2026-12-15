@@ -8,7 +8,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { BattleHook } from '../src/scenes/Battle';
 import type { MenuHook } from '../src/ui/menu';
-import { cssPoint, settledTarget } from './helpers';
+import { cssPoint, explained, pageErrors, settledTarget } from './helpers';
 
 declare global {
   interface Window {
@@ -18,57 +18,6 @@ declare global {
 }
 
 type Facts = Record<string, unknown>;
-
-/** The page errors of each test's page, for the failure message of a wait that times out. */
-const pageErrors = new WeakMap<Page, string[]>();
-
-/** Run a wait; on a timeout, say what the page was doing (CI-only failures have no trace). */
-async function explained(page: Page, what: string, wait: () => Promise<unknown>): Promise<void> {
-  try {
-    await wait();
-  } catch (e) {
-    const state = await page
-      .evaluate(
-        () =>
-          new Promise((done) => {
-            const hook = window.__menu;
-            const t = setTimeout(() => done({ frames: false }), 1000);
-            requestAnimationFrame(() =>
-              requestAnimationFrame(() => {
-                clearTimeout(t);
-                const game = window.__ants?.game;
-                const live = game?.scene.getScenes(true).map((sc) => ({
-                  key: sc.scene.key,
-                  now: Math.round(sc.time.now),
-                  paused: sc.time.paused,
-                }));
-                done({
-                  frames: true,
-                  loop: game && {
-                    fps: Math.round(game.loop.actualFps),
-                    delta: Math.round(game.loop.delta),
-                    running: game.loop.running,
-                    focus: game.hasFocus,
-                    rotate: window.__ants?.rotate.state,
-                  },
-                  scenes: live,
-                  visibility: document.visibilityState,
-                  scene: hook?.scene,
-                  ready: hook?.ready,
-                  facts: hook?.facts(),
-                  focused: hook?.focused(),
-                  ids: hook?.ids(),
-                });
-              }),
-            );
-          }),
-      )
-      .catch((x: Error) => ({ evaluate: x.message }));
-    throw new Error(
-      `${what}: ${(e as Error).message}\nstate: ${JSON.stringify(state)}\nerrors: ${JSON.stringify(pageErrors.get(page) ?? [])}`,
-    );
-  }
-}
 
 async function openMenus(page: Page, touch: boolean, query = ''): Promise<string[]> {
   const errors: string[] = [];
@@ -120,10 +69,12 @@ async function tapId(page: Page, id: string, touch: boolean): Promise<void> {
 
 async function battleReady(page: Page): Promise<void> {
   // The first play of Level 1 shows the Biome 1 comic first (stage 8, UI.md §3): skip it with S.
-  await page.waitForFunction(
-    () => window.__battle?.ready === true || window.__menu?.scene === 'comic',
-    null,
-    { timeout: 20_000 },
+  await explained(page, 'battle ready', () =>
+    page.waitForFunction(
+      () => window.__battle?.ready === true || window.__menu?.scene === 'comic',
+      null,
+      { timeout: 20_000 },
+    ),
   );
   if (await page.evaluate(() => window.__menu?.scene === 'comic')) {
     await scene(page, 'comic');
