@@ -52,7 +52,7 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 ## Next steps (only after the owner's go-ahead)
 1. CP2 gate on `build/stage-09-biomes` (CI already green on 5ad6201): the 2-reviewer focused review (costly: subagents; ask the owner first if the usage limit is close), fix, CI green, ff-merge to main.
 2. Stage 10 is prepared on `build/stage-10-audio`: at the CP2 boundary merge stage 9's final commit into it, CI, ff to main, OVR-046; add a listen test to the next checklist.
-3. Then CP3 (biomes 4–5) per ROADMAP.
+3. Then CP3 (biomes 4–5) per ROADMAP, using the prep outline `docs/CP3_OUTLINE.md` (sources, per-biome table, work split, open points; nothing built).
 
 ## Key files & links
 - `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-045 last logged).
