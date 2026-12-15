@@ -7,6 +7,7 @@
 import { ANT_MAX_HP } from './damage.ts';
 import type { Ant } from './movement.ts';
 import { circleHitsCapsule } from './physics.ts';
+import type { WeaponId } from './weapons/types.ts';
 
 export type PickupKind = 'honey' | 'seeds';
 
@@ -24,12 +25,23 @@ export const SEED_BUNDLE = { dewdrop: 2, pollen: 1 } as const;
 /** Team ammo pool; Infinity means unlimited. */
 export type Ammo = Record<'seed' | 'dewdrop' | 'pollen' | 'grub' | 'roller' | 'plop', number>;
 
-export function applyPickup(kind: PickupKind, ant: Ant, ammo: Ammo): void {
+/**
+ * Applies a pickup. A Seed Bundle restocks only the weapons in `kit` (DR-052 / DR-072: a level
+ * fixes its kit, so a bundle on L9 or L10 gives no Pollen, which joins the kit at L11). With no
+ * kit given every weapon counts (two-player, tests).
+ */
+export function applyPickup(
+  kind: PickupKind,
+  ant: Ant,
+  ammo: Ammo,
+  kit?: readonly WeaponId[],
+): void {
   if (kind === 'honey') {
     ant.hp = Math.min(ANT_MAX_HP, ant.hp + HONEY_HEAL);
-  } else {
-    ammo.dewdrop += SEED_BUNDLE.dewdrop;
-    ammo.pollen += SEED_BUNDLE.pollen;
+    return;
+  }
+  for (const id of ['dewdrop', 'pollen'] as const) {
+    if (!kit || kit.includes(id)) ammo[id] += SEED_BUNDLE[id];
   }
 }
 
@@ -38,13 +50,18 @@ export function applyPickup(kind: PickupKind, ant: Ant, ammo: Ammo): void {
  * DR-048). The pickup is a point tested against the hurtbox capsule.
  * Returns the kinds collected, in list order.
  */
-export function collectPickups(ant: Ant, pickups: Pickup[], ammo: Ammo): PickupKind[] {
+export function collectPickups(
+  ant: Ant,
+  pickups: Pickup[],
+  ammo: Ammo,
+  kit?: readonly WeaponId[],
+): PickupKind[] {
   if (ant.state !== 'ground') return [];
   const got: PickupKind[] = [];
   for (let i = 0; i < pickups.length; ) {
     const p = pickups[i] as Pickup;
     if (circleHitsCapsule(p.x, p.y, 0, ant)) {
-      applyPickup(p.kind, ant, ammo);
+      applyPickup(p.kind, ant, ammo, kit);
       got.push(p.kind);
       pickups.splice(i, 1);
     } else i++;

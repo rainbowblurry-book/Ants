@@ -130,13 +130,17 @@ function explodeAt(world: World, shot: Shot, blast: Blast): void {
     g.erase(blast.x, blast.y, blast.r);
     popPickups(world.pickups, blast.x, blast.y, blast.r);
   }
-  const views: BlastAnt[] = world.ants.map((a) => ({
-    x: a.x,
-    y: a.y,
-    hp: a.hp,
-    team: a.team,
-    active: isActive(a),
-  }));
+  const views: BlastAnt[] = world.ants.map((a) => {
+    const floor = world.hpFloor?.[a.team];
+    return {
+      x: a.x,
+      y: a.y,
+      hp: a.hp,
+      team: a.team,
+      active: isActive(a),
+      ...(floor ? { floor } : {}),
+    };
+  });
   const hits = applyBlast(
     {
       x: blast.x,

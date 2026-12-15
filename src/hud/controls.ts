@@ -617,6 +617,14 @@ export interface SlotView {
   weapon: string;
   ammo: number;
   selected: boolean;
+  /**
+   * A Level 0 Sneak Shot chip (DR-152): idle (locked fill, padlock, ribbon "L14"), armed (lift,
+   * `secondary`, full art, badge 1) or tried (locked fill, check, ribbon "tried"). Absent: a
+   * normal slot.
+   */
+  sneak?: 'idle' | 'armed' | 'tried';
+  /** The chip's ribbon text ("L14" or "tried"). */
+  ribbon?: string;
 }
 
 /**
@@ -640,6 +648,9 @@ export class WeaponSlot extends Phaser.GameObjects.Container implements Ctl {
   }
   private view: SlotView | null = null;
   private zone: Phaser.GameObjects.Zone;
+  /** The Sneak Shot chip's ribbon and its lock or check badge. */
+  private ribbon: BitmapLabel;
+  private mark: Phaser.GameObjects.Image;
 
   /** `index` names a tray slot (`slot0`..); a string id makes the weapon button (OVR-019). */
   constructor(
@@ -663,12 +674,25 @@ export class WeaponSlot extends Phaser.GameObjects.Container implements Ctl {
     this.badge = scene.add.graphics();
     this.num = new BitmapLabel(scene, hit.w / 2 - 6, -hit.h / 2 + 6, '', 'numeral', color.ink);
     this.num.setTextOrigin(0.5, 0.5).setFontSize(22);
-    this.box.face.add([this.icon, this.badge, this.num]);
+    // DR-152: the ribbon is Lilita 18 ("L14", "tried").
+    this.ribbon = new BitmapLabel(scene, 0, hit.h / 2 - 10, '', 'label', color.ink);
+    this.ribbon.setTextOrigin(0.5, 0.5).setFontSize(18).setVisible(false);
+    const lock = asset('ui.icon.padlock-badge');
+    this.mark = scene.add
+      .image(hit.w / 2 - 6, -hit.h / 2 + 6, lock.atlas, lock.frame)
+      .setDisplaySize(24, 24)
+      .setVisible(false);
+    this.box.face.add([this.icon, this.badge, this.num, this.ribbon, this.mark]);
     this.add(this.box);
     const zone = zoneFor(scene, hit);
     this.zone = zone;
     zone.on('pointerdown', () => {
       if (!this.visible) return;
+      // A tried Sneak Shot chip still shows its tab (DR-152): the pick handler decides.
+      if (this.view?.sneak === 'tried' && this.isLive()) {
+        onPick();
+        return;
+      }
       // The weapon button opens the tray even when its weapon is used up (OVR-019).
       const empty = this.id !== 'weapon' && (this.view?.ammo ?? 0) <= 0;
       if (!this.isLive() || empty) {
@@ -683,13 +707,27 @@ export class WeaponSlot extends Phaser.GameObjects.Container implements Ctl {
 
   show(v: SlotView): void {
     const prev = this.view;
-    if (prev && prev.ammo === v.ammo && prev.selected === v.selected && prev.weapon === v.weapon)
+    if (
+      prev &&
+      prev.ammo === v.ammo &&
+      prev.selected === v.selected &&
+      prev.weapon === v.weapon &&
+      prev.sneak === v.sneak &&
+      prev.ribbon === v.ribbon
+    )
       return;
     if (prev && prev.weapon !== v.weapon) {
       const e = asset(`weapon.icon.${v.weapon}`);
       this.icon.setTexture(e.atlas, e.frame);
     }
     this.view = { ...v };
+    if (v.sneak) {
+      this.showSneak(v);
+      return;
+    }
+    this.ribbon.setVisible(false);
+    this.mark.setVisible(false);
+    this.icon.clearTint();
     const empty = v.ammo <= 0;
     // Panel cards carry no band (UI.md §1.2); selected and empty slots do.
     if (empty) this.box.setStyle('disabled', 'disabled-shade');
@@ -708,6 +746,33 @@ export class WeaponSlot extends Phaser.GameObjects.Container implements Ctl {
     } else {
       this.num.setText(Number.isFinite(v.ammo) ? String(v.ammo) : '∞');
     }
+  }
+
+  /** DR-152 chip states; stand-in art: the weapon icon as a plum silhouette when locked. */
+  private showSneak(v: SlotView): void {
+    const armed = v.sneak === 'armed';
+    if (armed) this.box.setStyle('secondary', 'secondary-shade');
+    else this.box.setStyle('disabled', 'disabled-shade');
+    this.box.setY(this.hit.y - (armed ? tokens.component.weaponSlot.lift : 0));
+    if (armed) this.icon.clearTint().setAlpha(1);
+    else this.icon.setTint(color.ink).setAlpha(0.6);
+    const bx = this.hit.w / 2 - 6;
+    const by = -this.hit.h / 2 + 6;
+    this.badge.clear();
+    this.num.setText('');
+    if (armed) {
+      this.badge.fillStyle(color.ink, 1).fillCircle(bx, by, 14);
+      this.badge.fillStyle(color.panel, 1).fillCircle(bx, by, 12);
+      this.num.setText(String(Math.max(0, v.ammo)));
+      this.mark.setVisible(false);
+    } else {
+      const e = asset(v.sneak === 'tried' ? 'ui.icon.check' : 'ui.icon.padlock-badge');
+      this.mark.setTexture(e.atlas, e.frame).setDisplaySize(24, 24).setVisible(true);
+      if (v.sneak === 'tried') this.mark.setTint(color.success);
+      else this.mark.clearTint();
+    }
+    const text = v.ribbon ?? '';
+    this.ribbon.setText(text).setVisible(text !== '' && !armed);
   }
 
   setLive(on: boolean): this {

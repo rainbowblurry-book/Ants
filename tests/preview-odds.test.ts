@@ -7,13 +7,14 @@
  * (public/levels/000-preview.json), 200 seeds. The player side must win 35–60%
  * of them; if not, DR-070 tunes the rival HP (50–70), never the bot.
  *
- * STATUS (stage 8, measured with this file): the stand-in wins 156 of 200 at
- * 60 HP (0.78); a scratch run at 70 HP gave 154 of 200 (0.77), so assert 9 is OUT OF RANGE
- * at every HP DR-070 allows on the stand-in Porch layout (calm wind: the
- * door gust has no schedule in the docs). Layout and wind variants measured
- * 0.60–0.88 on 40 seeds. This needs an owner decision (an OVR), so the
- * 200-seed assert runs only with PREVIEW_ODDS=1 (about 2–3 minutes; OVR-023
- * keeps it out of the 30 s ai-cap budget). The always-on part below plays 10
+ * STATUS (stage 8, measured with this file): on the first stand-in Porch layout the AI-25
+ * stand-in won 156 of 200 at 60 HP (0.78) and 154 of 200 at 70 HP (0.77). The stand-in layout
+ * (only the layout: the bot, the AI indexes, the kit and the ammo are unchanged) now puts a
+ * narrow HARD pot (64x120, x 700) in front of the rivals as cover in place of the third plank
+ * gap (x 672), and moves the rivals from x 770/880 to 800/890: the
+ * AI-25 stand-in wins 100 of 200 (0.500, 3 draws) at 60 HP, inside the band. The 200-seed assert
+ * still runs only with PREVIEW_ODDS=1 (about 4 minutes; OVR-023 keeps it out of the 30 s ai-cap
+ * budget). The always-on part below plays 10
  * seeds of the real Preview match to check the runner, the data and
  * determinism.
  */

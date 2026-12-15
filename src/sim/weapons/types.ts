@@ -50,6 +50,11 @@ export interface World {
   /** Blasts hurt the shooter's own team (DR-035; OVR-015 can turn it off). */
   friendlyFire: boolean;
   /**
+   * Per team, the HP a blast cannot take an ant below (Level 0 Practice, DR-058 / DR-070: the
+   * player's ants stop at 1 HP). Absent, or no entry for a team: blasts can knock out.
+   */
+  hpFloor?: readonly (number | null)[];
+  /**
    * A bot dry run (src/ai/shotSim.ts): blasts change no terrain and pop no
    * pickups. Only set on a throw-away world copy; a match never sets it.
    */

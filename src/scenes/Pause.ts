@@ -22,6 +22,7 @@ import type { RenderScale } from '../boot/renderScale';
 import { htmlOverlayOpen } from '../html/overlayState';
 import type { BattleLink } from '../hud/link';
 import { t } from '../i18n';
+import { image } from '../ui/assets';
 import { ConfirmModal, modalOpen } from '../ui/ConfirmModal';
 import { Button, bindFocusKeys, FocusRing, Panel } from '../ui/components';
 import { FocusManager } from '../ui/focus';
@@ -101,9 +102,11 @@ export class Pause extends Phaser.Scene {
       480,
       y + 66,
       // Campaign: "Level N · Round R"; two-player: the arena name (Q-15 B, OVR-009).
-      this.link.level !== null
-        ? t('pause.caption', { level: this.link.level, round: m.turns.round })
-        : t('pause.round', { arena: t('arena.jungleHome'), round: m.turns.round }),
+      this.link.caption
+        ? this.link.caption(m.turns.round)
+        : this.link.level !== null
+          ? t('pause.caption', { level: this.link.level, round: m.turns.round })
+          : t('pause.round', { arena: t('arena.jungleHome'), round: m.turns.round }),
       'caption',
       cssOnColor.panel,
     );
@@ -134,7 +137,23 @@ export class Pause extends Phaser.Scene {
       return b;
     };
     add('resume', t('pause.resume'), 'primary', () => this.resume());
-    add('restart', t('pause.restart'), 'secondary', () => this.confirmRestart());
+    if (this.link.oneTry) {
+      // DR-153 / J40: the Restart slot becomes a 64 px caption row with Dot; the panel keeps its size.
+      const i = Object.keys(rects).length;
+      const ry = y + 88 + i * (BTN.h + BTN.gap);
+      rects.oneTry = { x: BTN.x, y: ry + 4, w: BTN.w, h: 64 };
+      const dot = image(this, BTN.x + 32, ry + 36, 'dot.avatar').setDisplaySize(48, 48);
+      const note = bodyText(
+        this,
+        BTN.x + 64,
+        ry + 36,
+        t('pause.previewNote'),
+        'body',
+        cssOnColor.panel,
+      );
+      note.setOrigin(0, 0.5);
+      this.root.add([dot, note]);
+    } else add('restart', t('pause.restart'), 'secondary', () => this.confirmRestart());
     add('settings', t('pause.settings'), 'secondary', () => this.openSettings());
     add('quit', t('pause.quit'), 'secondary', () => this.confirmQuit(), this.link.canQuit);
     const footerText = this.link.saving() ? t('pause.saved') : t('pause.savingOff');
@@ -208,7 +227,8 @@ export class Pause extends Phaser.Scene {
     const host = this.registry.get(REG_NAV) as NavHost | undefined;
     ConfirmModal.open(this, {
       title: t('pause.quitTitle'),
-      body: t('pause.quitBody'),
+      // DR-153: the Preview's Quit confirm points back to the Level 0 sign.
+      body: t(this.link.oneTry ? 'pause.quitPreview' : 'pause.quitBody'),
       confirm: t('pause.quit'),
       cancel: t('modal.cancel'),
       style: 'primary',

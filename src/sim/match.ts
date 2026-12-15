@@ -23,6 +23,7 @@ import {
   type TurnRules,
 } from './turn.ts';
 import { type Body, type Shot, WEAPON_IDS, WEAPONS, type World } from './weapons/index.ts';
+import type { WeaponId } from './weapons/types.ts';
 import type { WindField } from './wind.ts';
 
 export type { Command, CommandBody } from './commands.ts';
@@ -40,6 +41,10 @@ export interface MatchConfig {
   rules?: Partial<TurnRules>;
   /** Blasts hurt the shooter's own team (DR-035). Two-player can turn it off (OVR-015). */
   friendlyFire?: boolean;
+  /** The level's kit (DR-072): a Seed Bundle restocks only these. Absent: every weapon. */
+  kit?: readonly WeaponId[];
+  /** Per team, the HP a blast cannot go below (Level 0 Practice, DR-058). */
+  hpFloor?: readonly (number | null)[];
 }
 
 /** Fills in the turn rules; the dew warning follows the dew round unless given (OVR-012). */
@@ -76,6 +81,9 @@ export class Match {
   readonly world: World;
   readonly ammo: Ammo[];
   readonly turns: TurnMachine;
+  readonly kit?: readonly WeaponId[];
+  /** Every ant's HP at the start (config, not sim state): the HUD team bars' full length. */
+  readonly startHp: readonly number[];
   tick = 0;
   /** Every command accepted by `push`, in order (the replay input). */
   readonly log: Command[] = [];
@@ -97,7 +105,10 @@ export class Match {
       spread: this.streams.spread,
       pickups: cfg.pickups ?? [],
       friendlyFire: cfg.friendlyFire ?? true,
+      ...(cfg.hpFloor ? { hpFloor: cfg.hpFloor } : {}),
     };
+    if (cfg.kit) this.kit = cfg.kit;
+    this.startHp = cfg.ants.map((a) => a.hp);
     this.ammo = cfg.ammo ?? [defaultAmmo(), defaultAmmo()];
     this.turns = new TurnMachine(this, matchRules(cfg.terrain, cfg.rules));
   }

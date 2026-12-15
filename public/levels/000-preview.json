@@ -7,7 +7,7 @@
   "seed": 64,
   "size": [960, 540],
   "mask": "levels/000-preview.mask",
-  "checksum": "4a0707f0",
+  "checksum": "aa67ad8e",
   "terrain": {
     "kit": "porch-standin",
     "base": { "preset": "deck", "baseY": 300, "amp": 0, "rough": 0 },
@@ -16,7 +16,7 @@
       { "id": "plankGap", "x": 384, "y": 300, "flip": false, "w": 16, "h": 56 },
       { "id": "pot", "x": 480, "y": 196, "flip": false, "w": 96, "h": 104 },
       { "id": "plankGap", "x": 576, "y": 300, "flip": false, "w": 16, "h": 56 },
-      { "id": "plankGap", "x": 672, "y": 300, "flip": false, "w": 16, "h": 56 }
+      { "id": "pot", "x": 700, "y": 180, "flip": false, "w": 64, "h": 120 }
     ]
   },
   "bottom": "void",
@@ -25,8 +25,8 @@
     { "team": 0, "x": 90 },
     { "team": 0, "x": 190 },
     { "team": 0, "x": 300 },
-    { "team": 1, "x": 770 },
-    { "team": 1, "x": 880 }
+    { "team": 1, "x": 800 },
+    { "team": 1, "x": 890 }
   ],
   "rival": { "colony": "porch-scouts", "ai": 70 },
   "wind": { "fields": [{ "type": "level", "max": 0, "step": 0, "every": 1 }] },
@@ -44,7 +44,7 @@
   "boss": null,
   "suddenDeath": { "warnRound": 8, "dewFromRound": 10 },
   "notes": [
-    "Level 0 Part 2 (DR-070) on a STAND-IN Porch layout (the Porch kit is stage 9): a flat SOIL plank deck with plank gaps, a HARD flower pot and a SOFT welcome mat. Door shut, no Lady Latch.",
+    "Level 0 Part 2 (DR-070) on a STAND-IN Porch layout (the Porch kit is stage 9): a flat SOIL plank deck with plank gaps, a HARD flower pot mid-deck, a narrow HARD pot in front of the rivals as cover (tuned for ai-cap assert 9, OVR-023: AI 25 wins 35-60%), and a SOFT welcome mat. Door shut, no Lady Latch.",
     "The door gust (capped at 3 here) is not built: DR-032 gives the Porch a creak-telegraphed +-5 gust but no schedule, so the Preview wind is Level 0 (calm)."
   ]
 }

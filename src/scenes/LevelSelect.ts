@@ -4,15 +4,18 @@
  *
  * STAGE 7 STAND-INS (OVR-028): only Biome 1 has levels, and those ten are stand-ins
  * (`BUILT_LEVELS`, src/game/campaign.ts). Biomes 2 to 10 are viewable locked pages. Level 0
- * (Practice and the Level 70 Preview) arrives in stage 8, so those two buttons are shown
- * disabled; "Skip to Level 1" works. Stage 8 (rewards): the left strip opens the Wardrobe, the
- * Sticker album and the Story comic replay (Biome 1's panels so far).
+ * (stage 8, DR-150): the sign shows its states (new: a wiggle and a bobbing arrow; Part 1 done:
+ * a check; Preview tried: the reward badge; a saved Preview match: a raspberry dot) and its card
+ * offers Practice (straight to Battle, never the comic), the Level 70 Preview (the DR-153 intro
+ * card first) and, on a new save, "Skip to Level 1". Stage 8 (rewards): the left strip opens the
+ * Wardrobe, the Sticker album and the Story comic replay (Biome 1's panels so far).
  * Level names, taglines and hints are level data (stage 8): the card shows "Level N".
  */
 import * as Phaser from 'phaser';
-import { BIOME_COUNT, BUILT_LEVELS, LEVELS_PER_BIOME, levelDef } from '../game/campaign';
+import { BIOME_COUNT, BUILT_LEVELS, LEVELS_PER_BIOME, level0Def, levelDef } from '../game/campaign';
 import { comicDef, needsComic } from '../game/comic';
 import { SCENE } from '../game/flow';
+import { level0Panel, level0Sign, previewIntro, previewNumbers } from '../game/level0';
 import {
   BIOME_ACORNS_MAX,
   biomeAcorns,
@@ -30,11 +33,14 @@ import { WEAPON_IDS } from '../sim/weapons/types';
 import { image } from '../ui/assets';
 import { ConfirmModal, modalOpen } from '../ui/ConfirmModal';
 import { type Button, Panel } from '../ui/components';
+import { launchPreview, openPreviewIntro, previewSaved } from '../ui/level0Cards';
 import { LevelNode } from '../ui/levelNode';
 import { MenuScene } from '../ui/menu';
+import { reducedMotion } from '../ui/motion';
 import type { SceneKey } from '../ui/nav';
 import { resumeWithCard } from '../ui/resumeFlow';
 import { attachSaveStatus } from '../ui/saveStatus';
+import { stickerArt, trinketIcon } from '../ui/standins';
 import { BitmapLabel, bodyFit } from '../ui/text';
 import { type ColorToken, color, cssColor } from '../ui/theme';
 
@@ -65,6 +71,8 @@ export class LevelSelect extends MenuScene {
   private swipe: { x: number; y: number; t: number } | null = null;
   private dataIn: LevelSelectData = {};
   private storyBtn: Button | null = null;
+  /** The sign's wiggle and arrow bob (DR-150), stopped before the page is rebuilt. */
+  private signTweens: Phaser.Tweens.Tween[] = [];
 
   constructor() {
     super(LEVEL_SELECT_KEY);
@@ -73,6 +81,7 @@ export class LevelSelect extends MenuScene {
   protected build(data: unknown): void {
     this.dataIn = (data as LevelSelectData | undefined) ?? {};
     this.storyBtn = null;
+    this.signTweens = [];
     const save = this.svc.save;
     this.host.arrive('levelSelect', 'set');
     const front = frontierLevel(save, BUILT_LEVELS);
@@ -161,6 +170,8 @@ export class LevelSelect extends MenuScene {
 
   /** The nodes, path, sign, dots and the card for the current page. */
   private buildPage(): void {
+    for (const tw of this.signTweens) tw.stop();
+    this.signTweens = [];
     this.pageLayer?.destroy(true);
     this.cardLayer?.destroy(true);
     this.pageLayer = this.add.container(0, 0);
@@ -257,6 +268,7 @@ export class LevelSelect extends MenuScene {
       plate.fitTo(t('levelSelect.training'), 60, true);
       sign.face.add([zero, plate]);
       this.pageLayer.add(sign);
+      this.signStates(sign, this.hit.level0);
     } else delete this.hit.level0;
 
     // Dots at y 497: the current page is a pill.
@@ -271,6 +283,85 @@ export class LevelSelect extends MenuScene {
       }
     }
     this.buildCard();
+  }
+
+  /** DR-150 sign states: new (wiggle and arrow), Part 1 done, Preview tried, a saved match. */
+  private signStates(sign: Button, r: { x: number; y: number; w: number; h: number }): void {
+    const st = level0Sign(this.svc.save, previewSaved(this.svc.store));
+    this.facts.sign = st;
+    const hw = r.w / 2;
+    const hh = r.h / 2;
+    if (st.p1Done) {
+      sign.face.add(
+        this.add.circle(hw - 8, -hh + 8, 14, color.success).setStrokeStyle(3, color.ink),
+      );
+      sign.face.add(
+        image(this, hw - 8, -hh + 8, 'ui.icon.check')
+          .setDisplaySize(18, 18)
+          .setTint(color.panel),
+      );
+    }
+    if (st.preview !== '') {
+      // The reward badge: the pin on a win, the Brave Scout sticker on a loss (never a fail mark).
+      const badge =
+        st.preview === 'win'
+          ? trinketIcon(this, 'trinket.brass-doorknob-pin', 28)
+          : stickerArt(this, 0, 28);
+      badge.setPosition(-hw + 8, -hh + 8);
+      sign.face.add(badge);
+    }
+    if (st.saved) {
+      sign.face.add(this.add.circle(hw - 8, hh - 8, 8, color.action).setStrokeStyle(3, color.ink));
+    }
+    if (!st.isNew) return;
+    const cx = r.x + hw;
+    const arrow = image(this, cx, r.y - 20, 'ui.icon.chevron-d')
+      .setDisplaySize(32, 32)
+      .setTint(color.action);
+    this.pageLayer.add(arrow);
+    if (reducedMotion()) return;
+    sign.setAngle(-2);
+    this.signTweens.push(
+      this.tweens.add({
+        targets: sign,
+        angle: 2,
+        duration: 1200,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      }),
+      this.tweens.add({
+        targets: arrow,
+        y: r.y - 12,
+        duration: 600,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      }),
+    );
+  }
+
+  /** DR-153: the Preview opens its intro card first; "Not now" stays on the map. */
+  private openPreview(): void {
+    const def = level0Def('preview');
+    if (!def) return;
+    const store = this.svc.store;
+    openPreviewIntro({
+      scene: this,
+      focus: this.focus,
+      nav: this.host.nav,
+      state: previewIntro(this.svc.save, previewSaved(store)),
+      numbers: previewNumbers(def.file),
+      onGo: () =>
+        launchPreview({
+          scene: this,
+          focus: this.focus,
+          nav: this.host.nav,
+          store,
+          start: (data) => this.goTo(SCENE.battle, data),
+        }),
+      onNotNow: () => this.focus.focus('preview'),
+    });
   }
 
   private select(id: Selected): void {
@@ -299,27 +390,57 @@ export class LevelSelect extends MenuScene {
     const lockedPage = this.page > Math.ceil(BUILT_LEVELS / LEVELS_PER_BIOME);
     this.facts.card = sel === 0 ? 'level0' : lockedPage ? 'lockedPage' : 'level';
     if (sel === 0 && this.page === 1) {
+      // DR-150 panel: "Level 0", "Training Grounds", the body, two part buttons, Skip.
+      const st = level0Panel(save, previewSaved(this.svc.store));
+      this.facts.level0 = st;
+      const title = push(new BitmapLabel(this, ix, 110, t('level0.title'), 'title', color.ink));
+      title.setTextOrigin(0, 0.5);
+      title.fitTo(t('level0.title'), inner);
       const head = push(
-        new BitmapLabel(this, ix, 120, t('levelSelect.trainingGrounds'), 'label', color.ink),
+        new BitmapLabel(this, ix, 142, t('levelSelect.trainingGrounds'), 'label', color.ink),
       );
       head.setTextOrigin(0, 0.5);
       head.fitTo(t('levelSelect.trainingGrounds'), inner);
-      const rows: [string, string, string][] = [
-        ['practice', t('levelSelect.practice'), t('levelSelect.practiceSub')],
-        ['preview', t('levelSelect.preview'), t('levelSelect.previewSub')],
+      push(bodyFit(this, ix, 158, t('level0.body'), 'body', cssColor.ink, inner, 2));
+      // Nothing is ever disabled: Play / Replay, and Play / Resume / Replay for the Preview.
+      const pvSub =
+        st.preview === 'resume'
+          ? t('level0.saved')
+          : st.preview === 'replay'
+            ? t('level0.collected')
+            : t('levelSelect.previewSub');
+      const rows: [string, string, string | null, string, () => void][] = [
+        [
+          'practice',
+          t('levelSelect.practice'),
+          st.practice === 'replay' ? 'ui.icon.check' : null,
+          t('levelSelect.practiceSub'),
+          () => this.goTo(SCENE.battle, { kind: 'level0', part: 'practice' }),
+        ],
+        [
+          'preview',
+          t('levelSelect.preview'),
+          st.preview === 'resume'
+            ? 'ui.icon.play'
+            : st.preview === 'replay'
+              ? 'ui.icon.check'
+              : null,
+          pvSub,
+          () => this.openPreview(),
+        ],
       ];
-      let y = 150;
-      for (const [id, label, sub] of rows) {
-        // Level 0 is stage 8: shown, not usable.
-        push(this.button(id, { x: ix, y, w: inner, h: 64 }, label, 'disabled', () => {}, true));
-        push(bodyFit(this, ix + 4, y + 70, sub, 'caption', cssColor.ink, inner - 8, 2));
-        y += 108;
+      let y = 222;
+      for (const [id, label, icon, sub, act] of rows) {
+        const b = push(this.button(id, { x: ix, y, w: inner, h: 64 }, label, 'primary', act, true));
+        if (icon) this.iconBeside(b, icon);
+        push(bodyFit(this, ix + 4, y + 66, sub, 'caption', cssColor.ink, inner - 8, 2));
+        y += 94;
       }
-      if (!Object.keys(save.progress).length) {
+      if (st.skip) {
         push(
           this.button(
             'skip1',
-            { x: ix - 8, y: 372, w: inner + 16, h: 64 },
+            { x: ix - 8, y: 432, w: inner + 16, h: 64 },
             t('levelSelect.skipTo1'),
             'secondary',
             () => {
@@ -330,7 +451,8 @@ export class LevelSelect extends MenuScene {
           ),
         );
       }
-      this.focus.focus(this.hit.skip1 ? 'skip1' : 'back');
+      // A new save keeps Skip one key away (DR-150: Skip must be one tap); else Practice.
+      this.focus.focus(this.hit.skip1 ? 'skip1' : 'practice');
       return;
     }
     const id = sel;

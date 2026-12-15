@@ -27,17 +27,37 @@ import {
 } from '../assets/manifest';
 import { applyLogicalCamera, REG_RENDER_SCALE } from '../boot/config';
 import type { RenderScale } from '../boot/renderScale';
+import { startWeapon, teamMaxHp } from '../game/battleStart';
 import { shownAim } from '../game/botAim';
 import { botSetup, parseBotConfig } from '../game/botConfig';
 import { type BotPhase, BotPlayer, thinkFor } from '../game/botPlayer';
 import { buildId } from '../game/build';
-import { botOf, campaignMatch, type LevelDef, levelDef } from '../game/campaign';
+import {
+  botOf,
+  campaignMatch,
+  LEVEL0_PREFIX,
+  type Level0Def,
+  type LevelDef,
+  level0Bot,
+  level0Def,
+  level0Match,
+  levelDef,
+} from '../game/campaign';
 import { type BattleStart, type CampaignResult, type ResultData, SCENE } from '../game/flow';
+import {
+  canRestart,
+  type PreviewOutcome,
+  settlePractice,
+  settlePreview,
+  trialsDone,
+  trialsTried,
+} from '../game/level0';
 import { savesMatch, settleCampaign } from '../game/matchEnd';
 import { finishOf, versusResult } from '../game/results';
 import { versusMatch } from '../game/twoPlayer';
 import { openSettings } from '../html/settings';
 import type { AimPreview, BattleLink } from '../hud/link';
+import { t } from '../i18n';
 import { AimMemory } from '../input/aim';
 import { CameraDirector } from '../render/camera';
 import { FixedStep } from '../render/loop';
@@ -203,6 +223,10 @@ export class Battle extends Phaser.Scene {
   /** What the menus handed over, or null on the dev direct-entry path (`?scene=battle`). */
   private start: BattleStart | null = null;
   private level: LevelDef | null = null;
+  /** Level 0 (DR-070): Practice or the Level 70 Preview, or null. */
+  private level0: Level0Def | null = null;
+  /** The Preview's result, saved when the match is decided (DR-154). */
+  private previewOut: PreviewOutcome | null = null;
   private matchSeed = 0;
   private relaxed = false;
   private names: [string, string] = ['Blue Caps', 'Amber Caps'];
@@ -235,6 +259,8 @@ export class Battle extends Phaser.Scene {
     this.bot = null;
     this.botShown = null;
     this.level = null;
+    this.level0 = null;
+    this.previewOut = null;
     this.finishAt = 0;
     this.finishing = false;
     this.rewriteSlot = false;
@@ -370,6 +396,19 @@ export class Battle extends Phaser.Scene {
       this.matchSeed = level.seed;
       return start.resumed?.match ?? new Match(campaignMatch(level, this.relaxed));
     }
+    if (start.kind === 'level0') {
+      // DR-070: Practice (AI 0) or the Preview (AI 70), from the Level 0 files.
+      const def = level0Def(start.part);
+      if (!def) throw new Error(`battle: no Level 0 ${start.part}`);
+      this.level0 = def;
+      this.relaxed = start.resumed?.relaxed ?? svc.settings.relaxedTurns;
+      this.bot = new BotPlayer(level0Bot(def));
+      if (start.resumed?.botMemory) {
+        this.bot.memory = { ...start.resumed.botMemory } as unknown as typeof this.bot.memory;
+      }
+      this.matchSeed = def.seed;
+      return start.resumed?.match ?? new Match(level0Match(start.part, this.relaxed));
+    }
     this.setup = start.setup;
     this.names = [...start.setup.names] as [string, string];
     this.matchSeed = start.matchSeed ?? randomSeed();
@@ -380,10 +419,35 @@ export class Battle extends Phaser.Scene {
     const settings = this.svc?.settings;
     const menus = this.start !== null;
     const hint = this.start?.kind === 'campaign' && this.start.hint === true;
+    const m = this.match;
+    // DR-142 "Try it": the weapon is pre-selected only if the level's kit holds it (DR-072).
+    const first = startWeapon(
+      m,
+      0,
+      this.start?.kind === 'campaign' ? this.start.weapon : undefined,
+    );
+    const l0 = this.level0;
     const link: BattleLink = {
       match: this.match,
       names: this.names,
       versus: menus ? this.start?.kind === 'versus' : true,
+      // DR-128: the bars' full length is the team's real starting HP (60 HP rivals, a 300 HP boss).
+      teamMax: [teamMaxHp(m, 0), teamMaxHp(m, 1)],
+      level0: l0
+        ? {
+            part: l0.part,
+            practice: l0.file.practice ?? null,
+            next: () => this.endPractice(),
+          }
+        : null,
+      oneTry: l0 !== null && !canRestart(l0.file),
+      caption: l0
+        ? (round: number) =>
+            t('pause.level0', {
+              part: t(l0.part === 'practice' ? 'levelSelect.practice' : 'levelSelect.preview'),
+              round,
+            })
+        : null,
       handed: menus
         ? settings?.leftHanded
           ? 'left'
@@ -393,7 +457,7 @@ export class Battle extends Phaser.Scene {
           : 'right',
       assist: menus ? hint || (settings?.assist ?? false) : params.get('assist') === '1',
       aims: new AimMemory(),
-      weapon: ['seed', 'seed'],
+      weapon: [first, 'seed'],
       preview: null,
       bot: this.bot ? { team: this.bot.team, level: this.bot.level, turn: false, aim: null } : null,
       view: () => this.applied,
@@ -485,8 +549,10 @@ export class Battle extends Phaser.Scene {
   }
 
   private restartMatch(): void {
-    if (this.store && savesMatch(this.start !== null, this.staticMode))
-      clearSlot(this.store, this.slotMode());
+    // DR-070 / DR-153: the Preview has one attempt (Pause shows no Restart).
+    if (this.level0 && !canRestart(this.level0.file)) return;
+    // Practice keeps no slot, so it must not drop the campaign one.
+    if (this.store && this.keepsSlot()) clearSlot(this.store, this.slotMode());
     this.scene.stop(PAUSE_KEY);
     this.scene.stop(HUD_KEY);
     this.host?.nav.removeLayer('pause');
@@ -495,18 +561,39 @@ export class Battle extends Phaser.Scene {
     const again: BattleStart | undefined = this.start
       ? this.start.kind === 'campaign'
         ? { kind: 'campaign', level: this.start.level, ...(this.start.hint ? { hint: true } : {}) }
-        : { kind: 'versus', setup: this.start.setup }
+        : this.start.kind === 'level0'
+          ? { kind: 'level0', part: this.start.part }
+          : { kind: 'versus', setup: this.start.setup }
       : undefined;
     this.scene.restart(again);
   }
 
   private slotMode(): 'campaign' | 'versus' {
-    return this.start?.kind === 'campaign' ? 'campaign' : 'versus';
+    return this.start?.kind === 'versus' ? 'versus' : 'campaign';
+  }
+
+  /** Does this match keep a slot? Practice does not (it never ends by itself and has no stakes). */
+  private keepsSlot(): boolean {
+    if (!savesMatch(this.start !== null, this.staticMode)) return false;
+    return this.level0?.part !== 'practice';
   }
 
   /** The slot of the running match as it stands now (DR-047, OVR-029). */
   private writeCurrentSlot(): void {
-    if (!this.store) return;
+    if (!this.store || !this.keepsSlot()) return;
+    if (this.level0) {
+      // DR-070: Quit and Resume keep the same Preview match (the campaign slot, `level-0-preview`).
+      writeSlot(
+        this.store,
+        slotOf(this.match, buildId(), {
+          mode: 'campaign',
+          levelId: `${LEVEL0_PREFIX}${this.level0.part}`,
+          relaxed: this.relaxed,
+          botMemory: this.bot ? ({ ...this.bot.memory } as Record<string, number | boolean>) : {},
+        }),
+      );
+      return;
+    }
     if (this.start?.kind === 'campaign' && this.level) {
       writeSlot(
         this.store,
@@ -532,18 +619,48 @@ export class Battle extends Phaser.Scene {
    */
   private saveAtTurnEnd(): void {
     // The dev direct entry (`?scene=battle`) never touches the saves (the versus slot is the hot seat's).
-    if (!this.store || !savesMatch(this.start !== null, this.staticMode)) return;
+    if (!this.store || !this.keepsSlot()) return;
     if (this.match.over || this.match.result) {
       // Result first, slot second: a killed tab in the end hold loses neither (DR-047).
       const fin = finishOf(this.match);
       if (this.svc && this.start?.kind === 'campaign' && this.level && fin && !this.settled) {
         this.settled = settleCampaign(this.svc, this.level, fin);
       }
+      if (this.svc && this.level0 && fin) this.settlePreviewOnce(fin.winner === 0);
       clearSlot(this.store, this.slotMode());
       return;
     }
     this.writeCurrentSlot();
-    this.rewriteSlot = this.start?.kind === 'campaign';
+    this.rewriteSlot = this.start?.kind !== 'versus';
+  }
+
+  /** The Preview result and its reward are written once (DR-154: a replay saves nothing). */
+  private settlePreviewOnce(won: boolean): PreviewOutcome {
+    if (!this.previewOut && this.svc) {
+      let out: PreviewOutcome | null = null;
+      this.svc.update((sv) => {
+        out = settlePreview(sv, won);
+      });
+      this.previewOut = out ?? { won, replay: true, rewards: [] };
+    }
+    return this.previewOut ?? { won, replay: true, rewards: [] };
+  }
+
+  /**
+   * Part 1 is over (DR-070): Next was pressed, or every Sneak Shot was tried. Part 1 is saved as
+   * done (the trials unlock nothing), and the Ready card ("Ready for a peek at Level 70?") follows.
+   */
+  private endPractice(): void {
+    const p = this.level0?.file.practice;
+    if (!p || this.finishing || !this.svc) return;
+    this.finishing = true;
+    const tried = trialsTried(this.match, p);
+    this.svc.update((sv) => settlePractice(sv, tried));
+    this.scene.stop(PAUSE_KEY);
+    this.scene.stop(HUD_KEY);
+    this.host?.nav.removeLayer('pause');
+    this.host?.arrive('results', 'replace');
+    transition(() => this.scene.start(SCENE.results, { kind: 'practice' }));
   }
 
   /** Quit to map (campaign) or Setup (versus) from Pause: the slot stays (DR-171). */
@@ -553,7 +670,7 @@ export class Battle extends Phaser.Scene {
     this.scene.stop(PAUSE_KEY);
     this.scene.stop(HUD_KEY);
     this.host?.nav.removeLayer('pause');
-    const key = this.start.kind === 'campaign' ? SCENE.levelSelect : SCENE.twoPlayerSetup;
+    const key = this.start.kind === 'versus' ? SCENE.twoPlayerSetup : SCENE.levelSelect;
     this.host?.nav.exit(key, 1, 'ui');
     transition(() => this.scene.start(key));
   }
@@ -568,10 +685,14 @@ export class Battle extends Phaser.Scene {
       // Normally settled at matchEnd (saveAtTurnEnd); this covers a hand-off that came first.
       const fin = finishOf(this.match);
       data = this.settled ?? (fin ? settleCampaign(svc, this.level, fin) : null);
+    } else if (this.start.kind === 'level0' && this.level0) {
+      const fin = finishOf(this.match);
+      if (fin) data = { kind: 'preview', ...this.settlePreviewOnce(fin.winner === 0) };
     } else if (this.start.kind === 'versus') {
       data = versusResult(this.setup, this.names, this.match, this.matchSeed);
     }
-    if (this.store) clearSlot(this.store, this.slotMode());
+    if (this.store && (this.level0 === null || this.keepsSlot()))
+      clearSlot(this.store, this.slotMode());
     this.scene.stop(PAUSE_KEY);
     this.scene.stop(HUD_KEY);
     this.host?.nav.removeLayer('pause');
@@ -827,6 +948,9 @@ export class Battle extends Phaser.Scene {
   }
 
   override update(time: number, delta: number): void {
+    // DR-070: once every Sneak Shot is tried, Part 1 ends on the Ready card.
+    const p = this.level0?.file.practice;
+    if (p && !this.finishing && !this.link?.paused && trialsDone(this.match, p)) this.endPractice();
     // From the menus the match end hands over to Results after the banner has been seen.
     if (this.start && this.match.over && !this.finishing) {
       if (this.finishAt === 0) this.finishAt = time + END_HOLD_MS;
@@ -999,7 +1123,9 @@ export class Battle extends Phaser.Scene {
         this.start
           ? this.start.kind === 'campaign'
             ? `campaign:${this.start.level}`
-            : 'versus'
+            : this.start.kind === 'level0'
+              ? `level0:${this.start.part}`
+              : 'versus'
           : 'dev',
       bot: () => {
         const b = this.bot;

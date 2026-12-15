@@ -8,13 +8,28 @@
  * live, the Pollen weapon card (DR-142) shows first on L10, the hero wears ant 0's trinket
  * (DR-162) and plays its dance once (DR-164). Not built yet (stage 9): the boss sequence and
  * the biome-complete card. Rewards are saved when the match is decided (matchEnd.ts, DR-140).
+ *
+ * Level 0 (DR-153, DR-154): after Part 1 the Ready card (then the Preview intro card); after the
+ * Preview its win or lose card with the one reward (saved in Battle when the match is decided),
+ * or the replay card that saved nothing. Both lead to the Level 1 flow.
  */
 
 /** STAND-IN trinket anchor on the hero (DR-162): just outside the sprite, until the ant art has per-frame anchors. */
 const HERO_ANCHOR = { x: 170, y: 214 };
+/** The same anchor on the Preview card's 240x300 hero (DR-154, J26: beside the stem). */
+const PREVIEW_ANCHOR = { x: 133, y: 253 };
+/** The Preview card (DR-154). */
+const PV = { x: 128, y: 60, w: 704, h: 420 };
 
-import { BUILT_LEVELS, levelDef } from '../game/campaign';
-import { type CampaignResult, type ResultData, SCENE, type VersusResult } from '../game/flow';
+import { BUILT_LEVELS, level0Def, levelDef } from '../game/campaign';
+import {
+  type CampaignResult,
+  type PreviewResultData,
+  type ResultData,
+  SCENE,
+  type VersusResult,
+} from '../game/flow';
+import { levelOneStep, previewIntro, previewNumbers } from '../game/level0';
 import { lossOffer, nextLevel, tipFor } from '../game/results';
 import { type Grant, goldId, plainId, WEAPON_REWARDS } from '../game/rewards';
 import { newMatchSeed } from '../game/setupRules';
@@ -23,13 +38,20 @@ import { Goal, recordSkip } from '../save/schema';
 import { image } from '../ui/assets';
 import { JellyBox, Panel } from '../ui/components';
 import { playDance } from '../ui/dance';
+import {
+  launchPreview,
+  openPreviewIntro,
+  openReadyCard,
+  previewSaved,
+  titleLines,
+} from '../ui/level0Cards';
 import { MenuScene } from '../ui/menu';
 import { motionMs, reducedMotion } from '../ui/motion';
 import { NicknamePicker } from '../ui/NicknamePicker';
 import type { BackSource, NavAction, SceneKey } from '../ui/nav';
 import { RewardRow, type RewardState } from '../ui/RewardRow';
 import { attachSaveStatus } from '../ui/saveStatus';
-import { trinketIcon } from '../ui/standins';
+import { stickerArt, trinketIcon } from '../ui/standins';
 import { BitmapLabel, bodyFit } from '../ui/text';
 import { type ColorToken, color, cssColor } from '../ui/theme';
 import { openWeaponCard } from '../ui/WeaponCard';
@@ -56,6 +78,8 @@ export class Results extends MenuScene {
   private hero: Phaser.GameObjects.Image | null = null;
   private heroTrinket: Phaser.GameObjects.Container | null = null;
   private pollenCard = false;
+  /** The Preview reward animation (the pin's flight or the sticker's peel-in), skipped by a tap. */
+  private previewFx: Phaser.Tweens.Tween | null = null;
 
   constructor() {
     super(RESULTS_KEY);
@@ -71,15 +95,23 @@ export class Results extends MenuScene {
     this.hero = null;
     this.heroTrinket = null;
     this.pollenCard = false;
+    this.previewFx = null;
     this.host.arrive('results', 'set');
-    if (this.res.kind === 'campaign') this.buildCampaign(this.res);
-    else this.buildVersus(this.res);
-    this.startReveal();
-    attachSaveStatus(this, this.svc, { focus: this.focus, banner: false });
     this.facts.kind = this.res.kind;
     this.facts.live = false;
+    const r = this.res;
+    if (r.kind === 'campaign') this.buildCampaign(r);
+    else if (r.kind === 'versus') this.buildVersus(r);
+    else if (r.kind === 'preview') this.buildPreview(r);
+    if (r.kind === 'practice') this.buildPractice();
+    else this.startReveal();
+    attachSaveStatus(this, this.svc, { focus: this.focus, banner: false });
     this.facts.won =
-      this.res.kind === 'campaign' ? this.res.won : this.res.winner !== null ? this.res.winner : -1;
+      r.kind === 'campaign' || r.kind === 'preview'
+        ? r.won
+        : r.kind === 'versus'
+          ? (r.winner ?? -1)
+          : -1;
     this.bindKeys();
     this.input.on('pointerdown', () => {
       if (!this.live) this.skipReveal();
@@ -332,6 +364,207 @@ export class Results extends MenuScene {
     this.goBackTo(SCENE.levelSelect, 1, 'ui');
   }
 
+  // ------------------------------------------------------------- Level 0
+
+  /** Part 1 is over (DR-070): the Ready card, then the intro card; Skip goes to the Level 1 flow. */
+  private buildPractice(): void {
+    this.live = true;
+    this.facts.live = true;
+    this.facts.card = 'ready';
+    openReadyCard({
+      scene: this,
+      focus: this.focus,
+      nav: this.host.nav,
+      onGo: () => this.openIntro(),
+      onSkip: () => this.toLevelOne(),
+    });
+  }
+
+  /** DR-153: reached from the Ready card, so "Not now" goes to Level 1, not the map. */
+  private openIntro(): void {
+    const def = level0Def('preview');
+    if (!def) {
+      this.toLevelOne();
+      return;
+    }
+    this.facts.card = 'intro';
+    openPreviewIntro({
+      scene: this,
+      focus: this.focus,
+      nav: this.host.nav,
+      state: previewIntro(this.svc.save, previewSaved(this.svc.store)),
+      numbers: previewNumbers(def.file),
+      onGo: () => this.startPreview(),
+      onNotNow: () => this.toLevelOne(),
+    });
+  }
+
+  private startPreview(): void {
+    launchPreview({
+      scene: this,
+      focus: this.focus,
+      nav: this.host.nav,
+      store: this.svc.store,
+      start: (data) => this.goTo(SCENE.battle, data, 'replace'),
+    });
+  }
+
+  /** The Level 1 flow: its comic if unseen, then the Battle (DR-153). */
+  private toLevelOne(): void {
+    const step = levelOneStep(this.svc.save);
+    this.goTo(step.scene === 'comic' ? SCENE.comic : SCENE.battle, step.data, 'replace');
+  }
+
+  /**
+   * DR-154: the Preview card (128,60,704,420). Hero art 240x300 on the left, the copy and one
+   * reward row on the right, "Let's go!" to the Level 1 flow. A replay greys the reward ("Already
+   * collected") and offers Back to map / Play again; nothing was saved.
+   */
+  private buildPreview(r: PreviewResultData): void {
+    this.facts.card = 'preview';
+    this.facts.replay = r.replay;
+    this.facts.rewards = r.rewards.map((g) => g.id);
+    new Panel(this, PV);
+    this.hero = image(
+      this,
+      PV.x + 24 + 120,
+      PV.y + 24 + 300,
+      r.won ? 'ant.hero.blue.cocky' : 'ant.hero.blue.lose',
+    ).setDisplaySize(240, 300);
+    const cx = PV.x + 288;
+    const cw = PV.x + PV.w - 24 - cx;
+    let y = PV.y + 48;
+    if (r.won) {
+      titleLines(this, cx, y, t('preview.winTitle'), cw, 40);
+      y += 92;
+    } else {
+      // "Dizzy!" in the 64 display face (DR-154).
+      const l = new BitmapLabel(
+        this,
+        cx,
+        y + 8,
+        display(t('results.dizzy')),
+        'display',
+        color.secondary,
+        color.ink,
+      );
+      l.setTextOrigin(0, 0.5);
+      l.fitTo(display(t('results.dizzy')), cw);
+      y += 64;
+    }
+    bodyFit(
+      this,
+      cx,
+      y,
+      t(r.won ? 'preview.winBody' : 'preview.loseBody'),
+      'body',
+      cssColor.ink,
+      cw,
+      3,
+    );
+    const fresh = !r.replay && r.rewards.length > 0;
+    const row = { x: cx, y: PV.y + 236, w: 304, h: r.won ? 64 : 96 };
+    new JellyBox(this, row, {
+      fill: r.replay ? 'panel' : 'secondary',
+      shade: null,
+      radius: 16,
+      shadowY: 3,
+    });
+    if (r.replay) {
+      // Stone-outlined: a stone ring just inside the plum outline.
+      this.add
+        .graphics()
+        .lineStyle(3, color.disabled, 1)
+        .strokeRoundedRect(row.x + 4, row.y + 4, row.w - 8, row.h - 8, 12);
+    }
+    const artX = row.x + (r.won ? 32 : 52);
+    const artY = row.y + row.h / 2;
+    const art = r.won
+      ? trinketIcon(this, 'trinket.brass-doorknob-pin', 40)
+      : stickerArt(this, 0, 80);
+    art.setPosition(artX, artY);
+    if (r.replay) art.setAlpha(0.45);
+    const textX = row.x + (r.won ? 64 : 104);
+    const textW = row.x + row.w - 12 - textX - (r.replay ? 28 : 0);
+    const name = t(r.won ? 'trinket.brassDoorknobPin' : 'sticker.braveScout');
+    const nameL = new BitmapLabel(this, textX, artY - 10, name, 'label', color.ink);
+    nameL.setTextOrigin(0, 0.5);
+    nameL.fitTo(name, textW);
+    const caption = r.replay ? t('preview.collected') : r.won ? t('preview.pinCaption') : '';
+    if (caption) bodyFit(this, textX, artY + 6, caption, 'caption', cssColor.ink, textW);
+    else nameL.setY(artY);
+    if (r.replay) {
+      image(this, row.x + row.w - 24, row.y + 20, 'ui.icon.check')
+        .setDisplaySize(24, 24)
+        .setTint(color.success);
+    }
+    // The worn trinket (DR-162); a pin earned just now flies there first.
+    const worn = this.svc.save.wardrobe['0']?.trinket ?? null;
+    const pinFlies = fresh && r.won;
+    if (worn && !(pinFlies && worn === 'trinket.brass-doorknob-pin')) {
+      trinketIcon(this, worn, 48).setPosition(PREVIEW_ANCHOR.x, PREVIEW_ANCHOR.y);
+    }
+    if (pinFlies) this.flyPin(artX, artY);
+    else if (fresh) this.peelIn(art);
+    const by = PV.y + PV.h - 24 - 72;
+    if (!r.replay) {
+      this.addButton('go', { x: cx, y: by, w: 280, h: 72 }, t('intro.go'), 'primary', () =>
+        this.toLevelOne(),
+      );
+      return;
+    }
+    this.addButton('map', { x: cx, y: by, w: 200, h: 72 }, t('preview.backToMap'), 'primary', () =>
+      this.toMap(),
+    );
+    this.addButton(
+      'again',
+      { x: cx + 216, y: by, w: cw - 216, h: 72 },
+      t('levelSelect.playAgain'),
+      'secondary',
+      () => this.startPreview(),
+    );
+  }
+
+  /** DR-154: the pin flies to the hero's cap anchor, beside the stem, in 1500 ms. */
+  private flyPin(x: number, y: number): void {
+    const pin = trinketIcon(this, 'trinket.brass-doorknob-pin', 40).setPosition(x, y);
+    pin.setDepth(10);
+    if (reducedMotion()) {
+      pin.setPosition(PREVIEW_ANCHOR.x, PREVIEW_ANCHOR.y).setScale(1.2);
+      return;
+    }
+    this.previewFx = this.tweens.add({
+      targets: pin,
+      x: PREVIEW_ANCHOR.x,
+      y: PREVIEW_ANCHOR.y,
+      scale: 1.2,
+      duration: motionMs(1500),
+      ease: 'Cubic.InOut',
+      onComplete: () => {
+        if (!pin.scene) return;
+        this.previewFx = null;
+      },
+    });
+  }
+
+  /** DR-154: the Brave Scout sticker peels in (80 px, 1200 ms). */
+  private peelIn(art: Phaser.GameObjects.Container): void {
+    if (reducedMotion()) return;
+    art.setScale(0.2).setAngle(-24).setAlpha(0);
+    this.previewFx = this.tweens.add({
+      targets: art,
+      scale: 1,
+      angle: 0,
+      alpha: 1,
+      duration: motionMs(1200),
+      ease: 'Back.Out',
+      onComplete: () => {
+        if (!art.scene) return;
+        this.previewFx = null;
+      },
+    });
+  }
+
   // -------------------------------------------------------------- versus
 
   private buildVersus(r: VersusResult): void {
@@ -457,6 +690,8 @@ export class Results extends MenuScene {
   private goLive(): void {
     if (this.live) return;
     this.live = true;
+    // DR-154: a tap skips the reward animation.
+    if (this.previewFx?.isPlaying()) this.previewFx.complete();
     for (let i = 0; i < this.reveal.length; i++) this.showRow(i);
     for (const b of this.buttons) {
       (b as unknown as { setVisible(v: boolean): void }).setVisible(true);
@@ -467,7 +702,15 @@ export class Results extends MenuScene {
     // in CI: an Enter in that frame fell on no button).
     this.time.delayedCall(0, () => {
       this.focus.focus(
-        this.hit.next ? 'next' : this.hit.rematch ? 'rematch' : this.hit.retry ? 'retry' : 'map',
+        this.hit.go
+          ? 'go'
+          : this.hit.next
+            ? 'next'
+            : this.hit.rematch
+              ? 'rematch'
+              : this.hit.retry
+                ? 'retry'
+                : 'map',
       );
       this.facts.live = true;
       this.startRewards();
@@ -493,7 +736,7 @@ export class Results extends MenuScene {
 
   protected override onBack(action: NavAction, source: BackSource): void {
     if (action.kind !== 'resultsExit') return;
-    if (this.res.kind === 'campaign') this.goBackTo(SCENE.levelSelect, 1, source);
-    else this.goBackTo(SCENE.twoPlayerSetup, 1, source);
+    if (this.res.kind === 'versus') this.goBackTo(SCENE.twoPlayerSetup, 1, source);
+    else this.goBackTo(SCENE.levelSelect, 1, source);
   }
 }
