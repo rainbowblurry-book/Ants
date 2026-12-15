@@ -9,10 +9,14 @@
  * (DR-140), so a skip never loses it.
  *
  * Trinket: the icon pops in the row, holds 400 ms, flies on a 450 ms arc to the hero ant's
- * trinket anchor, squashes 120 ms. The anchor here is a STAND-IN outside the hero sprite (real
+ * trinket anchor, squashes 120 ms. The anchor here is a STAND-IN spot beside the hero's cap (real
  * per-frame anchors come with the ant art, DR-162). Reduced motion: a 150 ms crossfade.
- * Gold (J42): the item recolours to gold, DR-105 twinkle dots pop, and a "Gold!" pill shows. No
- * sweep band, no white glints.
+ * Gold (J42): the item recolours to gold, DR-105 twinkle dots pop, and a "Gold!" pill shows beside
+ * the title. No sweep band, no white glints.
+ *
+ * Fit: the action chip is as wide as its label needs (160 to 232, DR-087 at en-XA), and the text
+ * column ends 12 px before it. Icons that are images keep the display size they were given: every
+ * scale tween is relative to that base scale.
  */
 import type * as Phaser from 'phaser';
 import {
@@ -28,18 +32,70 @@ import {
 import { t } from '../i18n';
 import { image } from './assets';
 import { Button } from './components';
+import { roleFloor } from './fitText';
 import type { FocusManager } from './focus';
 import { motionMs, reducedMotion } from './motion';
 import type { Nav } from './nav';
 import { danceIcon, stickerArt, trinketIcon } from './standins';
 import { BitmapLabel, bodyFit } from './text';
-import { color, cssColor } from './theme';
+import { color, cssColor, tokens } from './theme';
 
 export const ROW = { x: 164, y: 296, w: 632, h: 72 };
 const ICON_C = { x: 200, y: 332 };
+/** The action chip: right edge 788, y 304, h 56; width from its label (DR-141's 160 is the least). */
+const CHIP = { right: 788, y: 304, h: 56, minW: 160, maxW: 232 };
+const TEXT_X = 240;
 const GAP_MS = 150;
 const HOLD_MS = 400;
 const FLY_MS = 450;
+
+/**
+ * A NEW / "Gold!" pill (UI.md §2 NEW pill): `action` fill with ink text (DR-080, J29: never white
+ * on `action`), caption 18, a full pill radius, outline 2 under 40 px, tilted -8°. As wide as its
+ * text needs (at least 44), so a longer locale never spills out.
+ */
+export function actionPill(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  text: string,
+  tilt = -8,
+): Phaser.GameObjects.Container {
+  const c = scene.add.container(x, y);
+  const lbl = bodyFit(scene, 0, 0, text, 'caption', cssColor.ink, 160);
+  const w = Math.max(44, Math.ceil(lbl.width) + 16);
+  const h = 26;
+  const g = scene.add.graphics();
+  g.fillStyle(color.action, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  g.lineStyle(2, color.ink, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+  lbl.setPosition(-lbl.width / 2, -lbl.height / 2);
+  c.add([g, lbl]);
+  // The pill's own size (its `width`), for laying out what sits beside it.
+  c.setSize(w, h);
+  c.setAngle(tilt);
+  return c;
+}
+
+/** The chip's width: its label at the label floor plus the button padding, 160 to 232. */
+function chipWidth(scene: Phaser.Scene, label: string): number {
+  const probe = new BitmapLabel(scene, 0, 0, label, 'label', color.ink);
+  const need = Math.ceil(probe.measure(label, roleFloor('label'))) + 2 * tokens.space['6'];
+  probe.destroy();
+  return Math.max(CHIP.minW, Math.min(CHIP.maxW, need));
+}
+
+function chipRect(
+  scene: Phaser.Scene,
+  label: string,
+): { x: number; y: number; w: number; h: number } {
+  const w = chipWidth(scene, label);
+  return { x: CHIP.right - w, y: CHIP.y, w, h: CHIP.h };
+}
+
+/** Scales an icon relative to the display size it was given (an Image's base is not 1). */
+function baseScale(obj: { scaleX: number; scaleY: number }): { x: number; y: number } {
+  return { x: obj.scaleX, y: obj.scaleY };
+}
 
 /** The words of a reward: its name and the line under it. */
 export function rewardWords(g: Grant): {
@@ -154,29 +210,41 @@ export class RewardRow {
       this.parts.push(obj);
       return obj;
     };
-    const chipRect = { x: 628, y: 304, w: 160, h: 56 };
-    const textMax = (w.chip ? chipRect.x - 12 : ROW.x + ROW.w - 12) - 240 - (g.gold ? 92 : 0);
-    const title = keep(new BitmapLabel(s, 240, 308, w.title, 'label', color.ink));
+    const chipLabel = w.chip === 'pick' ? t('rewards.pick') : t('rewards.seeAlbum');
+    const chip = w.chip ? chipRect(s, chipLabel) : null;
+    const textMax = (chip ? chip.x - 12 : ROW.x + ROW.w - 12) - TEXT_X;
+    // "Gold!" sits beside the title (J42), so the subtitle keeps the whole column.
+    const pill = g.gold ? keep(actionPill(s, 0, 322, t('rewards.gold'))) : null;
+    const pillRoom = pill ? pill.width + 12 : 0;
+    const title = keep(new BitmapLabel(s, TEXT_X, 308, w.title, 'label', color.ink));
     title.setTextOrigin(0, 0);
-    title.fitTo(w.title, textMax);
-    keep(bodyFit(s, 240, 338, w.sub, 'body', cssColor.ink, textMax));
+    title.fitTo(w.title, textMax - pillRoom);
+    pill?.setX(TEXT_X + title.fill.width + 8 + pill.width / 2);
+    keep(bodyFit(s, TEXT_X, 338, w.sub, 'body', cssColor.ink, textMax));
     const icon = this.iconFor(g, 56);
     icon.setPosition(ICON_C.x, ICON_C.y);
     keep(icon);
     this.iconObj = icon;
     const reduced = reducedMotion();
-    // Pop in.
+    // Pop in, relative to the size the icon was given (an Image's base scale is not 1).
     if (!reduced) {
-      icon.setScale(0.2);
-      s.tweens.add({ targets: icon, scale: 1, duration: motionMs(200), ease: 'Back.easeOut' });
+      const base = baseScale(icon);
+      icon.setScale(base.x * 0.2, base.y * 0.2);
+      s.tweens.add({
+        targets: icon,
+        scaleX: base.x,
+        scaleY: base.y,
+        duration: motionMs(200),
+        ease: 'Back.easeOut',
+      });
     }
     if (g.gold) this.goldBeat(g);
     if (g.kind === 'trinket') this.fly(g, g.gold ? GOLD_EXTRA_MS : 0);
-    if (w.chip) {
+    if (w.chip && chip) {
       this.chip = new Button(s, {
         id: w.chip === 'pick' ? 'reward-pick' : 'reward-album',
-        rect: chipRect,
-        label: w.chip === 'pick' ? t('rewards.pick') : t('rewards.seeAlbum'),
+        rect: chip,
+        label: chipLabel,
         variant: 'primary',
         focus: this.o.focus,
         onActivate: () => {
@@ -227,13 +295,13 @@ export class RewardRow {
     return image(s, 0, 0, 'ant.face.cocky').setDisplaySize(size, size);
   }
 
-  /** The item squashes and recolours to gold; 4 round twinkle dots pop; a "Gold!" pill (J42). */
+  /** The item squashes and recolours to gold; 4 round twinkle dots pop (J42). The pill is in `play`. */
   private goldBeat(g: Grant): void {
     const s = this.scene;
     const reduced = reducedMotion();
     s.time.delayedCall(reduced ? 0 : 200, () => {
       const old = this.iconObj;
-      if (!old || g.kind === 'weapon' || g.kind === 'dance' || g.kind === 'nickname') return;
+      if (!old?.scene || g.kind === 'weapon' || g.kind === 'dance' || g.kind === 'nickname') return;
       const gold =
         g.kind === 'trinket'
           ? trinketIcon(s, `gold.${plainId(g.id)}`, 56)
@@ -241,16 +309,19 @@ export class RewardRow {
       gold.setPosition(old.x, old.y);
       this.parts.push(gold);
       this.parts.splice(this.parts.indexOf(old), 1);
+      s.tweens.killTweensOf(old);
       old.destroy();
       this.iconObj = gold;
-      if (!reduced)
+      if (!reduced) {
+        const base = baseScale(gold);
         s.tweens.add({
           targets: gold,
-          scaleX: 1.2,
-          scaleY: 0.8,
+          scaleX: base.x * 1.2,
+          scaleY: base.y * 0.8,
           yoyo: true,
           duration: motionMs(120),
         });
+      }
     });
     for (let k = 0; k < 4; k++) {
       const a = (k / 4) * Math.PI * 2 + 0.6;
@@ -262,10 +333,12 @@ export class RewardRow {
       ).setDisplaySize(12, 12);
       this.parts.push(dot);
       if (!reduced) {
+        const base = baseScale(dot);
         dot.setScale(0);
         s.tweens.add({
           targets: dot,
-          scale: 1 / 3.2,
+          scaleX: base.x,
+          scaleY: base.y,
           yoyo: true,
           duration: motionMs(250),
           delay: 250 + k * 80,
@@ -273,11 +346,6 @@ export class RewardRow {
         });
       }
     }
-    const pill = s.add.rectangle(560, 322, 76, 30, color.action).setStrokeStyle(3, color.ink);
-    const lbl = new BitmapLabel(s, 560, 322, t('rewards.gold'), 'label', color['meaning-white']);
-    lbl.setTextOrigin(0.5, 0.5);
-    lbl.fitTo(t('rewards.gold'), 64);
-    this.parts.push(pill, lbl);
   }
 
   /** Hold 400 ms, then fly on a 450 ms arc to the hero's anchor, squash 120 ms. */
@@ -286,7 +354,7 @@ export class RewardRow {
     if (reducedMotion()) {
       s.time.delayedCall(150 + extra, () => {
         const ic = this.iconObj;
-        if (!ic) return;
+        if (!ic?.scene) return;
         this.o.onLanded(g);
         s.tweens.add({ targets: ic, alpha: 0, duration: 150 });
       });
@@ -294,7 +362,7 @@ export class RewardRow {
     }
     s.time.delayedCall(200 + HOLD_MS + extra, () => {
       const ic = this.iconObj;
-      if (!ic) return;
+      if (!ic?.scene) return;
       s.tweens.add({
         targets: ic,
         x: this.o.anchor.x,
@@ -307,14 +375,18 @@ export class RewardRow {
         duration: motionMs(FLY_MS),
         ease: 'Quad.easeIn',
         onComplete: () => {
+          if (!ic.scene) return;
           this.o.onLanded(g);
+          const base = baseScale(ic);
           s.tweens.add({
             targets: ic,
-            scaleX: 1.25,
-            scaleY: 0.75,
+            scaleX: base.x * 1.25,
+            scaleY: base.y * 0.75,
             yoyo: true,
             duration: motionMs(120),
-            onComplete: () => ic.setVisible(false),
+            onComplete: () => {
+              if (ic.scene) ic.setVisible(false);
+            },
           });
         },
       });
@@ -345,6 +417,12 @@ export class RewardRow {
     }
     const s = this.scene;
     const n = this.o.grants.length;
+    // "Pick names" and "See in album" stay available after the pop-up (DR-141, DR-160).
+    const chipGrant = this.o.grants.find((g) => rewardWords(g).chip !== null);
+    const kind = chipGrant ? rewardWords(chipGrant).chip : null;
+    const chipLabel = kind === 'pick' ? t('rewards.pick') : t('rewards.seeAlbum');
+    const chip = chipGrant ? chipRect(s, chipLabel) : null;
+    const right = chip ? chip.x - 12 : ROW.x + ROW.w - 12;
     this.o.grants.forEach((g, k) => {
       const w = rewardWords(g);
       const text = t('rewards.added', { name: w.title });
@@ -354,24 +432,21 @@ export class RewardRow {
         this.settledParts.push(ic);
         const lb = new BitmapLabel(s, 224, ROW.y + ROW.h / 2, text, 'label', color.ink);
         lb.setTextOrigin(0, 0.5);
-        lb.fitTo(text, 400);
+        lb.fitTo(text, right - 224);
         this.settledParts.push(lb);
       } else {
         const y = ROW.y + 18 + k * 36;
         const ic = this.iconFor(g, 28);
         ic.setPosition(190, y + 4);
         this.settledParts.push(ic);
-        this.settledParts.push(bodyFit(s, 216, y - 8, text, 'body', cssColor.ink, 400));
+        this.settledParts.push(bodyFit(s, 216, y - 8, text, 'body', cssColor.ink, right - 216));
       }
     });
-    // "Pick names" and "See in album" stay available after the pop-up (DR-141, DR-160).
-    const chipGrant = this.o.grants.find((g) => rewardWords(g).chip !== null);
-    if (chipGrant) {
-      const kind = rewardWords(chipGrant).chip;
+    if (chipGrant && chip) {
       this.chip = new Button(s, {
         id: kind === 'pick' ? 'reward-pick' : 'reward-album',
-        rect: { x: 628, y: 304, w: 160, h: 56 },
-        label: kind === 'pick' ? t('rewards.pick') : t('rewards.seeAlbum'),
+        rect: chip,
+        label: chipLabel,
         variant: 'primary',
         focus: this.o.focus,
         onActivate: () =>
