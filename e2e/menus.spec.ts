@@ -36,8 +36,23 @@ async function explained(page: Page, what: string, wait: () => Promise<unknown>)
             requestAnimationFrame(() =>
               requestAnimationFrame(() => {
                 clearTimeout(t);
+                const game = window.__ants?.game;
+                const live = game?.scene.getScenes(true).map((sc) => ({
+                  key: sc.scene.key,
+                  now: Math.round(sc.time.now),
+                  paused: sc.time.paused,
+                }));
                 done({
                   frames: true,
+                  loop: game && {
+                    fps: Math.round(game.loop.actualFps),
+                    delta: Math.round(game.loop.delta),
+                    running: game.loop.running,
+                    focus: game.hasFocus,
+                    rotate: window.__ants?.rotate.state,
+                  },
+                  scenes: live,
+                  visibility: document.visibilityState,
                   scene: hook?.scene,
                   ready: hook?.ready,
                   facts: hook?.facts(),
