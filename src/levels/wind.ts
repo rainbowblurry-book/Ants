@@ -16,15 +16,15 @@
  */
 import { WIND_K } from '../sim/physics.ts';
 import type { Rng } from '../sim/rng.ts';
+import { roundOfTurn } from '../sim/turn.ts';
 import {
   CompositeWind,
   LevelWind,
   type Vec2,
+  WIND_MAX_LEVEL,
   type WindField,
   type WindGauge,
-  WIND_MAX_LEVEL,
 } from '../sim/wind.ts';
-import { roundOfTurn } from '../sim/turn.ts';
 import type { LevelWindSpec, WindFieldSpec } from './schema.ts';
 
 export class ScriptedWind implements WindField {
