@@ -429,6 +429,13 @@ test.describe('CP1 fixes (HUD, Level 0, Dot cards)', () => {
     await toPlayerAim(page);
     await expect
       .poll(async () => (await page.evaluate(() => window.__hud?.state().campaign)) ?? null)
+      .toMatchObject({ dot: { id: 'teach' }, gaugeRing: true });
+    // On a slow phone the card may already have collapsed to the bubble after its 8 s (DR-151);
+    // H reopens it (DR-121, OVR-042).
+    const mode = await page.evaluate(() => window.__hud?.state().campaign?.dot?.mode);
+    if (mode === 'bubble') await page.keyboard.press('h');
+    await expect
+      .poll(async () => (await page.evaluate(() => window.__hud?.state().campaign)) ?? null)
       .toMatchObject({ dot: { id: 'teach', mode: 'open' }, gaugeRing: true });
     // Seen once (a `tip.` unlock, OVR-036).
     expect((await saveOf(page)).unlocks).toContain('tip.teach.1');

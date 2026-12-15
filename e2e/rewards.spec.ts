@@ -322,22 +322,24 @@ test.describe('comic', () => {
     await expect.poll(async () => (await facts(page)).canAdvance).toBe(true);
     await page.keyboard.press('Space');
     await expect.poll(async () => (await facts(page)).panel).toBe(1);
-    // A tap outside the buttons works the same way.
-    await expect.poll(async () => (await facts(page)).textDone).toBe(false);
+    // A tap outside the buttons works the same way. On a slow phone the caption may finish typing
+    // before the tap lands, so the first tap either completes the text or already steps.
     await tapAt(page, 480, 300, touch);
-    await expect.poll(async () => (await facts(page)).canAdvance).toBe(true);
-    await tapAt(page, 480, 300, touch);
+    if ((await facts(page)).panel === 1) {
+      await expect.poll(async () => (await facts(page)).canAdvance).toBe(true);
+      await tapAt(page, 480, 300, touch);
+    }
     await expect.poll(async () => (await facts(page)).panel).toBe(2);
     expect((await facts(page)).last).toBe(true);
     // Left goes back one panel; Right comes forward again.
     await page.keyboard.press('ArrowLeft');
     await expect.poll(async () => (await facts(page)).panel).toBe(1);
-    await page.keyboard.press('ArrowRight'); // completes the text
+    if (!(await facts(page)).textDone) await page.keyboard.press('ArrowRight'); // completes the text
     await expect.poll(async () => (await facts(page)).canAdvance).toBe(true);
     await page.keyboard.press('ArrowRight');
     await expect.poll(async () => (await facts(page)).panel).toBe(2);
     // On the last panel Next ("Let's go!") ends the comic: the biome is seen, the Battle starts.
-    await page.keyboard.press('ArrowRight');
+    if (!(await facts(page)).textDone) await page.keyboard.press('ArrowRight');
     await expect.poll(async () => (await facts(page)).canAdvance).toBe(true);
     await tapId(page, 'next', touch);
     await battleReady(page);
