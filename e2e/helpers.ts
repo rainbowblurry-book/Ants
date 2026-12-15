@@ -65,3 +65,42 @@ export async function saveShot(page: Page, info: TestInfo, name: string): Promis
     writeFileSync(join(out, file), buf);
   }
 }
+
+/**
+ * Waits until the menu button `id` exists and nothing that covers its centre is still mid-tween
+ * (a card popping in, a row revealing, a confirm card scaling up). On CI's slowest runners a tap
+ * aimed at a button's final rect during its pop-in misses it. Looping tweens (pulses, idles) are
+ * ignored. A wait that runs out is not a failure: the tap goes ahead and the test's own check
+ * reports what happened.
+ */
+export async function settledTarget(page: Page, id: string): Promise<void> {
+  await page.waitForFunction((i) => window.__menu?.ids().includes(i) === true, id, {
+    timeout: 10_000,
+  });
+  await page
+    .waitForFunction(
+      (i) => {
+        const menu = window.__menu;
+        const game = window.__ants?.game;
+        const r = menu?.rect(i);
+        if (!menu || !game || !r) return true;
+        if (!menu.modalSettled()) return false;
+        const cx = r.x + r.w / 2;
+        const cy = r.y + r.h / 2;
+        for (const sc of game.scene.getScenes(true)) {
+          for (const tw of sc.tweens.getTweens()) {
+            if (tw.isInfinite || tw.data.some((d) => (d as { repeat?: number }).repeat === -1))
+              continue;
+            for (const t of tw.targets as { getBounds?: () => Phaser.Geom.Rectangle }[]) {
+              const b = t?.getBounds?.();
+              if (b?.contains(cx, cy)) return false;
+            }
+          }
+        }
+        return true;
+      },
+      id,
+      { timeout: 10_000, polling: 'raf' },
+    )
+    .catch(() => undefined);
+}

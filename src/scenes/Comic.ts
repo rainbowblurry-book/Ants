@@ -234,6 +234,8 @@ export class Comic extends MenuScene {
       this.setCaptionChars(0);
     }
     this.facts.textDone = this.phase === 'done';
+    // The cooldown has just started: report it now, not at the next frame's update.
+    this.facts.canAdvance = false;
   }
 
   /** A greedy word wrap that keeps the line breaks fixed, so the reveal never re-wraps. */

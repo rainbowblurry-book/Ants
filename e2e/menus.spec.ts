@@ -8,7 +8,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { BattleHook } from '../src/scenes/Battle';
 import type { MenuHook } from '../src/ui/menu';
-import { cssPoint } from './helpers';
+import { cssPoint, settledTarget } from './helpers';
 
 declare global {
   interface Window {
@@ -110,8 +110,7 @@ const facts = (page: Page): Promise<Facts> => page.evaluate(() => window.__menu?
 async function tapId(page: Page, id: string, touch: boolean): Promise<void> {
   // A confirm card pops in from 0.9 scale: a tap before it settles can land on the scrim,
   // which only closes the card (seen on slow CI runners).
-  await page.waitForFunction((i) => window.__menu?.ids().includes(i) === true, id);
-  await page.waitForFunction(() => window.__menu?.modalSettled() === true);
+  await settledTarget(page, id);
   const r = await page.evaluate((i) => window.__menu?.rect(i) ?? null, id);
   if (!r) throw new Error(`no rect ${id}`);
   const p = await cssPoint(page, r.x + r.w / 2, r.y + r.h / 2, true);

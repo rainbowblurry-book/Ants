@@ -9,7 +9,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { BattleHook } from '../src/scenes/Battle';
 import type { MenuHook } from '../src/ui/menu';
-import { cssPoint } from './helpers';
+import { cssPoint, settledTarget } from './helpers';
 
 declare global {
   interface Window {
@@ -65,6 +65,7 @@ const facts = (page: Page): Promise<Facts> => page.evaluate(() => window.__menu?
 const ids = (page: Page): Promise<string[]> => page.evaluate(() => window.__menu?.ids() ?? []);
 
 async function tapId(page: Page, id: string, touch: boolean): Promise<void> {
+  await settledTarget(page, id);
   const r = await page.evaluate((i) => window.__menu?.rect(i) ?? null, id);
   if (!r) throw new Error(`no rect ${id}`);
   await tapAt(page, r.x + r.w / 2, r.y + r.h / 2, touch);
@@ -446,7 +447,7 @@ test.describe('wardrobe', () => {
       expect(row.w).toBe(224);
       expect(replay.x - (row.x + row.w)).toBeGreaterThanOrEqual(8);
     }
-    await tapId(page, 'tab-name', touch);
+    await tapUntil(page, 'tab-name', touch, async () => (await facts(page)).tab === 'name');
     await tapId(page, 'name-change', touch);
     await expect.poll(async () => await ids(page)).toContain('nick-6');
     await tapId(page, 'nick-6', touch); // Peanut (J43)
