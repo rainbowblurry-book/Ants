@@ -1,21 +1,24 @@
 # Handoff: ANTS! build → CP1 gate (stage 8) + CP2 (stage 9 batch 1) in parallel; roadmap to v1.0.0 approved
-Seq: 19 | Date: 2026-12-15 | Branch@commit: build/stage-08-campaign @75e8793 (CP1 awaiting green desktop CI); build/stage-09-biomes (CP2 builders running) | main@f6b4667 | Status: in progress (CP1 gate + CP2)
+Seq: 20 | Date: 2026-12-15 | Branch@commit: build/stage-08-campaign @61b626e (CP1, awaiting green desktop CI) · build/stage-09-biomes @37ec6c0 (CP2) · wip/cp2-boss-loop @4803150 · audio/stage-10 @9ab6bbd | main@f6b4667 | Status: in progress; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume)
 Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
-Active session: https://claude.ai/code/session_01MKXPHavThvVvHyWsn23YSk (building since 2026-12-14; hourly self-nudge trig_01CsA2ddotqh3WCWDJSmQkxc into this session only). If this session is still building, do not start a second build.
+Active session: https://claude.ai/code/session_01MKXPHavThvVvHyWsn23YSk. The hourly self-nudge (trig_01CsA2ddotqh3WCWDJSmQkxc) is DISABLED by the owner's request (2026-12-15): after a usage-limit stop, do nothing until the owner says go.
 
 ## Goal
 Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Completion Mission", 2026-12-14), following `docs/ROADMAP.md` (CP0–CP11 = HANDOFF stages 7–13). Work continuously; stop only for real owner decisions, real-device tests, irreversible actions or missing access.
 
 ## State
-- CP0 done (main@f6b4667). CP1 (stage 8) is built, reviewed (6 lenses) and fixed on `build/stage-08-campaign`: unit 834 green, lint, tsc, local e2e 209/209. CI: test job and both phone e2e jobs green; desktop e2e still loses some mouse clicks (see Open questions). Merge to main waits only for a green CI.
-- Logged this session: OVR-037..043 (levels, rewards/screens, Seed Bundle Q-18 option A, Phaser fps OVR-040, CP1 screen and HUD fixes, J50 envelope/wind flip/door gust/one Preview try). PROGRESS has the stage 8 entry. The M2 checklist page is written (`ToUser/checklists/stage-08.html`), not yet published (publish after the merge to main, then add C-08 to TODO.md).
-- CP2 started early (owner 2026-12-15: don't wait on CI): branch `build/stage-09-biomes` from stage 8 @75e8793, with three background builders in worktrees: boss loop (`src/sim/boss.ts`, telegraph HUD, boss ids `boss.biome2`/`boss.biome3`), biomes 2–3 content (L11–L30, kits, rewards, comics), and audio (stage 10, `src/audio/` only, owner refinement 3). Merge their worktree branches into `build/stage-09-biomes` when they report; merge stage 8 into it after any stage 8 fix.
-- Waiting on owner (non-blocking): C-07, Q-18, R-09, R-07, R-02, branch deletion.
+- **Resume point (everything is on GitHub):**
+  - `build/stage-08-campaign` @61b626e: CP1 (stage 8) built, reviewed, fixed. Unit 834, lint, tsc, local e2e 209/209. CI: test + both phone e2e green; desktop e2e was re-running (infra failure before tests on the first try). Merge to main waits only for a green desktop job.
+  - `build/stage-09-biomes` @37ec6c0: stage 8 + Biomes 2–3 (L11–L30, kits, rewards, comics; OVR-044). Unit 887 green.
+  - `wip/cp2-boss-loop` @4803150: the boss loop (`src/sim/boss.ts`, HUD boss plate/telegraph, `e2e/boss.spec.ts` unrun), based on 75e8793, NOT yet joined with Biomes 2–3 (conflict in `src/levels/schema.ts`; L20/L30 boss blocks must become id-only; S'more updraft must act on the `column` wind; en.json). A subagent was doing that join in its worktree when this was written: if its commit is not on GitHub, redo the join from `wip/cp2-boss-loop` (merge `build/stage-09-biomes` into it).
+  - `audio/stage-10` @9ab6bbd: stage 10 audio on top of stage 9 @37ec6c0's parent line (cherry-picked onto 75e8793-based stage 9); unit 868 green. Integrates only at a checkpoint boundary (owner refinement 3). It uses two wiring points (main.ts + 3 lines in Battle.ts): log as an OVR at integration. Not listened to by ear yet.
+- Logged this session: OVR-037..044. PROGRESS has the stage 8 entry. The M2 checklist page `ToUser/checklists/stage-08.html` is written, not yet published (publish after the merge to main, add C-08 to TODO.md). Contact sheet for L11–L30: `ToUser/checklists/stage-09-b1-levels.png`.
+- Waiting on owner (non-blocking): C-07, Q-18, R-09, R-07, R-02, branch deletion; the L30 updraft doc conflict (DR-053 ×2 vs DR-032 "grows to 700") goes to TODO as a question with the boss loop.
 
 ## Decisions (with why)
 - Owner 2026-12-14: Q-01 A, Q-02 A, Q-03 A, Q-17 B (OVR-031..034). D16 stays a visible gate (`ANT_ART_APPROVED = false`); never claim owner approval or a device test.
 - M2: publish the playtest checklist and keep building (owner). Reviews: 6-lens at M2, after all biomes, at the RC; 2-reviewer focused review after other stages.
-- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-044). No paid services.
+- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-045). No paid services.
 
 ## Do
 - Recovery = the repo: push every green chunk; update this file at every checkpoint.
@@ -38,18 +41,18 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - "Playwright plays L1 to a win" uses `__battle.knockOut`, not aimed shots (noted in PROGRESS).
 - `levels:validate` / `levels:sheet` need `node --experimental-transform-types`.
 
-## Next steps
-1. Read CI on the stage 8 head (`gh api repos/rainbowblurry-book/Ants/commits/<sha>/check-runs`, job logs: grep `state: ` and `SETTLE-TIMEOUT`); fix the remaining desktop click loss in the game (not by retries), push, repeat until green.
-2. CP1 gate: ff-merge `build/stage-08-campaign` → main after green CI; check the Pages deploy; publish `ToUser/checklists/stage-08.html` (publish_files + declare_capabilities db, collection `answers`), add C-08 to TODO.md; PROGRESS "Next step" → CP2; owner pushes tag `m2-campaign`.
-3. CP2: when each background builder reports, merge its worktree branch into `build/stage-09-biomes`, run tsc/lint/unit, log its OVR candidates (next free OVR-044), join the boss ids with the L20/L30 boss blocks, then build + full e2e, 2-reviewer review, CI, ff-merge.
-4. Audio (stage 10) joins the active branch only at a checkpoint boundary (owner refinement 3).
-5. Then CP3 (biomes 4–5) per ROADMAP.
+## Next steps (only after the owner's go-ahead)
+1. Stage 8 CI: `gh api repos/rainbowblurry-book/Ants/commits/61b626e/check-runs`. If desktop e2e still fails, read its log (`state: ` lines now include `presses` = the button pointer trace and `leaving` = {left, fading}) and fix the cause in the game, not by retries. When green: ff-merge `build/stage-08-campaign` → main, check the Pages deploy, publish the stage 8 checklist (publish_files + declare_capabilities db `answers`), add C-08 to TODO.md, PROGRESS "Next step" → CP2.
+2. CP2: join the boss loop with Biomes 2–3 (see State), log the boss OVRs (OVR-045+: id-only boss block vs PLAN §8, cue timing, flip/away rules, phase-2 +1 as ×3, cluster details, wording), merge stage 8 into stage 9 after any stage 8 fix, build + full local e2e (incl. `e2e/boss.spec.ts` and the comic routing after L10), 2-reviewer review, CI, ff-merge to main. Save a screenshot of each boss fight (HANDOFF stage 9 acceptance).
+3. Integrate `audio/stage-10` at the CP2 boundary; add a listen test to the next checklist.
+4. Then CP3 (biomes 4–5) per ROADMAP.
 
 ## Key files & links
 - `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-038 last logged).
 - `ToUser/TODO.md` (C-07, R-09). Live: https://rainbowblurry-book.github.io/Ants/ · CI: https://github.com/rainbowblurry-book/Ants/actions
 
 ## Previous handoffs
+- seq 19 (2026-12-15): CP1 gate pending desktop CI; CP2 builders started.
 - seq 18 (2026-12-15): CP1 in progress on build/stage-08-campaign.
 - seq 17 (2026-12-14): CP0 in progress on build/stage-07-menus.
 - seq 16 (2026-12-14): owner answered C-06 (redraw ants); on build/stage-06-bot-ai only.
