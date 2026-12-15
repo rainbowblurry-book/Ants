@@ -120,6 +120,8 @@ export interface BlastAnt extends DamageTarget {
   team: number;
   /** False once knocked out; KO'd ants are not hit. */
   active: boolean;
+  /** A blast never takes this ant below this HP (Level 0 Practice: 1, DR-058). */
+  floor?: number;
 }
 
 export interface BlastSpec {
@@ -166,7 +168,7 @@ export function applyBlast(blast: BlastSpec, ants: BlastAnt[], dealt: number[]):
     if (dmg === 0) continue;
     dealt[i] = (dealt[i] ?? 0) + dmg;
     const before = a.hp;
-    a.hp = self ? nonLethal(a.hp, dmg) : Math.max(0, a.hp - dmg);
+    a.hp = self ? nonLethal(a.hp, dmg) : Math.max(a.floor ?? 0, a.hp - dmg);
     const v = knockbackVelocity(blast.x, blast.y, a, dmg);
     hits.push({ ant: i, dmg: before - a.hp, vx: v.x, vy: v.y });
   }

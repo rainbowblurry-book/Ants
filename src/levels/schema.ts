@@ -120,7 +120,7 @@ export interface PracticeRules {
   playerFloorHp: number;
   /** "Next" shows after this player turn. */
   nextAfterTurn: number;
-  /** Sneak Shot: one trial shot each, per ant (DR-070, DR-009). */
+  /** Sneak Shot: one trial shot each, per team (DR-152, J39). */
   sneakShots: Partial<Record<WeaponId, number>>;
   /** The greyed chips' unlock levels (DR-070 ruling: 14 / 24 / 34). */
   sneakUnlocks: Partial<Record<WeaponId, number>>;

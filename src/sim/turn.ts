@@ -27,6 +27,7 @@ import { type Ammo, collectPickups, type Pickup, type PickupKind } from './picku
 import type { Rng } from './rng.ts';
 import type { TerrainGrid } from './terrain.ts';
 import { fire, type Shot, stepShot, WEAPON_IDS, type World } from './weapons/index.ts';
+import type { WeaponId } from './weapons/types.ts';
 
 export type Phase = 'turnStart' | 'aim' | 'fire' | 'resolve' | 'turnEnd' | 'matchEnd';
 
@@ -70,6 +71,22 @@ export interface Drop {
   x: number;
 }
 
+/** Level 0 Practice (DR-070): a team's knocked-out ants pop back up with `hp` at TurnEnd. */
+export interface PopBack {
+  team: number;
+  hp: number;
+}
+
+/**
+ * Level 0 Sneak Shot (DR-070, DR-152): at the TurnEnd that closes `team`'s `afterTurn`-th turn,
+ * `ammo` is added to that team's pool (one trial shot each of Grub, Roller and Plop, per team).
+ */
+export interface BonusAmmo {
+  team: number;
+  afterTurn: number;
+  ammo: Partial<Record<WeaponId, number>>;
+}
+
 export interface TurnRules {
   /** TurnStart length in ticks. */
   turnStartTicks: number;
@@ -90,6 +107,10 @@ export interface TurnRules {
   /** The y the dew rises from: the world bottom, or the water line (J20). */
   dewBaseY: number;
   drops: Drop[];
+  /** Level 0 Practice: sparring rivals pop back up (DR-070). */
+  popBack: PopBack | null;
+  /** Level 0 Practice: the Sneak Shot ammo (DR-070, DR-152). */
+  bonusAmmo: BonusAmmo | null;
 }
 
 export function defaultRules(grid: TerrainGrid): TurnRules {
@@ -105,6 +126,8 @@ export function defaultRules(grid: TerrainGrid): TurnRules {
     capRound: SD_ROUND_CAP,
     dewBaseY: grid.h,
     drops: [],
+    popBack: null,
+    bonusAmmo: null,
   };
 }
 
@@ -134,6 +157,8 @@ export type MatchEvent =
   | { tick: number; kind: 'dew'; y: number }
   | { tick: number; kind: 'drop'; pickup: PickupKind; x: number; y: number | null }
   | { tick: number; kind: 'pickup'; ant: number; pickup: PickupKind }
+  | { tick: number; kind: 'popBack'; ant: number; hp: number }
+  | { tick: number; kind: 'bonusAmmo'; team: number }
   | { tick: number; kind: 'forceSettle' }
   | { tick: number; kind: 'end'; result: MatchResult };
 
@@ -151,6 +176,8 @@ export interface TurnHost {
   /** Finished shots, newest last. */
   shots: Shot[];
   events: MatchEvent[];
+  /** The level's kit: a Seed Bundle restocks only these (DR-052, DR-072). Absent: every weapon. */
+  kit?: readonly WeaponId[];
 }
 
 /** The team's next ant in fixed order after `last`, skipping knocked-out ants (DR-041). */
@@ -424,7 +451,7 @@ export class TurnMachine {
         a.vy = 0;
       }
       if (!isActive(a)) continue;
-      for (const kind of collectPickups(a, world.pickups, host.ammo[a.team] as Ammo)) {
+      for (const kind of collectPickups(a, world.pickups, host.ammo[a.team] as Ammo, host.kit)) {
         host.events.push({ tick: world.tick, kind: 'pickup', ant: i, pickup: kind });
       }
       if (a.state !== 'ground' || antSpeed(a) >= SETTLE_SPEED) moving = true;
@@ -659,9 +686,45 @@ export class TurnMachine {
         host.events.push({ tick: world.tick, kind: 'drop', pickup: d.kind, x: d.x, y: restY });
       }
     }
+    this.level0TurnEnd(host);
     this.result = this.judge(host, closesRound && round >= this.rules.capRound);
     this.turnEndLen = turnEndTicks(this.koThisTurn > 0, dew, drop);
     this.enter(host, 'turnEnd');
+  }
+
+  /**
+   * Level 0 Practice at TurnEnd (DR-070): sparring rivals that were knocked out pop back up with
+   * their HP (so Part 1 never ends by itself), and the Sneak Shot ammo arrives after the
+   * player's 3rd turn. Both run before the win check.
+   */
+  private level0TurnEnd(host: TurnHost): void {
+    const pop = this.rules.popBack;
+    if (pop) {
+      const ants = host.world.ants;
+      for (let i = 0; i < ants.length; i++) {
+        const a = ants[i] as Ant;
+        if (a.team !== pop.team || isActive(a)) continue;
+        // Back on its feet where it fell: the normal physics settles it (it never left the grid:
+        // Practice has a floor bottom and no dew).
+        a.state = 'air';
+        a.hp = pop.hp;
+        a.vx = 0;
+        a.vy = 0;
+        a.apexY = a.y;
+        a.bounced = false;
+        a.ownJump = false;
+        a.waterTicks = 0;
+        a.koBy = undefined;
+        this.wasActive[i] = true;
+        host.events.push({ tick: host.world.tick, kind: 'popBack', ant: i, hp: pop.hp });
+      }
+    }
+    const bonus = this.rules.bonusAmmo;
+    if (bonus && this.team === bonus.team && this.turnsTaken[bonus.team] === bonus.afterTurn) {
+      const pool = host.ammo[bonus.team] as Ammo;
+      for (const id of WEAPON_IDS) pool[id] += bonus.ammo[id] ?? 0;
+      host.events.push({ tick: host.world.tick, kind: 'bonusAmmo', team: bonus.team });
+    }
   }
 
   /** Win, draw or play on (DR-044). */

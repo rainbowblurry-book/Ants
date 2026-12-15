@@ -23,7 +23,7 @@ import {
   type TurnRules,
 } from '../sim/turn.ts';
 import { WEAPON_IDS } from '../sim/weapons/types.ts';
-import { LEVEL_SIZE, type LevelFile } from './schema.ts';
+import { LEVEL_SIZE, type LevelFile, type PracticeRules } from './schema.ts';
 import type { LoadedLevel } from './store.ts';
 import { levelWind } from './wind.ts';
 
@@ -114,7 +114,30 @@ export function levelRules(file: LevelFile, relaxed: boolean): Partial<TurnRules
   }
   // J20: the dew rises from the water line on a water level.
   if (file.bottom === 'water' && file.waterY !== null) rules.dewBaseY = file.waterY;
+  const p = file.practice;
+  if (p) Object.assign(rules, practiceRules(p));
   return rules;
+}
+
+/**
+ * Level 0 Part 1 (DR-058, DR-070): it never ends by itself and the player can't lose, so there
+ * is no dew and no round cap (Part 1 ends on Next); knocked-out sparring rivals pop back up at
+ * `rivalPopHp`; the Sneak Shot ammo (one each, for the player's team, DR-152) arrives at the
+ * TurnEnd of the player's `nextAfterTurn`-th turn, when the Dot card offers it.
+ */
+export function practiceRules(p: PracticeRules): Partial<TurnRules> {
+  return {
+    dewFromRound: Number.POSITIVE_INFINITY,
+    warnRound: Number.POSITIVE_INFINITY,
+    capRound: Number.POSITIVE_INFINITY,
+    popBack: { team: 1, hp: p.rivalPopHp },
+    bonusAmmo: { team: 0, afterTurn: p.nextAfterTurn, ammo: { ...p.sneakShots } },
+  };
+}
+
+/** Level 0 Practice: the player's ants stop at `playerFloorHp` (DR-058); null elsewhere. */
+export function levelHpFloor(file: LevelFile): (number | null)[] | null {
+  return file.practice ? [file.practice.playerFloorHp, null] : null;
 }
 
 export interface LevelMatchOptions {
@@ -126,7 +149,10 @@ export interface LevelMatchOptions {
 export function levelMatchConfig(level: LoadedLevel, opts: LevelMatchOptions): MatchConfig {
   const file = level.file;
   const terrain = levelGrid(level);
+  const floor = levelHpFloor(file);
   return {
+    kit: file.kit.slice(),
+    ...(floor ? { hpFloor: floor } : {}),
     seed: opts.seed,
     levelId: opts.levelId,
     terrain,
