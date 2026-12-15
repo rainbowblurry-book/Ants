@@ -462,4 +462,4 @@ These are AI-generated (Gemini) images, used **as reference only**. They are nev
 - **GitHub Pages:** done by the user (Settings → Pages → Source: "GitHub Actions").
 
 ## Next step
-**Stage 7, menus, Setup and the campaign map,** after the owner's stage 6 checklist (C-06). Apply the D13–D16 answers first: D15 A means building the small ▲ ▼; D16 approval means `ANT_ART_APPROVED = true` and DR-007b.
+**Stage 8 (CP1), the M2 campaign slice:** the level mask compiler and validator (J50 spawn rule) with the `levels` test, Level 0 practice and the L70 Preview (ai-cap assert 9, OVR-023), the Jungle kit and L1–L10, rewards (album, Wardrobe, nicknames) and the Comic scene, the Q-01..03 sim changes (OVR-031..033) with new replay fixtures, and the OVR-021 late-solve fix. The owner's stage 7 checklist (C-07) is non-blocking.
