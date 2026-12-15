@@ -73,8 +73,8 @@ function plan(over: Partial<BotPlan> = {}): BotPlan {
   };
 }
 
-/** A job that is done after `steps` calls to `step`. */
-function fakeJob(p: BotPlan, steps: number): BotPlanJob {
+/** A job that is done after `steps` calls to `step`; `reaimed` stands in for OVR-021's re-aim. */
+function fakeJob(p: BotPlan, steps: number, reaimed?: (late: number) => BotPlan): BotPlanJob {
   let n = 0;
   let sims = 0;
   return {
@@ -83,8 +83,8 @@ function fakeJob(p: BotPlan, steps: number): BotPlanJob {
       n++;
       sims += max;
     },
-    reaim() {
-      return p;
+    reaim(late: number) {
+      return reaimed ? reaimed(late) : p;
     },
     get done() {
       return n >= steps;
@@ -98,10 +98,10 @@ function fakeJob(p: BotPlan, steps: number): BotPlanJob {
   };
 }
 
-function setup(p: BotPlan, jobSteps = 1) {
+function setup(p: BotPlan, jobSteps = 1, reaimed?: (late: number) => BotPlan) {
   const cfg = { team: 1, level: 40, boss: false };
   const m = new Match(versusMatch(botSetup(defaultTwoPlayer(), cfg), 42));
-  const start = vi.fn(() => fakeJob(p, jobSteps));
+  const start = vi.fn(() => fakeJob(p, jobSteps, reaimed));
   const after = vi.fn((mem: BotMemory, _p: BotParams, _o: ShotOutcome) => ({
     ...mem,
     rattled: true,
@@ -239,6 +239,21 @@ describe('BotPlayer (DR-066 timing through the player command path)', () => {
     const aimTick = m.tick;
     expect(until(() => m.phase === 'fire')).toBe(true);
     expect((fireOf(m)?.tick ?? 0) - aimTick).toBeGreaterThanOrEqual(40 + p.settleTicks);
+  });
+
+  it('a late solve fires the plan re-aimed for the ticks already gone (OVR-021)', () => {
+    const p = plan({ thinkTicks: 5 });
+    const lates: number[] = [];
+    const s = setup(p, 40, (late) => {
+      lates.push(late);
+      return { ...p, powerMille: 610 };
+    });
+    humanTurnIfFirst(s);
+    const { m, until } = s;
+    expect(until(() => m.phase === 'fire')).toBe(true);
+    expect(lates.length).toBe(1);
+    expect(lates[0]).toBeGreaterThan(p.thinkTicks);
+    expect(fireOf(m)).toMatchObject({ angleDeci: 400, powerMille: 610 });
   });
 
   it('walks with walk, then walk 0 after move.ticks, then faces and aims', () => {

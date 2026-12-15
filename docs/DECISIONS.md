@@ -2922,6 +2922,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Change:** the solver is sliced by sim count (`job.step(maxSims)`, `BOT_SIMS_PER_FRAME = 48` = 1,200 / 25). 25 frames stays the desktop target. On a slow phone the solve takes more frames; if it is still running when the DR-066 think time ends, the think lasts until it is done. The hard caps stay: 1,200 sims a turn, ≤ 250 a weapon (≤ 120 with 5 or more weapons). No accuracy is cut.
 - **Update 2026-12-10 (review P-1):** the Battle scene now runs the solver one sim at a time under a 3 ms deadline a frame (`thinkFor`), because the averaged budget let frames reach 12–35 ms. Re-measured over 20 stand-in-arena turns at level 90 (desktop node): solve 55 ms median, 85 ms p90, 151 ms max; 456–498 sims. At 3 ms a frame that is about 18 frames median (max 50) on desktop. On a phone about 4× slower (an estimate, not measured on a device): about 73 frames (1.2 s) median and up to about 200 frames (3.4 s). DR-066 think time is 0.8 s at level 100 and 1.8 s at level 1, so a high-level bot on a slow phone usually thinks about 0.4 s longer than DR-066 says, and in the worst turns up to about 2.5 s longer. R-02 (the owner's phone speed) and stage 13 measure it on a real device.
 - **Known limit (verification review, 2026-12-10):** the solver plans the shot for the fire tick it expects (`fireDelay`). When the solve runs late, `BotDriver` shifts the script, so the shot flies in the wind of a later tick than the one simulated. With `LevelWind` (constant within a turn, the only wind before stage 8) this changes nothing. With a tick-dependent wind (Oscillate, gusts) a slow phone would make the bot slightly less accurate. Fix before stage 8 ships such a wind: when late, re-run the power search for the chosen candidate at the real fire tick (a few sims).
+- **Known limit fixed 2026-12-15 (stage 8):** `BotPlanJob.reaim(lateBy)` re-runs the chosen candidate at the real fire tick (2 sims). If the landing moved more than 1 px it re-searches the power at the same angle from the planned power (at most 8 sims) and moves the fired power by the same delta, so the error model's offset is kept. In a constant wind the plan is unchanged. The Battle bot driver and the headless bot match both call it; tests in `tests/solver.test.ts` and `tests/bot-player.test.ts`.
 - **Impact:** `src/ai/solver.ts`, `src/ai/bot.ts` (`BotDriver`, `BOT_SIMS_PER_FRAME`), the Battle bot driver, `tests/solver.test.ts`.
 - **Tier:** G (on a slow phone a high-level bot usually thinks about 0.4 s longer than DR-066 says, up to about 2.5 s in the worst turns).
 - **Status:** approved by the owner 2026-12-10 (D13 A). Applied since stage 6.
@@ -3023,7 +3024,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Change (made precise by the owner, ROADMAP refinement 4):** a fall that **starts from the ant's own intentional hop or back-flip** does no fall damage. A launch by a weapon or knockback, walking off a ledge, and terrain dug away under the ant keep the normal fall rules. Tests cover each case, and a mutation that drops the "own hop" condition must fail them.
 - **Impact:** `src/sim` movement and fall damage; replay fixtures change.
 - **Tier:** G (approved by the owner).
-- **Status:** approved 2026-12-14; built in CP1 (stage 8) with new replay fixtures.
+- **Status:** approved 2026-12-14. Built 2026-12-15 (stage 8): an `ownJump` flag on the ant, set by hop and back-flip, cleared by any other launch and on landing; tests in `tests/movement.test.ts`. No replay fixture pinned the changed results, so none was regenerated.
 - **Revert plan:** remove the own-jump flag from the fall check.
 
 ## OVR-032 · Mound Plop fills on water (Q-02 A)
@@ -3032,7 +3033,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Change:** a Plop that lands on water does not fizzle; it fills as on land.
 - **Impact:** `src/sim` weapons; replay fixtures change.
 - **Tier:** G (approved by the owner).
-- **Status:** approved 2026-12-14; built in CP1 (stage 8).
+- **Status:** approved 2026-12-14. Built 2026-12-15 (stage 8) with tests in `tests/weapons.test.ts`.
 - **Revert plan:** restore the fizzle for the Plop.
 
 ## OVR-033 · Dewdrop uses the BOUNCY material bounce (Q-03 A)
@@ -3041,7 +3042,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Change:** on BOUNCY ground the Dewdrop uses the material bounce 0.85; elsewhere 0.55 as before.
 - **Impact:** `src/sim` weapons and collision; replay fixtures change.
 - **Tier:** G (approved by the owner).
-- **Status:** approved 2026-12-14; built in CP1 (stage 8).
+- **Status:** approved 2026-12-14. Built 2026-12-15 (stage 8) with tests in `tests/weapons.test.ts`.
 - **Revert plan:** use 0.55 on every material again.
 
 ## OVR-034 · No double-tap to find your ant (Q-17 B)
