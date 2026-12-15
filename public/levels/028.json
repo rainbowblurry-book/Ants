@@ -1,0 +1,52 @@
+{
+  "id": 28,
+  "biome": 3,
+  "slot": "twist",
+  "name": null,
+  "seed": 28,
+  "size": [960, 540],
+  "mask": "levels/028.mask",
+  "checksum": "5f4fda47",
+  "terrain": {
+    "kit": "camp",
+    "base": { "preset": "ridge", "baseY": 298, "amp": 28, "rough": 300 },
+    "stamps": [
+      { "id": "sawdustPile", "x": 360, "y": 238, "flip": false, "w": 150, "h": 50 },
+      { "id": "tent", "x": 500, "y": 180, "flip": false, "w": 160, "h": 120 },
+      { "id": "sawdustPile", "x": 640, "y": 236, "flip": false, "w": 140, "h": 50 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 180 },
+    { "team": 0, "x": 270 },
+    { "team": 1, "x": 750 },
+    { "team": 1, "x": 830 },
+    { "team": 1, "x": 905 }
+  ],
+  "rival": { "colony": "marshmallow-marauders", "ai": 28 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 1, "step": 1, "every": 1 },
+      { "type": "column", "x": 420, "halfWidth": 70, "strength": 500, "dir": -1 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 3, "pollen": 2, "grub": 2, "roller": 2 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 8,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Camp: Level max 1 (step 1 every turn, Jungle Home's, the docs give none) plus the campfire smoke updraft, a Column of 500 px/s² with half-width 70 at x 420.",
+    "Twist (DR-051): sawdust piles on both sides of a bouncy tent."
+  ]
+}

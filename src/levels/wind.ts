@@ -9,6 +9,9 @@
  * round 4 on each round is +4 or −4, the sign drawn on the `wind` stream when
  * the round is first needed (one turn ahead, so the telegraph is exact).
  *
+ * The Camp's smoke updraft is a DR-032 Column (src/sim/wind.ts `ColumnWind`) at an authored x:
+ * it depends on the shot's x but not on the tick, so it too is the same whenever the bot fires.
+ *
  * Every field here is constant within a turn (set at turn start, not by the
  * tick), so the bot's plan is exact whenever it fires (OVR-021).
  *
@@ -18,6 +21,7 @@ import { WIND_K } from '../sim/physics.ts';
 import type { Rng } from '../sim/rng.ts';
 import { roundOfTurn } from '../sim/turn.ts';
 import {
+  ColumnWind,
   CompositeWind,
   LevelWind,
   type Vec2,
@@ -151,9 +155,30 @@ export class FlipWind implements WindField {
   }
 }
 
+type ColumnFieldSpec = Extract<WindFieldSpec, { type: 'column' }>;
+
+function column(f: ColumnFieldSpec): ColumnWind {
+  return new ColumnWind({
+    x: f.x,
+    halfWidth: f.halfWidth,
+    strength: f.strength,
+    dir: f.dir,
+    ...(f.every !== undefined ? { everyNTurns: f.every } : {}),
+    ...(f.phase !== undefined ? { phase: f.phase } : {}),
+  });
+}
+
+/** The level's Column fields (DR-032), always on, for a check on the starting terrain (the validator). */
+export function columnFields(spec: LevelWindSpec): ColumnWind[] {
+  return spec.fields
+    .filter((f): f is ColumnFieldSpec => f.type === 'column')
+    .map((f) => column({ ...f, every: 1, phase: 0 }));
+}
+
 function field(f: WindFieldSpec): WindField {
   if (f.type === 'script') return new ScriptedWind(f.levels, f.thenAbs);
   if (f.type === 'gust') return new GustWind(f.chancePct, f.abs);
+  if (f.type === 'column') return column(f);
   return new LevelWind({
     maxAbs: f.max,
     maxStep: f.step,
@@ -177,6 +202,8 @@ export function maxWindAbs(spec: LevelWindSpec): number {
   for (const f of spec.fields) {
     if (f.type === 'level') sum += f.max;
     else if (f.type === 'gust') sum += f.abs;
+    // A Column pulls up or down only: no horizontal level.
+    else if (f.type === 'column') continue;
     else sum += Math.max(f.thenAbs, ...f.levels.map((v) => (v < 0 ? -v : v)));
   }
   return Math.min(5, sum);

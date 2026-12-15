@@ -417,9 +417,10 @@ export class Comic extends MenuScene {
       this.svc.update((s) => markComicSeen(s.comicsSeen, this.dataIn.biome));
       if (level !== undefined) {
         // A browser back already took its history entry, so the Battle is a step forward again.
+        const weapon = this.dataIn.weapon;
         this.goTo(
           SCENE.battle,
-          { kind: 'campaign', level },
+          { kind: 'campaign', level, ...(weapon ? { weapon } : {}) },
           source === 'browser' ? 'forward' : 'replace',
         );
         return;

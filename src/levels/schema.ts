@@ -19,6 +19,7 @@
  * - `notes`: authoring notes (stage hand-offs).
  * - `tagline`, `windHint`, `hint`: the J48 locale keys (optional; null where the docs give no text).
  * - wind `gust` fields and `flipRound` (CP1 review A5; see src/levels/wind.ts).
+ * - wind `column` fields: the DR-032 Column (The Camp's smoke updraft), at an authored x.
  * - `boss`: just `{ "id": "boss.biomeN" }` (stage 9): the PLAN §8 block's numbers (hp, phases,
  *   loop, trick, cue, cluster, escorts) live once, in the boss table of src/sim/boss.ts.
  *
@@ -32,7 +33,7 @@ import type { WeaponId } from '../sim/weapons/types.ts';
 export const LEVEL_SIZE = [960, 540] as const;
 
 export type LevelSlot = 'teach' | 'test' | 'twist' | 'rest' | 'boss' | 'practice' | 'preview';
-export type KitId = 'jungle' | 'porch-standin';
+export type KitId = 'jungle' | 'clearing' | 'camp' | 'porch-standin';
 export type Level0Part = 'practice' | 'preview';
 
 /** A stamp placed on the base terrain (DR-025). x, y, w, h in world px. */
@@ -83,7 +84,21 @@ export type WindFieldSpec =
     }
   | { type: 'script'; levels: number[]; thenAbs: number }
   /** A DR-032 gust turn: `chancePct`% of turns blow ±`abs` for the whole turn. */
-  | { type: 'gust'; chancePct: number; abs: number };
+  | { type: 'gust'; chancePct: number; abs: number }
+  /**
+   * A DR-032 Column (J9 smoothstep falloff): a vertical pull of `strength` px/s² (weapon factor 1)
+   * centred on `x`, falling to 0 at ±`halfWidth`; `dir` −1 pulls up (an updraft). Active on 1 turn
+   * in `every` (default 1 = always), on the turns where turn % every = `phase` (default 0).
+   */
+  | {
+      type: 'column';
+      x: number;
+      halfWidth: number;
+      strength: number;
+      dir: 1 | -1;
+      every?: number;
+      phase?: number;
+    };
 
 export interface LevelWindSpec {
   fields: WindFieldSpec[];

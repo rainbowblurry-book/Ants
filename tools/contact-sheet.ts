@@ -2,15 +2,16 @@
  * Level contact sheet (DR-025, PLAN §8: "a contact sheet per biome supports
  * review").
  *
- *   node tools/contact-sheet.ts [out.png]   (npm run levels:sheet)
+ *   node tools/contact-sheet.ts [out.png] [--biomes 2,3]   (npm run levels:sheet)
  *
  * Draws every catalog level from its checked-in mask: each material in its
  * placeholder terrain palette fill (no surface band or outline),
  * the DR-120 HUD hit rects at W 960 (both hands) as dark outlines, and each
  * spawn as a marker in its team colour (a taller one for a boss) with the
  * hurtbox-sized box above the feet. Two columns at half size, in catalog order
- * (Level 0 practice, preview, then L1 to L10). Writes to `contact-sheets/`
- * (gitignored) unless a path is given.
+ * (Level 0 practice, preview, then L1 on). `--biomes` keeps only the campaign
+ * levels of those biomes (one sheet per biome batch, DR-197). Writes to
+ * `contact-sheets/` (gitignored) unless a path is given.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -73,8 +74,14 @@ export function encodePng(w: number, h: number, rgb: Uint8Array): Buffer {
   ]);
 }
 
-export function renderSheet(): { w: number; h: number; rgb: Uint8Array } {
-  const levels = loadAllLevels();
+export function renderSheet(biomes: readonly number[] | null = null): {
+  w: number;
+  h: number;
+  rgb: Uint8Array;
+} {
+  const levels = loadAllLevels().filter(
+    (l) => biomes === null || (l.file.id > 0 && biomes.includes(l.file.biome)),
+  );
   const tw = 960 / SCALE;
   const th = 540 / SCALE;
   const rows = Math.ceil(levels.length / COLS);
@@ -127,8 +134,13 @@ export function renderSheet(): { w: number; h: number; rgb: Uint8Array } {
 }
 
 function main(): void {
-  const out = process.argv[2] ?? join(ROOT, 'contact-sheets', 'biome1.png');
-  const { w, h, rgb } = renderSheet();
+  const args = process.argv.slice(2);
+  const at = args.indexOf('--biomes');
+  const biomes = at >= 0 ? (args[at + 1] ?? '').split(',').map(Number) : null;
+  const rest = args.filter((_, i) => at < 0 || (i !== at && i !== at + 1));
+  const name = biomes ? `biomes-${biomes.join('-')}.png` : 'levels.png';
+  const out = rest[0] ?? join(ROOT, 'contact-sheets', name);
+  const { w, h, rgb } = renderSheet(biomes);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, encodePng(w, h, rgb));
   console.log(`contact sheet: ${out} (${w}x${h})`);

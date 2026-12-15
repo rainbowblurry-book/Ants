@@ -170,8 +170,9 @@ export interface HudState {
     phase: number;
     /** The plate is drawn (it replaces the Team B pill). */
     plate: boolean;
-    next: { trick: string; level: number | null } | null;
-    active: { trick: string; level: number | null; roundsLeft: number } | null;
+    /** `level`: the wind level it sets (null for an updraft); `mul`: the updraft multiplier (1 otherwise). */
+    next: { trick: string; level: number | null; mul: number } | null;
+    active: { trick: string; level: number | null; mul: number; roundsLeft: number } | null;
     /** The ghost level on the wind readout, or null. */
     ghost: number | null;
     /** The effects row's chips, "next:…" / "solid:…" for boss chips. */
@@ -717,6 +718,8 @@ export class Hud extends Phaser.Scene {
         return 'hop';
       case 'dewdrop':
       case 'pollen':
+      case 'grub':
+      case 'roller':
       case 'sneak':
       case 'hint':
         return 'weapon';
@@ -1139,7 +1142,7 @@ export class Hud extends Phaser.Scene {
     this.startTimer();
     this.link.weapon[this.team] = w;
     if (this.team === L0_PLAYER) this.clearNew(w);
-    if (w === 'dewdrop' || w === 'pollen') this.tipInput(w);
+    if (w === 'dewdrop' || w === 'pollen' || w === 'grub' || w === 'roller') this.tipInput(w);
   }
 
   /** The Sneak Shot chip state of a weapon for the player in Practice, or null. */
@@ -1990,11 +1993,14 @@ export class Hud extends Phaser.Scene {
                   segments: b.segments,
                   phase: b.phase,
                   plate: this.bossPlate?.visible ?? false,
-                  next: b.next ? { trick: b.next.name, level: b.next.level } : null,
+                  next: b.next
+                    ? { trick: b.next.name, level: b.next.level, mul: b.next.mul }
+                    : null,
                   active: b.active
                     ? {
                         trick: b.active.name,
                         level: b.active.level,
+                        mul: b.active.mul,
                         roundsLeft: b.active.roundsLeft,
                       }
                     : null,

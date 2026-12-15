@@ -113,7 +113,7 @@ test('Level 10: boss plate, then the cue: banner, Next chip and ghost arrow a tu
   // the dashed Next chip; the banner names her and the cue.
   await expect.poll(async () => (await bossState(page))?.chips ?? []).toContain('next:Leaf gust');
   const s = await bossState(page);
-  expect(s?.next).toEqual({ trick: 'leafGust', level: -3 });
+  expect(s?.next).toEqual({ trick: 'leafGust', level: -3, mul: 1 });
   expect(s?.ghost).toBe(-3);
   await expect
     .poll(async () => page.evaluate(() => window.__hud?.state().noticeText ?? ''))

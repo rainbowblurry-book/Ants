@@ -89,11 +89,15 @@ export interface CampaignResult {
   rewards?: Grant[];
 }
 
-/** Start data of the Comic scene (DR-110). `level` is the Battle a first play goes on to. */
+/**
+ * Start data of the Comic scene (DR-110). `level` is the Battle a first play goes on to, and
+ * `weapon` the tray slot that Battle pre-selects (the Pollen card's "Try it" into L11, DR-142).
+ */
 export interface ComicData {
   biome: number;
   mode: ComicMode;
   level?: number;
+  weapon?: WeaponId;
 }
 
 /** Start data of the Album: the page to open ("See in album"), and the screen it came from (history depth). */

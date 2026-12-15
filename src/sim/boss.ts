@@ -31,7 +31,9 @@
  *   boss's next own turn: one full turn between the cue and the trick (DR-053, HANDOFF stage 9).
  * - **Trick.** At the start of the boss's trick turn (`bossTrick`) the telegraphed value takes
  *   over: a wind level is set for `rounds` rounds (2 × rounds turns, a round being one turn each,
- *   DR-044), or the updraft is multiplied. The boss's own plain shot flies in it; its AI reads
+ *   DR-044), or the level's Column fields (the updraft; L30's smoke column) pull `mul` times as
+ *   hard (a level with no Column has nothing to multiply). The gauge carries it exactly:
+ *   `columnMul` now and `nextColumnMul` from the cue on (src/sim/wind.ts `WindGauge`). The boss's own plain shot flies in it; its AI reads
  *   the true wind (DR-063). The trick ends early at the boss's cluster turn ("the wind decays
  *   back", R4).
  * - **Cluster.** On the cluster turn (`bossCluster`) the boss's FIRE launches the DR-037 cluster:
@@ -62,7 +64,14 @@ import {
   type TurnMachine,
 } from './turn.ts';
 import type { ClusterSpec, WeaponId, World } from './weapons/types.ts';
-import { type Vec2, WIND_MAX_LEVEL, type WindField, type WindGauge } from './wind.ts';
+import {
+  ColumnWind,
+  CompositeWind,
+  type Vec2,
+  WIND_MAX_LEVEL,
+  type WindField,
+  type WindGauge,
+} from './wind.ts';
 
 export const BOSS_IDS = ['boss.biome1', 'boss.biome2', 'boss.biome3'] as const;
 export type BossId = (typeof BOSS_IDS)[number];
@@ -282,6 +291,13 @@ export function trickValue(trick: TrickDef, away: 1 | -1, windNow: number): Tric
 
 // --------------------------------------------------------------------- wind
 
+/** The Column fields of a wind (a Column, or the Columns of a Composite, at any depth). */
+export function columnsOf(w: WindField): ColumnWind[] {
+  if (w instanceof ColumnWind) return [w];
+  if (w instanceof CompositeWind) return w.children.flatMap(columnsOf);
+  return [];
+}
+
 /**
  * The level's wind with the boss's trick on top (DR-032: "a scheduled gust or amplifier on the
  * same fields"). The inner field keeps its own schedule (and its `wind` stream draws) under the
@@ -289,10 +305,13 @@ export function trickValue(trick: TrickDef, away: 1 | -1, windNow: number): Tric
  */
 export class BossWind implements WindField {
   readonly inner: WindField;
+  /** The level's Column fields (DR-032 updrafts) inside `inner`: what an updraft trick multiplies. */
+  readonly columns: readonly ColumnWind[];
   private readonly fight: BossFight;
 
   constructor(inner: WindField, fight: BossFight) {
     this.inner = inner;
+    this.columns = columnsOf(inner);
     this.fight = fight;
   }
 
@@ -304,7 +323,12 @@ export class BossWind implements WindField {
     const a = this.inner.accel(x, y, tick);
     const t = this.fight.active;
     if (!t) return a;
-    if (t.level === null) return { x: a.x, y: a.y * t.mul };
+    if (t.level === null) {
+      // Updraft ×mul: the Columns' pull counts mul times; the rest of the wind is untouched.
+      let col = 0;
+      for (const c of this.columns) col += c.accel(x).y;
+      return { x: a.x, y: a.y + (t.mul - 1) * col };
+    }
     return { x: t.level * WIND_K, y: a.y };
   }
 
@@ -313,8 +337,11 @@ export class BossWind implements WindField {
     const t = this.fight.active;
     const out: WindGauge = { ...g };
     if (t && t.level !== null) out.level = t.level;
+    if (t && t.level === null) out.columnMul = t.mul;
     const next = this.fight.nextLevel();
     if (next !== null) out.next = next;
+    const mul = this.fight.nextColumnMul();
+    if (mul !== 1) out.nextColumnMul = mul;
     return out;
   }
 }
@@ -426,19 +453,33 @@ export class BossFight implements TurnBoss {
   }
 
   /**
-   * The horizontal level the boss sets for the next turn, or null when the level's own wind
-   * blows then (the gauge's exact `next`, DR-031).
+   * The trick in force on the next turn, or null when the level's own wind blows then: the
+   * trick still running past this turn, or the cued trick if the boss's trick turn is next.
    */
-  nextLevel(): number | null {
+  private nextTrick(): { level: number | null; mul: number } | null {
     const m = this.machine;
     if (!m) return null;
     const bossNext = isActive(this.bossAnt) && this.nextAntIndex(m) === this.ant;
     if (bossNext && this.nextStep === 'cluster') return null;
     const t = this.active;
-    if (t && t.turnsLeft > 1) return t.level;
+    if (t && t.turnsLeft > 1) return t;
     const p = this.pending;
-    if (bossNext && this.nextStep === 'trick' && p) return p.level;
+    if (bossNext && this.nextStep === 'trick' && p) return p;
     return null;
+  }
+
+  /**
+   * The horizontal level the boss sets for the next turn, or null when the level's own wind
+   * blows then (the gauge's exact `next`, DR-031).
+   */
+  nextLevel(): number | null {
+    return this.nextTrick()?.level ?? null;
+  }
+
+  /** The updraft multiplier on the next turn (the gauge's `nextColumnMul`), 1 when none. */
+  nextColumnMul(): number {
+    const t = this.nextTrick();
+    return t && t.level === null ? t.mul : 1;
   }
 
   // ------------------------------------------------------------ turn hooks

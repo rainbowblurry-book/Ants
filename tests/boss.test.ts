@@ -415,3 +415,69 @@ describe('Level 10: Big Mama Leafy plays the boss loop, the bot plays her turns'
     expect(again.boss?.stateNumbers()).toEqual(m.boss?.stateNumbers());
   });
 });
+
+describe("Level 30: Captain S'more's updraft acts on the level's smoke Column (DR-032, DR-053)", () => {
+  /** L30 as the campaign plays it, with short turns: every turn times out, nobody is hurt. */
+  function l30(): Match {
+    const cfg = campaignMatch(levelDef(30) as NonNullable<ReturnType<typeof levelDef>>, false);
+    return new Match({ ...cfg, rules: { ...cfg.rules, turnTicks: 30 } });
+  }
+
+  it('the cue puts ×2 in the gauge (nextColumnMul), then the Column pulls twice as hard, and only the Column', () => {
+    const m = l30();
+    const fight = m.boss as NonNullable<Match['boss']>;
+    expect(fight.def.id).toBe('boss.biome3');
+    // The level's real wind: a Level field plus the smoke Column at x 560 (500 px/s², up).
+    const [col] = fight.wind.columns;
+    expect(fight.wind.columns.length).toBe(1);
+    expect(col?.spec).toMatchObject({ x: 560, halfWidth: 70, strength: 500, dir: -1 });
+    const rows: { mul: number | undefined; next: number | undefined; active: boolean }[] = [];
+    const sample: { ay: number; ax: number; base: number; edge: number; edgeBase: number }[] = [];
+    play(m, 1, (mm) => {
+      const g = mm.world.wind.gauge(mm.tick);
+      rows.push({ mul: g.columnMul, next: g.nextColumnMul, active: fight.active !== null });
+    });
+    const cue = eventsOf(m, 'bossTelegraph')[0] as Ev<'bossTelegraph'>;
+    expect([cue.trick, cue.level, cue.mul]).toEqual(['smokeThickens', null, 2]);
+    // From the cue to the trick the gauge telegraphs ×2 exactly, and nothing is multiplied yet.
+    const cued = rows.slice(rows.findIndex((r) => r.next !== undefined));
+    expect(cued.length).toBeGreaterThan(60);
+    for (const r of cued.slice(0, -1))
+      expect(r).toEqual({ mul: undefined, next: 2, active: false });
+    // Trick on: sample the Column's centre and edge against the level's own wind.
+    for (let i = 0; i < 3; i++) {
+      const a = m.world.wind.accel(560, 300, m.tick);
+      const inner = fight.wind.inner.accel(560, 300, m.tick);
+      const e = m.world.wind.accel(600, 300, m.tick);
+      const eIn = fight.wind.inner.accel(600, 300, m.tick);
+      sample.push({ ay: a.y, ax: a.x - inner.x, base: inner.y, edge: e.y, edgeBase: eIn.y });
+      m.step();
+    }
+    expect(fight.active?.mul).toBe(2);
+    expect(m.world.wind.gauge(m.tick).columnMul).toBe(2);
+    for (const s of sample) {
+      expect(s.base).toBe(-500);
+      expect(s.ay).toBe(-1000);
+      expect(s.ax).toBe(0);
+      expect(s.edgeBase).toBeLessThan(0);
+      expect(s.edge).toBeCloseTo(2 * s.edgeBase, 9);
+    }
+    // Outside the Column there is nothing to multiply.
+    expect(m.world.wind.accel(200, 300, m.tick).y).toBe(0);
+  });
+
+  it('phase 2 cues ×3 on the same Column, and the gauge shows it', () => {
+    const m = l30();
+    const fight = m.boss as NonNullable<Match['boss']>;
+    const boss = m.ants[fight.ant] as NonNullable<Match['ants'][number]>;
+    play(m, 1);
+    boss.hp = 170;
+    while (eventsOf(m, 'bossPhase').length === 0) m.step();
+    const nexts = new Set<number | undefined>();
+    play(m, 2, (mm) => nexts.add(mm.world.wind.gauge(mm.tick).nextColumnMul));
+    expect(eventsOf(m, 'bossTelegraph').at(-1)?.mul).toBe(3);
+    expect(nexts.has(3)).toBe(true);
+    expect(fight.active?.mul).toBe(3);
+    expect(m.world.wind.accel(560, 300, m.tick).y).toBe(-1500);
+  });
+});

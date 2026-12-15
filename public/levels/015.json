@@ -1,0 +1,45 @@
+{
+  "id": 15,
+  "biome": 2,
+  "slot": "test",
+  "name": null,
+  "seed": 15,
+  "size": [960, 540],
+  "mask": "levels/015.mask",
+  "checksum": "b8a13031",
+  "terrain": {
+    "kit": "clearing",
+    "base": { "preset": "hills", "baseY": 286, "amp": 24, "rough": 300 },
+    "stamps": [
+      { "id": "sawdustPile", "x": 340, "y": 226, "flip": false, "w": 180, "h": 60 },
+      { "id": "hollowLog", "x": 520, "y": 230, "flip": false, "w": 150, "h": 76 },
+      { "id": "stump", "x": 660, "y": 206, "flip": false, "w": 56, "h": 100 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 100 },
+    { "team": 0, "x": 210 },
+    { "team": 1, "x": 740 },
+    { "team": 1, "x": 820 },
+    { "team": 1, "x": 900 }
+  ],
+  "rival": { "colony": "sawdust-sappers", "ai": 15 },
+  "wind": { "fields": [{ "type": "level", "max": 4, "step": 3, "every": 2 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4, "pollen": 3, "grub": 3 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 8,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Clearing: Level field max 4, step 3, rolled every 2 turns (a new wind each round)."
+  ]
+}
