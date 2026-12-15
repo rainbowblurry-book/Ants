@@ -3077,3 +3077,37 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-15.
 - **Revert plan:** reword in `en.json`; the numbers are constants in the files above.
+
+## OVR-037 · Stage 8 level authoring: builder choices
+- **Overrides:** fills gaps in DR-025, DR-056, DR-070, PLAN §6 and §8 (level authoring values the docs leave open).
+- **Reason:** the docs fix the pipeline, the rules and the per-level numbers, not the shapes, positions or every schema field.
+- **Change:**
+  - **Jungle materials:** leaves SOFT (leaf bridges 8 px), stumps and roots HARD (roots banked with SOIL), mounds SOIL; pebbles unused in Biome 1. Stamps: stump, root, leafBridge, loamMound, pit (carve), leafFort (HARD shell, SOFT core). Stamp shapes, sizes (optional `w`/`h` stamp fields), heightfield preset constants and spawn x are authoring.
+  - **Porch stand-in (Level 70 Preview only, until the Porch kit in CP4):** SOIL plank deck at y 300, HARD pot (trapezoid), SOFT mat, three 16x56 plank gaps, void bottom. Preview wind is calm (the docs give no door-gust schedule). Seeds: campaign = level id, Practice 0, Preview 64.
+  - **Practice:** wind 0 → 2 → 4 → ±4 read as one step per round; solid floor bottom; infinite ammo for the 3-weapon kit; no timer.
+  - **Drops:** L9 drops Seed Bundles (DR-048) on rounds 3/6/9 at x 330/480/640 for the coconut crates; L10 drops every 3 rounds at x 300/480/620; L10 Dewdrop sudden death at round 30.
+  - **Boss L10 until stage 9:** plays as a plain 300 HP boss plus 1 escort; boss and escort share one bot config with the boss's parameters (AI L+5). The trick loop is marked `trickBuilt: false`.
+  - **Schema fields added:** `ammo` value `'inf'`, `pickups[].round`, `suddenDeath`, a `practice` block, `teamHp [null, 60]`; colony ids `leafcutter-louts`, `porch-scouts`; names null (the docs give none).
+  - **Validator thresholds:** reach = the solver's best Seed shot deals ≥ 10 damage both ways at ±max wind (other ants, movement and terrain changes ignored); a thin feature is a leftover group of ≥ 12 cells after a 6x6 opening; spawn slope ≤ 12 px; spawns ≥ 60 px apart and still within 1 px after 120 ticks; J50 checked for both hands at every even width 960–1260.
+  - **Turn rules:** the 600 ms skippable TurnStart (DR-071) applies to L1–L10.
+  - **Not built:** the L7–L8 mid-level wind flip (no wind DR defines it).
+- **Impact:** `src/levels/*`, `public/levels/*`, `tools/mask-compiler.ts`, `tools/validate-levels.ts`, `tests/levels.test.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-15.
+- **Revert plan:** edit the recipe JSON and recompile (`npm run levels`); thresholds are constants in `src/levels/validate*`.
+
+## OVR-038 · Stage 8 rewards, album, Wardrobe and Comic: builder choices
+- **Overrides:** fills gaps in DR-071, DR-141, DR-142, DR-160..164, DR-110..112.
+- **Reason:** the docs list the rewards but not every slot rule, label or stand-in.
+- **Change:**
+  - **Save:** no version bump; rewards are `unlocks` ids (`weapon.*`, `trinket.*`, `sticker.page.N`, `sticker.brave-scout`, `dance.*`, `nickname.picker`, `gold.<id>`), the wardrobe stores `trinket` (a `gold.` prefix = the gold one is worn), `dance`, `nickname` (`nick.01`..`nick.12`). A level cleared before stage 8 earns its reward on its next win.
+  - **Gold:** only trinkets and sticker pages; "3-acorn clear" = this match's acorns; gold comes with the item or later as an upgrade. A turn-1 knock-out is a 3-acorn clear.
+  - **Album:** a sticker page earns all 6 slots at once; page 0 holds only Brave Scout; the NEW pill shows only on the page opened from "See in album", for that visit; slots take no keyboard focus (Left/Right flip pages).
+  - **First trinket** goes on ant 0 at once if it wears nothing. Pollen card on L10 auto-closes at 2800 ms; "Try it" passes `weapon:'pollen'` (Battle does not read it yet).
+  - **Copy not in the docs:** "New cap trinket", "New victory dance", "Ant nicknames", "Pick from 12 silly names", "Added to your album", "Try the Level 70 Preview". Sticker contents are `standin.sticker` "Sticker {n}".
+  - **Stand-ins:** trinket/sticker/dance icons and Comic panels are simple vector shapes (`src/ui/standins.ts`, `src/ui/comicArt.ts`); the trinket sits at a fixed spot (manifest `trinketAnchor: null`); dances tween the hero sprite.
+  - **Not built:** Wardrobe scroll, weapon-card crumbs and sound, the epilogue comic, trinkets on ants in Battle.
+- **Impact:** `src/game/rewards.ts`, `src/game/comic.ts`, `src/scenes/{Album,Wardrobe,Comic,Results,LevelSelect}.ts`, `src/ui/*`, `src/i18n/en.json`.
+- **Tier:** T.
+- **Status:** applied 2026-12-15.
+- **Revert plan:** reword in `en.json`; the rules are in `src/game/rewards.ts`.
