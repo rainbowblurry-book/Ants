@@ -173,6 +173,8 @@ export interface HudHook {
   builds(): number;
   /** Logical screen position of an ant's hurtbox centre. */
   antScreen(i: number): { x: number; y: number } | null;
+  /** The drawn bounds of a button's face (C1: `level0Next`), or null when it is not built. */
+  faceBounds(id: string): Rect | null;
 }
 
 declare global {
@@ -1799,6 +1801,12 @@ export class Hud extends Phaser.Scene {
       }),
       controls: () => [...this.L.controls],
       builds: () => this.buildCount,
+      faceBounds: (id) => {
+        const face = id === 'level0Next' ? this.nextBtn?.face : undefined;
+        if (!face?.scene) return null;
+        const b = face.getBounds();
+        return { x: b.x, y: b.y, w: b.width, h: b.height };
+      },
       antScreen: (i) => {
         const a = this.link.match.ants[i];
         return a ? worldToScreen(this.link.view(), a.x, a.y - ANT_CAPSULE.centreUp) : null;

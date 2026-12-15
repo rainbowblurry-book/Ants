@@ -263,3 +263,265 @@ test.describe('Level 0', () => {
     expect(errors).toEqual([]);
   });
 });
+
+/** A save with Levels 1–3 cleared and the Biome 1 comic seen: Level 4 is next. */
+const AFTER_L3 = {
+  v: 1,
+  progress: {
+    '1': { done: true, goals: 1, skipped: false, losses: 0, bestTurns: 6 },
+    '2': { done: true, goals: 1, skipped: false, losses: 0, bestTurns: 6 },
+    '3': { done: true, goals: 1, skipped: false, losses: 0, bestTurns: 8 },
+  },
+  level0: { p1Done: true, trialsUsed: [], previewResult: '' },
+  comicsSeen: ['1'],
+  unlocks: [],
+  wardrobe: {},
+};
+
+/** Samples a rect-returning probe on every frame for `ms`, in the page. */
+async function sampleFrames(
+  page: Page,
+  probe: 'next' | 'sign',
+  ms: number,
+): Promise<{ x: number; y: number; w: number; h: number; angle?: number }[]> {
+  return page.evaluate(
+    ({ probe, ms }) =>
+      new Promise<{ x: number; y: number; w: number; h: number; angle?: number }[]>((done) => {
+        const out: { x: number; y: number; w: number; h: number; angle?: number }[] = [];
+        const t0 = performance.now();
+        const step = () => {
+          const b =
+            probe === 'next'
+              ? (window.__hud?.faceBounds('level0Next') ?? null)
+              : ((window.__menu?.facts().signFace as
+                  | { x: number; y: number; w: number; h: number; angle: number }
+                  | null
+                  | undefined) ?? null);
+          if (b) out.push(b);
+          if (performance.now() - t0 < ms) requestAnimationFrame(step);
+          else done(out);
+        };
+        requestAnimationFrame(step);
+      }),
+    { probe, ms },
+  );
+}
+
+const centre = (r: { x: number; y: number; w: number; h: number }) => ({
+  x: r.x + r.w / 2,
+  y: r.y + r.h / 2,
+});
+
+test.describe('CP1 fixes (HUD, Level 0, Dot cards)', () => {
+  test('C1 + B8: the sign wiggles about its middle; its plate reads "Training" on 88x24', async ({
+    page,
+  }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const errors = await openMenus(page, touch);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    expect((await facts(page)).signPlate).toEqual({ w: 88, h: 24, text: 'Training' });
+    const hit = await page.evaluate(() => window.__menu?.rect('level0') ?? null);
+    if (!hit) throw new Error('no sign');
+    const samples = await sampleFrames(page, 'sign', 1500);
+    expect(samples.length).toBeGreaterThan(10);
+    const c = centre(hit);
+    for (const b of samples) {
+      const m = centre(b);
+      expect(Math.abs(m.x - c.x)).toBeLessThan(1);
+      expect(Math.abs(m.y - c.y)).toBeLessThan(1);
+    }
+    // It does wiggle (reduced motion is off in the test browsers).
+    const angles = samples.map((b) => b.angle ?? 0);
+    expect(Math.max(...angles) - Math.min(...angles)).toBeGreaterThan(0.5);
+    expect(errors).toEqual([]);
+  });
+
+  test('A3 + C1 + B12 + B5: a Practice replay: kit tray, the Next pulse stays put, N and H keys, Esc goes to the map', async ({
+    page,
+  }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const errors = await openMenus(page, touch, NEW_SAVE_DONE_P1);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    await tapId(page, 'level0', touch);
+    await expect.poll(async () => (await facts(page)).card).toBe('level0');
+    await tapId(page, 'practice', touch);
+    await battleReady(page);
+    const s = await page.evaluate(() => (window.__hud as HudHook).state());
+    // A3: the Practice kit (3 slots) before the Sneak Shot offer.
+    expect(s.tray).toEqual(['seed', 'dewdrop', 'pollen']);
+    expect(await page.evaluate(() => Object.keys(window.__hud?.rects() ?? {}))).not.toContain(
+      'slot3',
+    );
+    // B12: H closes the open Dot card (as a tap on it does).
+    await expect
+      .poll(async () => (await page.evaluate(() => window.__hud?.state().level0?.dot)) ?? null)
+      .toMatchObject({ mode: 'open' });
+    const before = (await page.evaluate(() => window.__hud?.state().level0?.dot)) ?? null;
+    await page.keyboard.press('h');
+    const after = (await page.evaluate(() => window.__hud?.state().level0?.dot)) ?? null;
+    expect(after).not.toEqual(before);
+    await passToNext(page);
+    // C1: the Next pill pops and pulses about its own middle.
+    const r = await page.evaluate(() => window.__hud?.rects().level0Next ?? null);
+    if (!r) throw new Error('no Next');
+    const samples = await sampleFrames(page, 'next', 1400);
+    expect(samples.length).toBeGreaterThan(10);
+    for (const b of samples) {
+      expect(Math.abs(centre(b).x - centre(r).x)).toBeLessThan(1);
+      expect(Math.abs(centre(b).y - centre(r).y)).toBeLessThan(1);
+    }
+    expect(
+      Math.max(...samples.map((b) => b.w)) - Math.min(...samples.map((b) => b.w)),
+    ).toBeGreaterThan(2);
+    // A3: the chips join the tray once offered (DR-152: 3, then 6).
+    await toPlayerAim(page);
+    await expect
+      .poll(async () => (await page.evaluate(() => window.__hud?.state().tray)) ?? [])
+      .toEqual(['seed', 'dewdrop', 'pollen', 'grub', 'roller', 'plop']);
+    expect(await page.evaluate(() => Object.keys(window.__hud?.rects() ?? {}))).toContain('slot5');
+    // B12: N is Next.
+    await page.keyboard.press('n');
+    await scene(page, 'results');
+    expect((await facts(page)).card).toBe('ready');
+    // B5: a replay is not pushed into Level 1: Esc (or Skip, or back) goes to the map.
+    await page.keyboard.press('Escape');
+    await scene(page, 'levelSelect');
+    expect(errors).toEqual([]);
+  });
+
+  test('B5: Skip on a replayed Practice Ready card goes to the map', async ({ page }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const errors = await openMenus(page, touch, NEW_SAVE_DONE_P1);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    await tapId(page, 'level0', touch);
+    await expect.poll(async () => (await facts(page)).card).toBe('level0');
+    await tapId(page, 'practice', touch);
+    await battleReady(page);
+    await passToNext(page);
+    await page.keyboard.press('n');
+    await scene(page, 'results');
+    await tapId(page, 'ready-skip', touch);
+    await scene(page, 'levelSelect');
+    expect(errors).toEqual([]);
+  });
+
+  test('A1 + A3: Level 1 has one Seed slot, the tutorial Dot card and the gauge highlight', async ({
+    page,
+  }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const seed = { ...NEW_SAVE_DONE_P1, comicsSeen: ['1'] };
+    const errors = await openMenus(page, touch, seed);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    await tapId(page, 'node1', touch);
+    await expect.poll(async () => (await facts(page)).selected).toBe(1);
+    await tapId(page, 'play', touch);
+    await battleReady(page);
+    const s = await page.evaluate(() => (window.__hud as HudHook).state());
+    expect(s.tray).toEqual(['seed']);
+    const keys = await page.evaluate(() => Object.keys(window.__hud?.rects() ?? {}));
+    expect(keys).toContain('slot0');
+    expect(keys).not.toContain('slot1');
+    expect(s.campaign?.cards).toEqual(['teach']);
+    await toPlayerAim(page);
+    await expect
+      .poll(async () => (await page.evaluate(() => window.__hud?.state().campaign)) ?? null)
+      .toMatchObject({ dot: { id: 'teach', mode: 'open' }, gaugeRing: true });
+    // Seen once (a `tip.` unlock, OVR-036).
+    expect((await saveOf(page)).unlocks).toContain('tip.teach.1');
+    expect(errors).toEqual([]);
+  });
+
+  test('A1 + C3: Level 4 opens with the Dewdrop card; Try it picks Dewdrop; New! tag', async ({
+    page,
+  }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const errors = await openMenus(page, touch, AFTER_L3);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    await tapId(page, 'node4', touch);
+    await expect.poll(async () => (await facts(page)).selected).toBe(4);
+    await tapId(page, 'play', touch);
+    await battleReady(page);
+    let s = await page.evaluate(() => (window.__hud as HudHook).state());
+    expect(s.tray).toEqual(['seed', 'dewdrop']);
+    expect(s.campaign).toMatchObject({ weaponCard: 'dewdrop', newTag: 'dewdrop' });
+    expect(s.weapon).toBe('seed');
+    const r = await page.evaluate(() => window.__hud?.rects().wcardTry ?? null);
+    if (!r) throw new Error('no Try it');
+    const p = await cssPoint(page, r.x + r.w / 2, r.y + r.h / 2);
+    if (touch) await page.touchscreen.tap(p.x, p.y);
+    else await page.mouse.click(p.x, p.y);
+    await expect
+      .poll(
+        async () => (await page.evaluate(() => window.__hud?.state().campaign?.weaponCard)) ?? null,
+      )
+      .toBeNull();
+    s = await page.evaluate(() => (window.__hud as HudHook).state());
+    // C3: the "Try it" start weapon (DR-142) is the one picked; picking it clears New!.
+    expect(s.weapon).toBe('dewdrop');
+    expect(s.campaign?.newTag).toBeNull();
+    const save = await saveOf(page);
+    expect(save.unlocks).toEqual(expect.arrayContaining(['tip.wcard.dewdrop', 'tip.new.dewdrop']));
+    await toPlayerAim(page);
+    await expect
+      .poll(async () => (await page.evaluate(() => window.__hud?.state().campaign?.dot)) ?? null)
+      .toMatchObject({ id: 'dewdrop' });
+    expect(errors).toEqual([]);
+  });
+
+  test('A1: "Retry with a hint" shows the hint card and pulses the suggested weapon', async ({
+    page,
+  }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const seed = {
+      ...AFTER_L3,
+      progress: {
+        ...AFTER_L3.progress,
+        '4': { done: false, goals: 0, skipped: false, losses: 2 },
+      },
+      unlocks: ['tip.wcard.dewdrop'],
+    };
+    const errors = await openMenus(page, touch, seed);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    await tapId(page, 'node4', touch);
+    await expect.poll(async () => (await facts(page)).selected).toBe(4);
+    await tapId(page, 'play', touch);
+    await battleReady(page);
+    await page.evaluate(() => window.__battle?.knockOut(0));
+    await scene(page, 'results');
+    await page.waitForFunction(() => window.__menu?.facts().live === true);
+    await tapId(page, 'hint', touch);
+    await battleReady(page);
+    const s = await page.evaluate(() => (window.__hud as HudHook).state());
+    expect(s.campaign).toMatchObject({ cards: ['hint'], pulse: 'dewdrop', weaponCard: null });
+    await toPlayerAim(page);
+    await expect
+      .poll(async () => (await page.evaluate(() => window.__hud?.state().campaign)) ?? null)
+      .toMatchObject({ dot: { id: 'hint', mode: 'open' }, pulsing: true });
+    expect(errors).toEqual([]);
+  });
+
+  test('C3: the Preview team bars are full at 300 (player) and 120 (2 × 60 rivals)', async ({
+    page,
+  }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const errors = await openMenus(page, touch, NEW_SAVE_DONE_P1);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    await tapId(page, 'level0', touch);
+    await expect.poll(async () => (await facts(page)).card).toBe('level0');
+    await tapId(page, 'preview', touch);
+    await expect.poll(async () => await ids(page)).toContain('intro-go');
+    await page.keyboard.press('Enter');
+    await battleReady(page);
+    const s = await page.evaluate(() => (window.__hud as HudHook).state());
+    expect(s.teamMax).toEqual([300, 120]);
+    expect(s.tray).toHaveLength(6);
+    expect(errors).toEqual([]);
+  });
+});
