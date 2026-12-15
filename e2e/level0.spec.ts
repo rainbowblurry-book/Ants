@@ -452,6 +452,18 @@ test.describe('CP1 fixes (HUD, Level 0, Dot cards)', () => {
     await tapId(page, 'node4', touch);
     await expect.poll(async () => (await facts(page)).selected).toBe(4);
     await tapId(page, 'play', touch);
+    // The card closes itself after 2200 ms (DR-142): on a slow CI runner that passes before the
+    // test can tap. Hold the HUD's clock from its first frame so the tap reaches an open card.
+    await page.waitForFunction(
+      () => {
+        const hud = window.__ants?.game.scene.getScene('hud');
+        if (!hud?.sys.isActive()) return false;
+        hud.time.paused = true;
+        return true;
+      },
+      null,
+      { polling: 'raf', timeout: 20_000 },
+    );
     await battleReady(page);
     let s = await page.evaluate(() => (window.__hud as HudHook).state());
     expect(s.tray).toEqual(['seed', 'dewdrop']);
@@ -467,6 +479,10 @@ test.describe('CP1 fixes (HUD, Level 0, Dot cards)', () => {
         async () => (await page.evaluate(() => window.__hud?.state().campaign?.weaponCard)) ?? null,
       )
       .toBeNull();
+    await page.evaluate(() => {
+      const hud = window.__ants?.game.scene.getScene('hud');
+      if (hud) hud.time.paused = false;
+    });
     s = await page.evaluate(() => (window.__hud as HudHook).state());
     // C3: the "Try it" start weapon (DR-142) is the one picked; picking it clears New!.
     expect(s.weapon).toBe('dewdrop');

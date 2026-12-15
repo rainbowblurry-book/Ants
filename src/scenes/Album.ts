@@ -136,6 +136,7 @@ export class Album extends MenuScene {
     }
     // 320 ms: scaleX 1 to 0 in 160, swap, 0 to 1 in 160.
     this.flipping = true;
+    this.facts.flipping = true;
     const half = motionMs(160);
     this.tweens.add({
       targets: this.pageLayer,
@@ -150,6 +151,7 @@ export class Album extends MenuScene {
           duration: half,
           onComplete: () => {
             this.flipping = false;
+            this.facts.flipping = false;
           },
         });
       },

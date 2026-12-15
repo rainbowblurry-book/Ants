@@ -108,6 +108,9 @@ test('a Level 40 bot thinks, aims, fires its plan and hands the turn back', asyn
       }
       b.stepTicks(1);
     }
+    // Hold the loop until the mirror check below: game time follows real time (OVR-040), so a slow
+    // screenshot would otherwise let the bot finish aiming and fire.
+    (window.__ants as NonNullable<Window['__ants']>).game.loop.sleep();
     return { phases, crosshair, bar, wobbled, wobbleDeci: b.bot()?.plan?.wobbleDeci ?? 0 };
   });
   expect(aim.phases).toContain('aim');

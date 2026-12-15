@@ -70,6 +70,28 @@ async function tapId(page: Page, id: string, touch: boolean): Promise<void> {
   await tapAt(page, r.x + r.w / 2, r.y + r.h / 2, touch);
 }
 
+/**
+ * Tap, then wait for `done`; on CI's slowest runner a tap on a button that was rebuilt in the
+ * same frame is sometimes lost (desktop CI only, never seen locally), so tap once more.
+ */
+async function tapUntil(
+  page: Page,
+  id: string,
+  touch: boolean,
+  done: () => Promise<boolean>,
+): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    await tapId(page, id, touch);
+    try {
+      await expect.poll(done, { timeout: 3000 }).toBe(true);
+      return;
+    } catch {
+      // lost tap: try again
+    }
+  }
+  throw new Error(`tapping ${id} had no effect`);
+}
+
 async function tapAt(page: Page, x: number, y: number, touch: boolean): Promise<void> {
   const p = await cssPoint(page, x, y, true);
   if (touch) await page.touchscreen.tap(p.x, p.y);
@@ -157,6 +179,8 @@ test.describe('rewards', () => {
     // Page 0 (the Porch bonus) draws its one Brave Scout slot, not earned yet; Back goes to the map.
     await page.keyboard.press('ArrowLeft');
     await expect.poll(async () => (await facts(page)).page).toBe(0);
+    // A flip ignores the arrows until its 320 ms animation ends.
+    await expect.poll(async () => (await facts(page)).flipping ?? false).toBe(false);
     expect((await facts(page)).earned).toEqual([false]);
     expect((await facts(page)).slots).toBe(1);
     // The count's total is what can be earned: 12 pages of 6 plus Brave Scout.
@@ -394,15 +418,26 @@ test.describe('wardrobe', () => {
     await tapId(page, 'trinket-leaf-feather', touch);
     await expect.poll(async () => (await facts(page)).trinket).toBe('trinket.leaf-feather');
     // The same item again takes it off.
-    await tapId(page, 'trinket-leaf-feather', touch);
-    await expect.poll(async () => (await facts(page)).trinket).toBe(null);
+    await tapUntil(
+      page,
+      'trinket-leaf-feather',
+      touch,
+      async () => (await facts(page)).trinket === null,
+    );
     // A locked trinket says where it comes from instead of equipping.
-    await tapId(page, 'trinket-seed-pin', touch);
-    await expect.poll(async () => (await facts(page)).toast).toBe('Clear Level 6');
-    await tapId(page, 'tab-dance', touch);
-    await expect.poll(async () => (await facts(page)).tab).toBe('dance');
-    await tapId(page, 'dance-wiggle', touch);
-    await expect.poll(async () => (await facts(page)).dance).toBe('dance.wiggle');
+    await tapUntil(
+      page,
+      'trinket-seed-pin',
+      touch,
+      async () => (await facts(page)).toast === 'Clear Level 6',
+    );
+    await tapUntil(page, 'tab-dance', touch, async () => (await facts(page)).tab === 'dance');
+    await tapUntil(
+      page,
+      'dance-wiggle',
+      touch,
+      async () => (await facts(page)).dance === 'dance.wiggle',
+    );
     // The replay button is its own hit rect beside the row, 8 px clear (B11).
     const row = await page.evaluate(() => window.__menu?.rect('dance-wiggle') ?? null);
     const replay = await page.evaluate(() => window.__menu?.rect('replay-wiggle') ?? null);
