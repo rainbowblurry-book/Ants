@@ -8,6 +8,10 @@
  * live, the Pollen weapon card (DR-142) shows first on L10, the hero wears ant 0's trinket
  * (DR-162) and plays its dance once (DR-164). Not built yet (stage 9): the boss sequence and
  * the biome-complete card. Rewards are saved when the match is decided (matchEnd.ts, DR-140).
+ *
+ * Level 0 (DR-153, DR-154): after Part 1 the Ready card (then the Preview intro card); after the
+ * Preview its win or lose card with the one reward (saved in Battle when the match is decided),
+ * or the replay card that saved nothing. Both lead to the Level 1 flow.
  */
 
 /** STAND-IN trinket anchor on the hero (DR-162): just outside the sprite, until the ant art has per-frame anchors. */
