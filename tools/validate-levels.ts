@@ -173,10 +173,17 @@ export function thinProblems(grid: TerrainGrid): string[] {
   return out;
 }
 
-/** Rule 4: covered air pockets lower than 48 px. */
+/** Rule 4: covered air pockets lower than 48 px (one report per run of columns). */
 export function tunnelProblems(grid: TerrainGrid): string[] {
   const out: string[] = [];
+  let open: { x0: number; y: number; low: number } | null = null;
+  const close = (x: number) => {
+    if (open) out.push(`tunnel ${open.low} px high at x ${open.x0}..${x - 1}, y ${open.y}`);
+    open = null;
+  };
   for (let x = 0; x < grid.w; x++) {
+    let low = Number.POSITIVE_INFINITY;
+    let at = 0;
     let y = 0;
     while (y < grid.h) {
       if (grid.solidAt(x, y)) {
@@ -186,15 +193,16 @@ export function tunnelProblems(grid: TerrainGrid): string[] {
       const y0 = y;
       while (y < grid.h && !grid.solidAt(x, y)) y++;
       const covered = y0 > 0 && grid.solidAt(x, y0 - 1);
-      const floored = grid.solidAt(x, y);
-      if (covered && floored && y - y0 < MIN_TUNNEL_PX) {
-        out.push(`tunnel ${y - y0} px high at x ${x}, y ${y0}`);
-        // One report per pocket is enough: skip the rest of its columns.
-        while (x + 1 < grid.w && !grid.solidAt(x + 1, y0) && grid.solidAt(x + 1, y0 - 1)) x++;
-        break;
+      if (covered && grid.solidAt(x, y) && y - y0 < MIN_TUNNEL_PX && y - y0 < low) {
+        low = y - y0;
+        at = y0;
       }
     }
+    if (low === Number.POSITIVE_INFINITY) close(x);
+    else if (open) open.low = Math.min(open.low, low);
+    else open = { x0: x, y: at, low };
   }
+  close(grid.w);
   return out;
 }
 

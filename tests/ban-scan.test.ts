@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { scan } from '../tools/ban-scan.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const DIRS = ['src/sim', 'src/ai'];
+const DIRS = ['src/sim', 'src/ai', 'src/levels'];
 /** Files outside those folders that the deterministic sim also runs (review T-13). */
 const FILES = ['src/game/botPlayer.ts'];
 

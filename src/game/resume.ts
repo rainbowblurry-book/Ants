@@ -10,7 +10,13 @@ import type { MatchSlot } from '../save/matchSlot.ts';
 import { type Resume, resumeMatch } from '../save/matchSlot.ts';
 import type { MatchConfig } from '../sim/match.ts';
 import { Match } from '../sim/match.ts';
-import { CAMPAIGN_LEVEL_PREFIX, campaignMatch, levelDef } from './campaign.ts';
+import {
+  CAMPAIGN_LEVEL_PREFIX,
+  campaignMatch,
+  level0Match,
+  level0PartOf,
+  levelDef,
+} from './campaign.ts';
 import { versusMatch } from './twoPlayer.ts';
 
 /** The level number of a campaign slot, or null. */
@@ -22,6 +28,9 @@ export function slotLevel(slot: MatchSlot): number | null {
 
 export function configFromSlot(slot: MatchSlot): MatchConfig | null {
   if (slot.mode === 'campaign') {
+    // DR-070: Quit and Resume keep the same Level 70 Preview match.
+    const part = slot.levelId ? level0PartOf(slot.levelId) : null;
+    if (part) return level0Match(part, slot.relaxed ?? false, slot.seed);
     const n = slotLevel(slot);
     const level = n === null ? null : levelDef(n);
     return level ? campaignMatch(level, slot.relaxed ?? false, slot.seed) : null;

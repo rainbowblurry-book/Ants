@@ -51,5 +51,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
+    // The level files load into the level store before every test file (stage 8).
+    setupFiles: ['tests/helpers/levels.ts'],
   },
 });
