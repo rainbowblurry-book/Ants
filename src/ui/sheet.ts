@@ -4,6 +4,9 @@
  * the scene's own back rule runs (DR-090). At most one sheet is open.
  *
  * Pieces are added with `put`, which stacks them above the scrim and destroys them on close.
+ * A sheet never outlives its scene: on the scene's `shutdown` it closes itself (no `onDismiss`),
+ * so its back layer, its B key listener and the module's open state go with the scene (a
+ * leftover layer would eat the next screen's back, e.g. Battle's Pause).
  */
 import type * as Phaser from 'phaser';
 import { htmlOverlayOpen } from '../html/overlayState';
@@ -36,6 +39,7 @@ export class Sheet {
   private closed = false;
   private keyB: (e: KeyboardEvent) => void;
   private ring: FocusRing;
+  private readonly onShutdown = (): void => this.close();
 
   static current(): Sheet | null {
     return open;
@@ -62,6 +66,7 @@ export class Sheet {
     };
     window.addEventListener('keydown', this.keyB);
     o.nav?.pushLayer('sheet', () => this.dismiss());
+    scene.events.once('shutdown', this.onShutdown);
   }
 
   /** Stacks a piece above the scrim; `z` orders pieces (0 to 40). */
@@ -96,7 +101,8 @@ export class Sheet {
   close(): void {
     if (this.closed) return;
     this.closed = true;
-    open = null;
+    if (open === this) open = null;
+    this.scene.events.off('shutdown', this.onShutdown);
     window.removeEventListener('keydown', this.keyB);
     this.o.nav?.removeLayer('sheet');
     this.o.focus.popScope();
