@@ -1,7 +1,8 @@
 /**
  * Battle key map (DR-121, the full map per J53; UI.md §1.7).
  *
- * Pure: a KeyboardEvent's `key` and `code` become one battle action. Keys
+ * Pure: a KeyboardEvent's `key` and `code` become one battle action. N (Level 0 "Next") and H
+ * (open or close the Dot card) are the builder's additions to the DR-121 map. Keys
  * with Ctrl, Alt or Meta are left to the browser. Fire ignores key repeat
  * (the caller drops `repeat` events for one-shot actions).
  */
@@ -26,7 +27,9 @@ export type BattleAction =
   | 'pick6'
   | 'recentre'
   | 'pause'
-  | 'fullscreen';
+  | 'fullscreen'
+  | 'level0Next'
+  | 'dotCard';
 
 /** Held actions repeat or hold while the key is down; the rest act once per press. */
 export const HELD: ReadonlySet<BattleAction> = new Set([
@@ -71,6 +74,10 @@ const BY_KEY: Record<string, BattleAction> = {
   Escape: 'pause',
   p: 'pause',
   f: 'fullscreen',
+  // Level 0 and the Dot cards (CP1 B12, the builder's keys): N is the "Next" pill, H opens or
+  // closes the Dot card (as a tap on it does).
+  n: 'level0Next',
+  h: 'dotCard',
 };
 
 const BY_CODE: Record<string, BattleAction> = {

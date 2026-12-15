@@ -17,7 +17,7 @@ import { aimVector } from '../input/aim';
 import { JellyBox } from '../ui/components';
 import type { Rect } from '../ui/layout';
 import { motionMs, reducedMotion } from '../ui/motion';
-import { BitmapLabel, bodyText } from '../ui/text';
+import { BitmapLabel, bodyFit, bodyText } from '../ui/text';
 import { type ColorToken, color, cssColor, tokens } from '../ui/theme';
 
 const SHAPE = tokens.shape;
@@ -651,6 +651,11 @@ export class WeaponSlot extends Phaser.GameObjects.Container implements Ctl {
   /** The Sneak Shot chip's ribbon and its lock or check badge. */
   private ribbon: BitmapLabel;
   private mark: Phaser.GameObjects.Image;
+  /** DR-124 "New!" tag (a weapon's first level) and its wobble, or null. */
+  private newTag: Phaser.GameObjects.Container | null = null;
+  private newTween: Phaser.Tweens.Tween | null = null;
+  /** J41 hint: the suggested weapon's pulse, or null. */
+  private pulseTween: Phaser.Tweens.Tween | null = null;
 
   /** `index` names a tray slot (`slot0`..); a string id makes the weapon button (OVR-019). */
   constructor(
@@ -778,6 +783,76 @@ export class WeaponSlot extends Phaser.GameObjects.Container implements Ctl {
   setLive(on: boolean): this {
     this.live = on;
     return this;
+  }
+
+  /**
+   * DR-124 "New!" tag: a 44x24 `action` pill with ink caption 18 (J29) at the slot's top-left,
+   * wobbling (±4°, 600 ms; still with reduced motion). `text` null removes it.
+   */
+  setNewTag(text: string | null): this {
+    if ((text === null) === (this.newTag === null)) return this;
+    this.newTween?.stop();
+    this.newTween = null;
+    this.newTag?.destroy();
+    this.newTag = null;
+    if (text === null) return this;
+    const scene = this.scene;
+    const tag = scene.add.container(-this.hit.w / 2 + 14, -this.hit.h / 2 - 4);
+    // 44 wide; a longer locale widens the pill (caption never shrinks, DR-087).
+    const label = bodyFit(scene, 0, 0, text, 'caption', cssColor.ink, 72, 1);
+    label.setOrigin(0.5, 0.5);
+    const w = Math.max(44, Math.ceil(label.width) + 8);
+    const g = scene.add.graphics();
+    g.fillStyle(color.ink, 1).fillRoundedRect(-w / 2 - 2, -14, w + 4, 28, 14);
+    g.fillStyle(color.action, 1).fillRoundedRect(-w / 2, -12, w, 24, 12);
+    tag.add([g, label]);
+    tag.setAngle(-8);
+    this.box.face.add(tag);
+    this.newTag = tag;
+    if (!reducedMotion())
+      this.newTween = scene.tweens.add({
+        targets: tag,
+        angle: { from: -12, to: -4 },
+        duration: 600,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.InOut',
+      });
+    return this;
+  }
+
+  get hasNewTag(): boolean {
+    return this.newTag !== null;
+  }
+
+  /** J41: the suggested weapon pulses (its face, centred on the slot, scales 1 to 1.1). */
+  setPulse(on: boolean): this {
+    if (on === (this.pulseTween !== null)) return this;
+    this.pulseTween?.stop();
+    this.pulseTween = null;
+    const face = this.box.face;
+    face.setScale(1);
+    if (on && !reducedMotion())
+      this.pulseTween = this.scene.tweens.add({
+        targets: face,
+        scale: 1.1,
+        duration: 450,
+        yoyo: true,
+        repeat: -1,
+      });
+    return this;
+  }
+
+  get pulsing(): boolean {
+    return this.pulseTween !== null;
+  }
+
+  override destroy(fromScene?: boolean): void {
+    this.newTween?.stop();
+    this.newTween = null;
+    this.pulseTween?.stop();
+    this.pulseTween = null;
+    super.destroy(fromScene);
   }
 
   setDim(alpha: number): this {

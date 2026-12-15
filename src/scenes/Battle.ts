@@ -49,7 +49,7 @@ import {
   type PreviewOutcome,
   settlePractice,
   settlePreview,
-  trialsDone,
+  trialsDoneAt,
   trialsTried,
 } from '../game/level0';
 import { savesMatch, settleCampaign } from '../game/matchEnd';
@@ -950,7 +950,8 @@ export class Battle extends Phaser.Scene {
   override update(time: number, delta: number): void {
     // DR-070: once every Sneak Shot is tried, Part 1 ends on the Ready card.
     const p = this.level0?.file.practice;
-    if (p && !this.finishing && !this.link?.paused && trialsDone(this.match, p)) this.endPractice();
+    if (p && !this.finishing && !this.link?.paused && trialsDoneAt(this.match, p))
+      this.endPractice();
     // From the menus the match end hands over to Results after the banner has been seen.
     if (this.start && this.match.over && !this.finishing) {
       if (this.finishAt === 0) this.finishAt = time + END_HOLD_MS;

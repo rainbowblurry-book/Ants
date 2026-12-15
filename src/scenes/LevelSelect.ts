@@ -15,7 +15,14 @@ import * as Phaser from 'phaser';
 import { BIOME_COUNT, BUILT_LEVELS, LEVELS_PER_BIOME, level0Def, levelDef } from '../game/campaign';
 import { comicDef, needsComic } from '../game/comic';
 import { SCENE } from '../game/flow';
-import { level0Panel, level0Sign, previewIntro, previewNumbers } from '../game/level0';
+import {
+  level0Panel,
+  level0Sign,
+  previewIntro,
+  previewNumbers,
+  SIGN_PLATE,
+  signPlateWidth,
+} from '../game/level0';
 import {
   BIOME_ACORNS_MAX,
   biomeAcorns,
@@ -261,12 +268,9 @@ export class LevelSelect extends MenuScene {
     if (this.page === 1) {
       this.hit.level0 = { x: 40 + this.shift.left, y: 160, w: 80, h: 88 };
       const sign = this.button('level0', this.hit.level0, '', 'info', () => this.select(0));
-      const zero = new BitmapLabel(this, 0, -14, '0', 'title', color.panel);
+      const zero = new BitmapLabel(this, 0, -12, '0', 'title', color.panel);
       zero.setTextOrigin(0.5, 0.5);
-      const plate = new BitmapLabel(this, 0, 14, t('levelSelect.training'), 'label', color.panel);
-      plate.setTextOrigin(0.5, 0.5);
-      plate.fitTo(t('levelSelect.training'), 60, true);
-      sign.face.add([zero, plate]);
+      sign.face.add([zero, ...this.signPlate(this.hit.level0)]);
       this.pageLayer.add(sign);
       this.signStates(sign, this.hit.level0);
     } else delete this.hit.level0;
@@ -283,6 +287,41 @@ export class LevelSelect extends MenuScene {
       }
     }
     this.buildCard();
+  }
+
+  /**
+   * DR-150 plate under the "0": 88x24 with "Training" in caption 18 (ink on `panel`). Caption
+   * never shrinks (DR-087), so a longer locale widens the plate, up to the left margin.
+   */
+  private signPlate(r: { x: number; w: number; h: number }): Phaser.GameObjects.GameObject[] {
+    const text = t('levelSelect.training');
+    const maxW = 2 * (r.x + r.w / 2 - this.edgeL);
+    const label = bodyFit(
+      this,
+      0,
+      0,
+      text,
+      'caption',
+      cssColor.ink,
+      maxW - 2 * SIGN_PLATE.pad,
+      1,
+      true,
+    );
+    label.setOrigin(0.5, 0.5);
+    const w = signPlateWidth(label.width, maxW);
+    const cy = r.h / 2 - SIGN_PLATE.h / 2 - 2;
+    label.setPosition(0, cy);
+    const g = this.add.graphics();
+    g.fillStyle(color.ink, 1).fillRoundedRect(
+      -w / 2 - 2,
+      cy - SIGN_PLATE.h / 2 - 2,
+      w + 4,
+      SIGN_PLATE.h + 4,
+      10,
+    );
+    g.fillStyle(color.panel, 1).fillRoundedRect(-w / 2, cy - SIGN_PLATE.h / 2, w, SIGN_PLATE.h, 8);
+    this.facts.signPlate = { w, h: SIGN_PLATE.h, text: label.text };
+    return [g, label];
   }
 
   /** DR-150 sign states: new (wiggle and arrow), Part 1 done, Preview tried, a saved match. */
@@ -320,10 +359,22 @@ export class LevelSelect extends MenuScene {
       .setTint(color.action);
     this.pageLayer.add(arrow);
     if (reducedMotion()) return;
-    sign.setAngle(-2);
+    // The face is centred on the sign (the button container sits at the origin): the ±2° wiggle
+    // turns about the sign's middle (C1).
+    const face = sign.face;
+    face.setAngle(-2);
+    Object.defineProperty(this.facts, 'signFace', {
+      enumerable: true,
+      configurable: true,
+      get: () => {
+        if (!face.scene) return null;
+        const b = face.getBounds();
+        return { x: b.x, y: b.y, w: b.width, h: b.height, angle: face.angle };
+      },
+    });
     this.signTweens.push(
       this.tweens.add({
-        targets: sign,
+        targets: face,
         angle: 2,
         duration: 1200,
         yoyo: true,

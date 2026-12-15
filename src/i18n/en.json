@@ -295,6 +295,8 @@
   "hud.next": "Next",
   "hud.oneTry": "One try",
   "hud.tried": "tried",
+  "hud.sneakRibbon": "L{n}",
+  "hud.chipTab": "{name} · {unlocks}",
   "hud.unlocksAt": "Unlocks at Level {n}",
   "tip.move.title": "Walk",
   "tip.move.body": "Hold an arrow to walk your ant.",
