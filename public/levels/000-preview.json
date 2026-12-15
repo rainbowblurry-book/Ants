@@ -7,16 +7,16 @@
   "seed": 64,
   "size": [960, 540],
   "mask": "levels/000-preview.mask",
-  "checksum": "aa67ad8e",
+  "checksum": "adf38cbe",
   "terrain": {
     "kit": "porch-standin",
-    "base": { "preset": "deck", "baseY": 300, "amp": 0, "rough": 0 },
+    "base": { "preset": "deck", "baseY": 298, "amp": 0, "rough": 0 },
     "stamps": [
-      { "id": "mat", "x": 200, "y": 288, "flip": false, "w": 260, "h": 12 },
-      { "id": "plankGap", "x": 384, "y": 300, "flip": false, "w": 16, "h": 56 },
-      { "id": "pot", "x": 480, "y": 196, "flip": false, "w": 96, "h": 104 },
-      { "id": "plankGap", "x": 576, "y": 300, "flip": false, "w": 16, "h": 56 },
-      { "id": "pot", "x": 700, "y": 180, "flip": false, "w": 64, "h": 120 }
+      { "id": "mat", "x": 200, "y": 286, "flip": false, "w": 260, "h": 12 },
+      { "id": "plankGap", "x": 384, "y": 298, "flip": false, "w": 16, "h": 56 },
+      { "id": "pot", "x": 480, "y": 194, "flip": false, "w": 96, "h": 104 },
+      { "id": "plankGap", "x": 576, "y": 298, "flip": false, "w": 16, "h": 56 },
+      { "id": "pot", "x": 700, "y": 178, "flip": false, "w": 64, "h": 120 }
     ]
   },
   "bottom": "void",
@@ -45,6 +45,7 @@
   "suddenDeath": { "warnRound": 8, "dewFromRound": 10 },
   "notes": [
     "Level 0 Part 2 (DR-070) on a STAND-IN Porch layout (the Porch kit is stage 9): a flat SOIL plank deck with plank gaps, a HARD flower pot mid-deck, a narrow HARD pot in front of the rivals as cover (tuned for ai-cap assert 9, OVR-023: AI 25 wins 35-60%), and a SOFT welcome mat. Door shut, no Lady Latch.",
-    "The door gust (capped at 3 here) is not built: DR-032 gives the Porch a creak-telegraphed +-5 gust but no schedule, so the Preview wind is Level 0 (calm)."
+    "The door gust (capped at 3 here) is not built: DR-032 gives the Porch a creak-telegraphed +-5 gust but no schedule, so the Preview wind is Level 0 (calm).",
+    "J50 (CP1 review A2): the whole terrain (base and stamps) is 2 px higher than first authored, so no spawn foot is under a HUD control over the DR-085 safe-area margin envelope (sides to 80, bottom to 48, the notch phone)."
   ]
 }

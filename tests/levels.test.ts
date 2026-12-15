@@ -36,6 +36,9 @@ import { TURN_START_TICKS_EARLY } from '../src/sim/turn.ts';
 import { catalogMismatch, readMask } from '../tools/levelFiles.ts';
 import {
   checksumProblems,
+  HUD_BOTTOM_MARGINS,
+  HUD_SIDE_MARGINS,
+  hudEnvelope,
   hudProblems,
   reachProblems,
   spawnProblems,
@@ -411,6 +414,58 @@ describe('levels: the validator catches broken levels (mutation checks)', () => 
     });
     expect(hudProblems(left).join()).toMatch(/left-handed/);
     expect(hudProblems(L1)).toEqual([]);
+  });
+
+  /** L1 on flat SOIL with its top at y `top`, rival moved to `rivalX` (the player ants stay). */
+  function flatL1(top: number, rivalX: number) {
+    const m = copy(L1, (f) => {
+      (f.spawns[2] as { x: number }).x = rivalX;
+    });
+    m.cells.fill(Material.EMPTY);
+    m.cells.fill(Material.SOIL, top * W);
+    return m;
+  }
+  const rivalHit = (m: LoadedLevel, x: number) =>
+    hudProblems(m).find((p) => p.startsWith(`spawn team 1 x ${x},`)) ?? '';
+
+  it('J50 envelope (CP1 A2): the DR-085 margins, the notch phone, and all three feet', () => {
+    // The envelope: every side margin 16..80 and bottom 16..48, plus the real notch maths.
+    const env = hudEnvelope();
+    expect(env.some((e) => e.m.left === 80 && e.m.bottom === 48 && e.W === 1260)).toBe(true);
+    const notch = env.find((e) => e.label.startsWith('notch')) as (typeof env)[number];
+    expect(notch.W).toBe(1168);
+    expect(notch.m.left).toBeCloseTo(72.8, 1);
+    expect(notch.m.right).toBeCloseTo(72.8, 1);
+    expect(notch.m.bottom).toBeCloseTo(37.1, 1);
+    expect(HUD_SIDE_MARGINS.at(-1)).toBe(80);
+    expect(HUD_BOTTOM_MARGINS.at(-1)).toBe(48);
+    // Ground at y 304: only a 48 bottom margin lifts the narrow power slider (y 332 at M 16) to it.
+    expect(rivalHit(flatL1(304, 700), 700)).toMatch(
+      /under the HUD power \(right-handed, .*bottom 48\)/,
+    );
+    // x 600: the slider reaches it only with a side margin of 48 or more.
+    expect(rivalHit(flatL1(310, 600), 600)).toMatch(/power .*margins side (4[89]|[5-8]\d)/);
+    // x 820: the ant's centre is right of every slider position (its right edge is at most
+    // world x 807); its left foot (804) is not.
+    expect(rivalHit(flatL1(310, 820), 820)).toMatch(/foot x 804 under the HUD power/);
+    // The same ground 12 px higher is clear.
+    expect(rivalHit(flatL1(298, 820), 820)).toBe('');
+  });
+
+  it('J50 envelope: the spawns the CP1 review found fail before the lift (A2)', () => {
+    const lowered = (key: string, d: number) =>
+      recompiled(level(key), (f) => {
+        f.terrain.base.baseY += d;
+        for (const st of f.terrain.stamps) st.y += d;
+      });
+    const l7 = hudProblems(lowered(levelKey(7), 26)).join('\n');
+    expect(l7).toMatch(/team 0 x 210,.*left-handed/);
+    expect(l7).toMatch(/team 1 x 780,.*right-handed/);
+    expect(hudProblems(lowered(levelKey(6), 30)).join()).toMatch(/team 1 x 760,.*right-handed/);
+    expect(hudProblems(lowered(levelKey(3), 16)).join()).toMatch(/team 0 x 210,.*left-handed/);
+    for (const key of [levelKey(0, 'practice'), levelKey(2), levelKey(9)])
+      expect(hudProblems(lowered(key, 4)).join()).toMatch(/bottom 48/);
+    for (const key of LEVEL_KEYS) expect(hudProblems(level(key))).toEqual([]);
   });
 
   it('a rival boxed in under a roof cannot be reached by the solver', () => {

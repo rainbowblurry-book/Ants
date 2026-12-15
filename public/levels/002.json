@@ -6,13 +6,13 @@
   "seed": 2,
   "size": [960, 540],
   "mask": "levels/002.mask",
-  "checksum": "23c2e317",
+  "checksum": "33e75692",
   "terrain": {
     "kit": "jungle",
-    "base": { "preset": "rolling", "baseY": 300, "amp": 16, "rough": 300 },
+    "base": { "preset": "rolling", "baseY": 296, "amp": 16, "rough": 300 },
     "stamps": [
-      { "id": "pit", "x": 480, "y": 330, "flip": false, "w": 140, "h": 90 },
-      { "id": "leafBridge", "x": 480, "y": 300, "flip": false, "w": 180, "h": 8 }
+      { "id": "pit", "x": 480, "y": 326, "flip": false, "w": 140, "h": 90 },
+      { "id": "leafBridge", "x": 480, "y": 296, "flip": false, "w": 180, "h": 8 }
     ]
   },
   "bottom": "void",
@@ -31,5 +31,8 @@
   "reward": null,
   "teamHp": null,
   "maxAttempts": null,
-  "boss": null
+  "boss": null,
+  "notes": [
+    "J50 (CP1 review A2): the whole terrain (base and stamps) is 4 px higher than first authored, so no spawn foot is under a HUD control over the DR-085 safe-area margin envelope (sides to 80, bottom to 48, the notch phone)."
+  ]
 }

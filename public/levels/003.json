@@ -6,14 +6,14 @@
   "seed": 3,
   "size": [960, 540],
   "mask": "levels/003.mask",
-  "checksum": "23fab95f",
+  "checksum": "51fb13a2",
   "terrain": {
     "kit": "jungle",
-    "base": { "preset": "hills", "baseY": 296, "amp": 24, "rough": 300 },
+    "base": { "preset": "hills", "baseY": 280, "amp": 24, "rough": 300 },
     "stamps": [
-      { "id": "stump", "x": 330, "y": 236, "flip": false, "w": 64, "h": 100 },
-      { "id": "pit", "x": 590, "y": 330, "flip": false, "w": 130, "h": 90 },
-      { "id": "leafBridge", "x": 590, "y": 300, "flip": false, "w": 170, "h": 8 }
+      { "id": "stump", "x": 330, "y": 220, "flip": false, "w": 64, "h": 100 },
+      { "id": "pit", "x": 590, "y": 314, "flip": false, "w": 130, "h": 90 },
+      { "id": "leafBridge", "x": 590, "y": 284, "flip": false, "w": 170, "h": 8 }
     ]
   },
   "bottom": "void",
@@ -37,5 +37,8 @@
   "reward": null,
   "teamHp": null,
   "maxAttempts": null,
-  "boss": null
+  "boss": null,
+  "notes": [
+    "J50 (CP1 review A2): the whole terrain (base and stamps) is 16 px higher than first authored, so no spawn foot is under a HUD control over the DR-085 safe-area margin envelope (sides to 80, bottom to 48, the notch phone)."
+  ]
 }

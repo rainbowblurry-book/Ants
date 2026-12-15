@@ -25,10 +25,14 @@
  *    differ by at most SPAWN_SLOPE_PX (not on a slope edge); left alone for
  *    2 s (the real `stepAnt`), it stays on the ground within 1 px. Spawns are
  *    inside the ant walls and SPAWN_GAP_PX apart.
- * 6. J50: no spawn's feet inside any always-on HUD control hit rect (the
- *    DR-120 rects as amended, `hudLayout`), right- or left-handed, at every
- *    screen width W 960..1260 (even), margins 16, with the level's tray size,
- *    boss plate and Level 0 "Next".
+ * 6. J50: none of a spawn's three feet (x −16, 0, +16, on the ground) inside
+ *    any always-on HUD control hit rect (the DR-120 rects as amended,
+ *    `hudLayout`), right- or left-handed, at every screen width W 960..1260
+ *    (even), over a DR-085 safe-area margin envelope (sides 16..80 and bottom
+ *    16..48 in steps of 8, top 16), plus the notch case (iPhone 14 landscape,
+ *    844x390, insets left/right 47 and bottom 21, through the real
+ *    `computeMargins`), with the level's tray size, boss plate and Level 0
+ *    "Next".
  * 7. reachability (DR-025 "every rival reachable by some shot", PLAN §8 "a
  *    rival that the bot solver cannot reach"): for every rival spawn, some
  *    player spawn must reach it, and for every player spawn some rival must
@@ -52,6 +56,7 @@ import type { LoadedLevel } from '../src/levels/store.ts';
 import { maxWindAbs } from '../src/levels/wind.ts';
 import {
   type Ant,
+  FEET,
   footContact,
   HEAD_PROBE,
   isSupported,
@@ -64,7 +69,15 @@ import { ANT_CAPSULE } from '../src/sim/physics.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { isSolidMaterial, Material, type TerrainGrid } from '../src/sim/terrain.ts';
 import { LevelWind } from '../src/sim/wind.ts';
-import { SCREEN_W_MAX, SCREEN_W_MIN } from '../src/ui/layout.ts';
+import {
+  computeMargins,
+  fitCanvas,
+  type Margins,
+  type Rect,
+  SCREEN_W_MAX,
+  SCREEN_W_MIN,
+  screenWidthFor,
+} from '../src/ui/layout.ts';
 import { catalogMismatch, loadAllLevels, readMask } from './levelFiles.ts';
 
 export const MIN_FEATURE_PX = 6;
@@ -75,7 +88,14 @@ export const SPAWN_SLOPE_PX = 12;
 export const SPAWN_GAP_PX = 60;
 export const SPAWN_SETTLE_TICKS = 120;
 export const REACH_MIN_DAMAGE = 10;
-const HUD_MARGINS = { top: 16, right: 16, bottom: 16, left: 16 } as const;
+/** J50 margin envelope (DR-085): side margins (left = right) and bottom margins checked. */
+export const HUD_SIDE_MARGINS: readonly number[] = [16, 24, 32, 40, 48, 56, 64, 72, 80];
+export const HUD_BOTTOM_MARGINS: readonly number[] = [16, 24, 32, 40, 48];
+/** The notch case: iPhone 14 in landscape (CSS px), through the real DR-085 maths. */
+export const NOTCH_PHONE = {
+  viewport: { w: 844, h: 390 },
+  insets: { top: 0, right: 47, bottom: 21, left: 47 },
+} as const;
 
 export interface LevelProblem {
   key: string;
@@ -263,35 +283,87 @@ export function spawnProblems(level: LoadedLevel): string[] {
   return out;
 }
 
-/** Rule 6 (J50): spawn feet outside every HUD control hit rect. */
+/** One HUD case of the J50 envelope: a screen width, a margin set and a hand. */
+interface HudCase {
+  label: string;
+  /** The world strip's left edge on this screen. */
+  offset: number;
+  controls: { id: string; r: Rect }[];
+}
+
+/** The screen widths and margins J50 checks (the DR-085 envelope plus the notch phone). */
+export function hudEnvelope(): { W: number; m: Margins; label: string }[] {
+  const out: { W: number; m: Margins; label: string }[] = [];
+  for (let W = SCREEN_W_MIN; W <= SCREEN_W_MAX; W += 2)
+    for (const side of HUD_SIDE_MARGINS)
+      for (const bottom of HUD_BOTTOM_MARGINS)
+        out.push({
+          W,
+          m: { top: 16, right: side, bottom, left: side },
+          label: `W ${W}, margins side ${side} bottom ${bottom}`,
+        });
+  const W = screenWidthFor(NOTCH_PHONE.viewport);
+  const m = computeMargins(
+    NOTCH_PHONE.insets,
+    NOTCH_PHONE.viewport,
+    fitCanvas(NOTCH_PHONE.viewport, W),
+  );
+  out.push({
+    W,
+    m,
+    label: `notch 844x390: W ${W}, margins side ${m.left.toFixed(1)} bottom ${m.bottom.toFixed(1)}`,
+  });
+  return out;
+}
+
+const hudCases = new Map<string, HudCase[]>(); // det-ok: a cache keyed by HUD mode, never iterated.
+
+function casesFor(mode: { weapons: number; boss: boolean; level0Next: boolean }): HudCase[] {
+  const key = `${mode.weapons}:${mode.boss}:${mode.level0Next}`;
+  const hit = hudCases.get(key);
+  if (hit) return hit;
+  const out: HudCase[] = [];
+  for (const e of hudEnvelope())
+    for (const hand of ['right', 'left'] as const) {
+      const l = hudLayout(e.m, hand, mode, null, e.W);
+      out.push({
+        label: `${hand}-handed, ${e.label}`,
+        offset: (e.W - LEVEL_SIZE[0]) / 2,
+        controls: l.controls.map((id) => ({ id, r: l.rects[id] as Rect })),
+      });
+    }
+  hudCases.set(key, out);
+  return out;
+}
+
+/** Rule 6 (J50): every spawn foot outside every HUD control hit rect, over the margin envelope. */
 export function hudProblems(level: LoadedLevel): string[] {
   const out: string[] = [];
   const grid = levelGrid(level);
   const f = level.file;
-  const mode = {
+  const cases = casesFor({
     weapons: f.kit.length,
     boss: f.boss !== null,
     level0Next: f.part === 'practice',
-  };
+  });
   for (const s of f.spawns) {
     const y = groundY(grid, s.x);
+    const feet = FEET.map((dx) => ({ x: s.x + dx, y: footContact(grid, s.x + dx, y) ?? y }));
     let hitBy: string | null = null;
-    for (let W = SCREEN_W_MIN; W <= SCREEN_W_MAX && !hitBy; W += 2) {
-      const sx = s.x + (W - LEVEL_SIZE[0]) / 2;
-      for (const hand of ['right', 'left'] as const) {
-        const l = hudLayout(HUD_MARGINS, hand, mode, null, W);
-        for (const id of l.controls) {
-          const r = l.rects[id];
-          if (r && sx >= r.x && sx <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
-            hitBy = `${id} (${hand}-handed, W ${W})`;
-            break;
-          }
+    for (const c of cases) {
+      for (const foot of feet) {
+        const sx = foot.x + c.offset;
+        const hit = c.controls.find(
+          ({ r }) => sx >= r.x && sx <= r.x + r.w && foot.y >= r.y && foot.y <= r.y + r.h,
+        );
+        if (hit) {
+          hitBy = `foot x ${foot.x} under the HUD ${hit.id} (${c.label})`;
+          break;
         }
-        if (hitBy) break;
       }
+      if (hitBy) break;
     }
-    if (hitBy)
-      out.push(`spawn team ${s.team} x ${s.x}: feet (${s.x}, ${y}) under the HUD ${hitBy}`);
+    if (hitBy) out.push(`spawn team ${s.team} x ${s.x}, feet y ${y}: ${hitBy}`);
   }
   return out;
 }
