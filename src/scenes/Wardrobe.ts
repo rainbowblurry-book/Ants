@@ -1,0 +1,387 @@
+/**
+ * Wardrobe (UI.md §4.9, DR-161, DR-162, DR-163, DR-164): each of 4 ants gets one trinket, one dance
+ * and one nickname. A tap equips at once (no Save button); the same trinket may be on two ants;
+ * tapping the equipped item again, or the first "None" cell, removes it. Locked items are shown
+ * with a padlock and a tap says where they come from ("Clear Level N").
+ *
+ * Layout: back at (16,16); ant tabs 16,88,168x96; preview 200,88,400x408 with the hero at 1.5x and an
+ * "In battle" strip 216,352,368x92; options 616,88,328x408 with Trinket / Dance / Name tabs.
+ *
+ * STAND-INS: trinket, dance and weapon art are simple shapes (src/ui/standins.ts); the trinket sits
+ * at a fixed spot just outside the sprite (real per-frame anchors come with the ant art, DR-162);
+ * the strip is `move-fill` green (the docs' leaf-400 is not a semantic colour). Not built: the
+ * vertical drag scroll of the item area (all items fit while there are 4 trinkets and 2 dances),
+ * and the "new" dot on items.
+ */
+import type * as Phaser from 'phaser';
+import { SCENE } from '../game/flow';
+import {
+  DANCES,
+  equipDance,
+  equipTrinket,
+  goldId,
+  isGoldId,
+  owns,
+  ownsGold,
+  plainId,
+  sourceLevel,
+  TRINKETS,
+  WARDROBE_SLOTS,
+  wardrobeSlot,
+} from '../game/rewards';
+import { t } from '../i18n';
+import { image } from '../ui/assets';
+import { JellyBox, Panel } from '../ui/components';
+import { playDance } from '../ui/dance';
+import { MenuScene } from '../ui/menu';
+import { NicknamePicker } from '../ui/NicknamePicker';
+import type { BackSource, NavAction, SceneKey } from '../ui/nav';
+import { attachSaveStatus } from '../ui/saveStatus';
+import { danceIcon, padlock, silhouette, trinketIcon } from '../ui/standins';
+import { BitmapLabel, bodyFit } from '../ui/text';
+import { type ColorToken, color, cssColor } from '../ui/theme';
+
+export const WARDROBE_KEY = 'wardrobe';
+
+type Tab = 'trinket' | 'dance' | 'name';
+
+const PREVIEW = { x: 200, y: 88, w: 400, h: 408 };
+const STRIP = { x: 216, y: 352, w: 368, h: 92 };
+const OPT = { x: 616, y: 88, w: 328, h: 408 };
+const HERO = { x: 400, y: 108 + 225, w: 180, h: 225 };
+const HERO_TRINKET = { x: 302, y: 215, size: 54 };
+const SIDE = { x: 400, y: 432 };
+const SIDE_TRINKET = { x: 346, y: 396, size: 24 };
+
+export class Wardrobe extends MenuScene {
+  protected readonly navKey: SceneKey = 'wardrobe';
+  protected readonly bg: ColorToken = 'ink-soft';
+  private ant = 0;
+  private tab: Tab = 'trinket';
+  private dyn: Phaser.GameObjects.GameObject[] = [];
+  private hero: Phaser.GameObjects.Image | null = null;
+  private side: Phaser.GameObjects.Image | null = null;
+  private toast: BitmapLabel | null = null;
+
+  constructor() {
+    super(WARDROBE_KEY);
+  }
+
+  protected build(): void {
+    this.ant = 0;
+    this.tab = 'trinket';
+    this.dyn = [];
+    this.hero = null;
+    this.side = null;
+    this.toast = null;
+    this.host.arrive('wardrobe', 'set');
+    this.backButton();
+    const title = new BitmapLabel(this, 480, 40, t('wardrobe.title'), 'title', color.panel);
+    title.setTextOrigin(0.5, 0.5);
+    title.fitTo(t('wardrobe.title'), 420);
+    new Panel(this, PREVIEW, 6);
+    new Panel(this, OPT, 6);
+    this.refresh();
+    attachSaveStatus(this, this.svc, { focus: this.focus });
+  }
+
+  private get save() {
+    return this.svc.save;
+  }
+
+  private slot() {
+    return wardrobeSlot(this.save, this.ant);
+  }
+
+  /** Rebuilds the parts that change, keeping the focus on the same control. */
+  private refresh(): void {
+    const had = this.focus.current?.id ?? null;
+    for (const o of this.dyn) o.destroy();
+    this.dyn = [];
+    this.hero = null;
+    this.side = null;
+    this.buildTabs();
+    this.buildPreview();
+    this.buildOptions();
+    const w = this.slot();
+    this.facts.ant = this.ant;
+    this.facts.tab = this.tab;
+    this.facts.trinket = w.trinket;
+    this.facts.dance = w.dance;
+    this.facts.nickname = w.nickname;
+    if (had && this.focus.rectOf(had)) this.focus.focus(had);
+    else this.focus.focus(`ant${this.ant}`);
+  }
+
+  private keep<T extends Phaser.GameObjects.GameObject>(o: T): T {
+    this.dyn.push(o);
+    return o;
+  }
+
+  private nameOf(slotNo: number): string {
+    const n = this.save.wardrobe[String(slotNo)]?.nickname;
+    return n ? t(n as 'nick.01') : t('wardrobe.ant', { n: slotNo + 1 });
+  }
+
+  // ----------------------------------------------------------------- ant tabs
+
+  private buildTabs(): void {
+    for (let i = 0; i < WARDROBE_SLOTS; i++) {
+      const rect = { x: this.edgeL, y: 88 + i * 104, w: 168, h: 96 };
+      const b = this.button(`ant${i}`, rect, '', i === this.ant ? 'primary' : 'secondary', () => {
+        this.ant = i;
+        this.refresh();
+      });
+      const side = image(this, -48, 14, 'ant.side.blue.idle').setDisplaySize(56, 40);
+      const nm = bodyFit(this, -14, -30, this.nameOf(i), 'caption', cssColor.ink, 92, 1, true);
+      b.face.add([side, nm]);
+      const tr = this.save.wardrobe[String(i)]?.trinket;
+      if (tr) {
+        const ic = trinketIcon(this, tr, 28);
+        ic.setPosition(48, 16);
+        b.face.add(ic);
+      }
+      this.keep(b);
+    }
+  }
+
+  // ------------------------------------------------------------------ preview
+
+  private buildPreview(): void {
+    const w = this.slot();
+    this.hero = this.keep(
+      image(this, HERO.x, HERO.y, 'ant.hero.blue.cocky').setDisplaySize(HERO.w, HERO.h),
+    );
+    if (w.trinket) {
+      this.keep(
+        trinketIcon(this, w.trinket, HERO_TRINKET.size).setPosition(HERO_TRINKET.x, HERO_TRINKET.y),
+      );
+    }
+    this.keep(
+      new JellyBox(this, STRIP, { fill: 'move-fill', shade: null, radius: 16, shadowY: 3 }),
+    );
+    const cap = new BitmapLabel(
+      this,
+      STRIP.x + 12,
+      STRIP.y + 8,
+      t('wardrobe.inBattle'),
+      'label',
+      color.panel,
+    );
+    cap.setTextOrigin(0, 0);
+    cap.fitTo(t('wardrobe.inBattle'), 200);
+    this.keep(cap);
+    this.side = this.keep(image(this, SIDE.x, SIDE.y, 'ant.side.blue.idle'));
+    if (w.trinket) {
+      this.keep(
+        trinketIcon(this, w.trinket, SIDE_TRINKET.size).setPosition(SIDE_TRINKET.x, SIDE_TRINKET.y),
+      );
+    }
+    // The Gold toggle (DR-162): a 64x64 switch between the plain and the gold item.
+    if (w.trinket && ownsGold(this.save, plainId(w.trinket))) {
+      const gold = isGoldId(w.trinket);
+      this.hit['gold-toggle'] = { x: PREVIEW.x + PREVIEW.w - 72, y: PREVIEW.y + 8, w: 64, h: 64 };
+      const b = this.button(
+        'gold-toggle',
+        this.hit['gold-toggle'],
+        '',
+        gold ? 'primary' : 'secondary',
+        () => {
+          const id = plainId(this.slot().trinket ?? '');
+          this.svc.update((s) => equipTrinket(s, this.ant, gold ? id : goldId(id)));
+          this.refresh();
+        },
+      );
+      b.face.add(
+        image(this, 0, -4, 'ui.icon.star-round').setDisplaySize(32, 32).setTint(color.ink),
+      );
+      this.keep(b);
+    }
+  }
+
+  private playOnPreview(id: string): void {
+    if (this.hero)
+      playDance(
+        this,
+        this.hero,
+        id,
+        { rest: 'ant.hero.blue.cocky', peak: 'ant.hero.blue.win' },
+        this.hero.scaleX,
+      );
+    if (this.side)
+      playDance(
+        this,
+        this.side,
+        id,
+        { rest: 'ant.side.blue.idle', peak: 'ant.side.blue.hop' },
+        this.side.scaleX,
+      );
+  }
+
+  // ------------------------------------------------------------------ options
+
+  private buildOptions(): void {
+    const tabs: [Tab, string][] = [
+      ['trinket', t('wardrobe.tabTrinket')],
+      ['dance', t('wardrobe.tabDance')],
+      ['name', t('wardrobe.tabName')],
+    ];
+    tabs.forEach(([id, label], i) => {
+      const b = this.button(
+        `tab-${id}`,
+        { x: OPT.x + i * 112, y: OPT.y, w: 104, h: 64 },
+        label,
+        this.tab === id ? 'primary' : 'secondary',
+        () => {
+          this.tab = id;
+          this.refresh();
+        },
+      );
+      this.keep(b);
+    });
+    if (this.tab === 'trinket') this.buildTrinkets();
+    else if (this.tab === 'dance') this.buildDances();
+    else this.buildName();
+  }
+
+  private say(text: string): void {
+    this.toast?.destroy();
+    const l = new BitmapLabel(this, 480, 516, text, 'label', color.panel);
+    l.setTextOrigin(0.5, 0.5);
+    l.fitTo(text, 520);
+    this.toast = l;
+    this.facts.toast = text;
+    this.time.delayedCall(2200, () => {
+      if (this.toast === l) this.toast = null;
+      l.destroy();
+    });
+  }
+
+  private sourceText(id: string): string {
+    const lvl = sourceLevel(id);
+    return lvl > 0 ? t('source.clear', { n: lvl }) : t('source.preview');
+  }
+
+  private buildTrinkets(): void {
+    const w = this.slot();
+    const worn = w.trinket ? plainId(w.trinket) : null;
+    const cells: (string | null)[] = [null, ...TRINKETS.map((x) => x.id)];
+    cells.forEach((id, i) => {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      const rect = { x: OPT.x + 8 + col * 80, y: 168 + row * 80, w: 72, h: 72 };
+      const cid = id === null ? 'trinket-none' : `trinket-${id.slice('trinket.'.length)}`;
+      const have = id === null || owns(this.save, id);
+      const equipped = id === null ? worn === null : worn === id;
+      const b = this.button(cid, rect, '', equipped ? 'primary' : 'secondary', () => {
+        if (!have) {
+          this.say(this.sourceText(id as string));
+          return;
+        }
+        // The equipped item again, or the first cell, takes it off.
+        const off = id === null || worn === id;
+        this.svc.update((s) => equipTrinket(s, this.ant, off ? null : (id as string)));
+        this.refresh();
+      });
+      if (id === null)
+        b.face.add(image(this, 0, -4, 'ui.icon.cross').setDisplaySize(28, 28).setTint(color.ink));
+      else if (!have) {
+        b.face.add(silhouette(this, 52).setPosition(0, -4));
+        b.face.add(padlock(this, 24).setPosition(24, 22));
+      } else {
+        b.face.add(trinketIcon(this, id, 44).setPosition(0, -4));
+      }
+      this.keep(b);
+    });
+  }
+
+  private buildDances(): void {
+    const w = this.slot();
+    const rows: (string | null)[] = [null, ...DANCES.map((d) => d.id)];
+    rows.forEach((id, i) => {
+      const rect = { x: OPT.x + 12, y: 168 + i * 80, w: 304, h: 72 };
+      const cid = id === null ? 'dance-none' : `dance-${id.slice('dance.'.length)}`;
+      const have = id === null || owns(this.save, id);
+      const selected = (w.dance ?? null) === id;
+      const b = this.button(cid, rect, '', selected ? 'primary' : 'secondary', () => {
+        if (!have) {
+          this.say(this.sourceText(id as string));
+          return;
+        }
+        this.svc.update((s) => equipDance(s, this.ant, id));
+        this.refresh();
+        if (id) this.playOnPreview(id);
+      });
+      const label =
+        id === null ? t('dance.none') : t(`dance.${id.slice('dance.'.length)}` as 'dance.wiggle');
+      const nm = new BitmapLabel(this, -rect.w / 2 + 68, -4, label, 'label', color.ink);
+      nm.setTextOrigin(0, 0.5);
+      nm.fitTo(label, 150);
+      b.face.add(nm);
+      if (id === null)
+        b.face.add(
+          image(this, -rect.w / 2 + 36, -4, 'ui.icon.cross')
+            .setDisplaySize(28, 28)
+            .setTint(color.ink),
+        );
+      else if (have) b.face.add(danceIcon(this, id, 48).setPosition(-rect.w / 2 + 36, -4));
+      else {
+        b.face.add(silhouette(this, 48).setPosition(-rect.w / 2 + 36, -4));
+        b.face.add(padlock(this, 24).setPosition(-rect.w / 2 + 48, 14));
+      }
+      if (selected)
+        b.face.add(
+          image(this, rect.w / 2 - 92, -4, 'ui.icon.check')
+            .setDisplaySize(24, 24)
+            .setTint(color.success),
+        );
+      this.keep(b);
+      // The replay button (56x56 visual, hit 64x64) plays without changing the selection.
+      if (id !== null && have) {
+        const rr = this.iconButton(
+          `replay-${id.slice('dance.'.length)}`,
+          { x: rect.x + rect.w - 72, y: rect.y + 4, w: 64, h: 64 },
+          'ui.icon.play',
+          () => this.playOnPreview(id),
+        );
+        rr.setDepth(5);
+        this.keep(rr);
+      }
+    });
+  }
+
+  private buildName(): void {
+    const w = this.slot();
+    const cur = w.nickname ? t(w.nickname as 'nick.01') : t('wardrobe.ant', { n: this.ant + 1 });
+    const l = new BitmapLabel(this, OPT.x + OPT.w / 2, 216, cur, 'title', color.ink);
+    l.setTextOrigin(0.5, 0.5);
+    l.fitTo(cur, 288);
+    this.keep(l);
+    const have = owns(this.save, 'nickname.picker');
+    const b = this.button(
+      'name-change',
+      { x: OPT.x + 64, y: 280, w: 200, h: 72 },
+      t('wardrobe.change'),
+      'primary',
+      () => {
+        if (!have) {
+          this.say(t('source.clear', { n: sourceLevel('nickname.picker') }));
+          return;
+        }
+        NicknamePicker.open(this, {
+          focus: this.focus,
+          nav: this.host.nav,
+          svc: this.svc,
+          slots: [this.ant],
+          onClose: () => this.refresh(),
+        });
+      },
+    );
+    this.keep(b);
+    if (!have) b.face.add(padlock(this, 24).setPosition(80, 18));
+  }
+
+  protected override onBack(action: NavAction, source: BackSource): void {
+    if (action.kind === 'goto') this.goBackTo(SCENE.levelSelect, 1, source);
+  }
+}

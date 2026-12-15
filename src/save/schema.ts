@@ -91,7 +91,11 @@ export interface SaveV1 {
   level0: Level0Progress;
   /** Biome numbers as strings, plus "epilogue" (DR-113). */
   comicsSeen: string[];
-  /** Ids of everything earned: weapons, trinkets, stickers, dances, nicknames. */
+  /**
+   * Ids of everything earned (DR-071; src/game/rewards.ts): `weapon.*`, `trinket.*`,
+   * `sticker.page.N`, `sticker.brave-scout`, `dance.*`, `nickname.picker`, and `gold.<id>` for
+   * the 3-acorn gold-shimmer variant of a trinket or a sticker page. Old saves have none.
+   */
   unlocks: string[];
   /** Keyed by ant slot ("0" to "3"); both teams read the same slots (DR-161). */
   wardrobe: Record<string, WardrobeSlot>;
@@ -160,6 +164,12 @@ function oneOf<T extends string | number>(v: unknown, allowed: readonly T[], d: 
 
 function strOrNull(v: unknown): string | null {
   return typeof v === 'string' && v.length > 0 && v.length <= 64 ? v : null;
+}
+
+/** A wardrobe id: a string of the expected shape (DR-161), else nothing worn. */
+function idOrNull(v: unknown, shape: RegExp): string | null {
+  const s = strOrNull(v);
+  return s !== null && shape.test(s) ? s : null;
 }
 
 function strings(v: unknown): string[] {
@@ -242,9 +252,9 @@ export function normalise(v: unknown): SaveV1 {
     for (const [k, w] of Object.entries(v.wardrobe)) {
       if (!/^[0-3]$/.test(k) || !isDict(w)) continue;
       out.wardrobe[k] = {
-        trinket: strOrNull(w.trinket),
-        dance: strOrNull(w.dance),
-        nickname: strOrNull(w.nickname),
+        trinket: idOrNull(w.trinket, /^(gold\.)?trinket\.[a-z0-9-]+$/),
+        dance: idOrNull(w.dance, /^dance\.[a-z0-9-]+$/),
+        nickname: idOrNull(w.nickname, /^nick\.(0[1-9]|1[0-2])$/),
       };
     }
   }

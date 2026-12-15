@@ -17,6 +17,8 @@ export type SceneKey =
   | 'levelSelect'
   | 'twoPlayerSetup'
   | 'comic'
+  | 'album'
+  | 'wardrobe'
   | 'battle'
   | 'results';
 
@@ -39,6 +41,10 @@ export function sceneRule(scene: SceneKey): NavAction {
     case 'levelSelect':
     case 'twoPlayerSetup':
       return { kind: 'goto', scene: 'title' };
+    case 'album':
+    case 'wardrobe':
+      // Opened from the map (or from Results, "See in album"): back goes to the map.
+      return { kind: 'goto', scene: 'levelSelect' };
     case 'comic':
       return { kind: 'skipComic' };
     case 'battle':

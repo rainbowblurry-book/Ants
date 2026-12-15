@@ -7,8 +7,10 @@ import { applyDisplay } from './html/settingsLogic';
 import { setLocale, t } from './i18n';
 import { REG_SAVE, SaveService } from './save/service';
 import { SaveStore } from './save/store';
+import { Album } from './scenes/Album';
 import { Battle } from './scenes/Battle';
 import { Boot } from './scenes/Boot';
+import { Comic } from './scenes/Comic';
 import { Hud } from './scenes/Hud';
 import { LevelSelect } from './scenes/LevelSelect';
 import { Pause } from './scenes/Pause';
@@ -17,6 +19,7 @@ import { Results } from './scenes/Results';
 import { Title } from './scenes/Title';
 import { TwoPlayerSetupScene } from './scenes/TwoPlayerSetup';
 import { UiLab } from './scenes/UiLab';
+import { Wardrobe } from './scenes/Wardrobe';
 import { LayoutService, REG_LAYOUT, screenSize, screenWidthFor, setScreenWidth } from './ui/layout';
 import { NavHost, REG_NAV } from './ui/navHost';
 import { type RotateGate, watchRotate } from './ui/rotate';
@@ -108,7 +111,20 @@ function pickScenes(): Phaser.Types.Scenes.SceneType[] {
   const scene = new URLSearchParams(location.search).get('scene');
   if (scene === 'uilab') return [UiLab];
   if (scene === 'battle') return [Battle, Hud, Pause];
-  return [Boot, Preload, Title, LevelSelect, TwoPlayerSetupScene, Battle, Hud, Pause, Results];
+  return [
+    Boot,
+    Preload,
+    Title,
+    LevelSelect,
+    TwoPlayerSetupScene,
+    Comic,
+    Album,
+    Wardrobe,
+    Battle,
+    Hud,
+    Pause,
+    Results,
+  ];
 }
 
 /**

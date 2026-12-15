@@ -57,7 +57,17 @@ async function tapId(page: Page, id: string, touch: boolean): Promise<void> {
 }
 
 async function battleReady(page: Page): Promise<void> {
-  await page.waitForFunction(() => window.__battle?.ready === true, null, { timeout: 20_000 });
+  // The first play of Level 1 shows the Biome 1 comic first (stage 8, UI.md §3): skip it with S.
+  await page.waitForFunction(
+    () => window.__battle?.ready === true || window.__menu?.scene === 'comic',
+    null,
+    { timeout: 20_000 },
+  );
+  if (await page.evaluate(() => window.__menu?.scene === 'comic')) {
+    await scene(page, 'comic');
+    await page.keyboard.press('s');
+    await page.waitForFunction(() => window.__battle?.ready === true, null, { timeout: 20_000 });
+  }
 }
 
 /** The Results card has finished its reveal and takes buttons. */

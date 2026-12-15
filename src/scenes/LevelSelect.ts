@@ -5,11 +5,13 @@
  * STAGE 7 STAND-INS (OVR-028): only Biome 1 has levels, and those ten are stand-ins
  * (`BUILT_LEVELS`, src/game/campaign.ts). Biomes 2 to 10 are viewable locked pages. Level 0
  * (Practice and the Level 70 Preview) arrives in stage 8, so those two buttons are shown
- * disabled; "Skip to Level 1" works. Wardrobe, Stickers and Story are stage 8: disabled.
+ * disabled; "Skip to Level 1" works. Stage 8 (rewards): the left strip opens the Wardrobe, the
+ * Sticker album and the Story comic replay (Biome 1's panels so far).
  * Level names, taglines and hints are level data (stage 8): the card shows "Level N".
  */
 import * as Phaser from 'phaser';
 import { BIOME_COUNT, BUILT_LEVELS, LEVELS_PER_BIOME, levelDef } from '../game/campaign';
+import { comicDef, needsComic } from '../game/comic';
 import { SCENE } from '../game/flow';
 import {
   BIOME_ACORNS_MAX,
@@ -27,7 +29,7 @@ import { Goal } from '../save/schema';
 import { WEAPON_IDS } from '../sim/weapons/types';
 import { image } from '../ui/assets';
 import { ConfirmModal, modalOpen } from '../ui/ConfirmModal';
-import { Panel } from '../ui/components';
+import { type Button, Panel } from '../ui/components';
 import { LevelNode } from '../ui/levelNode';
 import { MenuScene } from '../ui/menu';
 import type { SceneKey } from '../ui/nav';
@@ -62,6 +64,7 @@ export class LevelSelect extends MenuScene {
   private titleLabel!: BitmapLabel;
   private swipe: { x: number; y: number; t: number } | null = null;
   private dataIn: LevelSelectData = {};
+  private storyBtn: Button | null = null;
 
   constructor() {
     super(LEVEL_SELECT_KEY);
@@ -69,6 +72,7 @@ export class LevelSelect extends MenuScene {
 
   protected build(data: unknown): void {
     this.dataIn = (data as LevelSelectData | undefined) ?? {};
+    this.storyBtn = null;
     const save = this.svc.save;
     this.host.arrive('levelSelect', 'set');
     const front = frontierLevel(save, BUILT_LEVELS);
@@ -91,15 +95,16 @@ export class LevelSelect extends MenuScene {
     this.acornLabel = new BitmapLabel(this, ax + 52, 44, '', 'numeral', color.ink);
     this.acornLabel.setTextOrigin(0, 0.5);
 
-    // Left strip (stage 8): Wardrobe, Stickers, Story.
-    const strip: [string, string, number][] = [
-      ['wardrobe', 'ui.icon.wardrobe', 292],
-      ['stickers', 'ui.icon.sticker', 372],
-      ['story', 'ui.icon.book', 452],
+    // Left strip: Wardrobe, Stickers, Story (the comic replay of the biome on the page, J54).
+    const strip: [string, string, number, () => void][] = [
+      ['wardrobe', 'ui.icon.wardrobe', 292, () => this.goTo(SCENE.wardrobe, undefined)],
+      ['stickers', 'ui.icon.sticker', 372, () => this.goTo(SCENE.album, { from: 'levelSelect' })],
+      ['story', 'ui.icon.book', 452, () => this.replayStory()],
     ];
-    for (const [id, icon, y] of strip) {
-      const b = this.button(id, { x: this.edgeL, y, w: 96, h: 72 }, '', 'disabled', () => {});
-      b.face.add(image(this, 0, -4, icon).setDisplaySize(36, 36).setTint(color['ink-soft']));
+    for (const [id, icon, y, act] of strip) {
+      const b = this.button(id, { x: this.edgeL, y, w: 96, h: 72 }, '', 'secondary', act);
+      b.face.add(image(this, 0, -4, icon).setDisplaySize(36, 36).setTint(color.ink));
+      if (id === 'story') this.storyBtn = b;
     }
 
     this.bindPager();
@@ -167,6 +172,8 @@ export class LevelSelect extends MenuScene {
       t('levelSelect.acorns', { n: biomeAcorns(save, this.page), max: BIOME_ACORNS_MAX }),
     );
     this.facts.page = this.page;
+    this.storyBtn?.setEnabled(comicDef(this.page) !== null);
+    this.facts.story = comicDef(this.page) !== null;
 
     const g = this.add.graphics();
     this.pageLayer.add(g);
@@ -429,10 +436,26 @@ export class LevelSelect extends MenuScene {
     this.facts.selected = id;
   }
 
+  /** A level's first play shows its biome's comic once (UI.md §3), then the Battle. */
+  private startLevel(id: number): void {
+    if (needsComic(this.svc.save.comicsSeen, id)) {
+      const biome = Math.floor((id - 1) / LEVELS_PER_BIOME) + 1;
+      this.goTo(SCENE.comic, { biome, mode: 'first', level: id });
+      return;
+    }
+    this.goTo(SCENE.battle, { kind: 'campaign', level: id });
+  }
+
+  /** "Story": replays the comic of the biome on this page (DR-110, J54). */
+  private replayStory(): void {
+    if (!comicDef(this.page)) return;
+    this.goTo(SCENE.comic, { biome: this.page, mode: 'replay' });
+  }
+
   /** Play: a saved match of this level offers Resume; one of another level asks to replace it (DR-173). */
   private play(id: number): void {
     const slot = readSlots(this.svc.store).campaign;
-    const start = () => this.goTo(SCENE.battle, { kind: 'campaign', level: id });
+    const start = () => this.startLevel(id);
     if (!slot) {
       start();
       return;
