@@ -334,6 +334,39 @@ describe('back across a walk (DR-090)', () => {
   });
 });
 
+describe('browser Forward (DR-090)', () => {
+  it('is ignored: the map stays, depth stays, and the next Back still works', () => {
+    const h = new FakeHistory();
+    const host = new NavHost(h as unknown as History);
+    const acts: NavAction[] = [];
+    host.setHandler((a) => acts.push(a));
+    host.arrive('title', 'set');
+    host.arrive('levelSelect', 'forward');
+    host.arrive('battle', 'forward');
+    host.arrive('results', 'replace');
+    // Results → the map: the game drops one entry and the browser reports the popstate it caused.
+    host.nav.exit('levelSelect', 1, 'ui');
+    host.nav.onPopState(h.stack[h.stack.length - 1]);
+    expect(h.stack.length).toBe(2);
+    expect(host.nav.level).toBe(1);
+
+    // Forward: the browser re-adds the entry (depth 2) and fires popstate with its state.
+    h.stack.push({ ants: true, depth: 2 });
+    host.nav.onPopState(h.stack[h.stack.length - 1]);
+    // The game undoes it with one history.back(); that popstate is its own.
+    expect(h.stack.length).toBe(2);
+    host.nav.onPopState(h.stack[h.stack.length - 1]);
+    expect(host.nav.scene).toBe('levelSelect');
+    expect(host.nav.level).toBe(1);
+    expect(acts).toEqual([]);
+
+    // A real Back from the map still goes to Title.
+    h.back();
+    host.nav.onPopState(h.stack[h.stack.length - 1]);
+    expect(acts).toEqual([{ kind: 'goto', scene: 'title' }]);
+  });
+});
+
 describe('the campaign match slot (DR-047, OVR-029)', () => {
   const store = () => new SaveStore(new MemoryStore());
 

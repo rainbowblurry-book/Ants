@@ -57,8 +57,9 @@ describe('Settings state changes (DR-170)', () => {
     expect(s.settings.sfx).toBe(100);
   });
 
-  it('applies reduced motion and text size at once', () => {
+  it('applies reduced motion and text size at once, through the one settings listener', () => {
     const s = service();
+    s.onSettings((st) => applyDisplay(st));
     changeSettings(s, { reducedMotion: 'on' });
     expect(reducedMotion()).toBe(true);
     changeSettings(s, { reducedMotion: 'off' });
@@ -99,6 +100,23 @@ describe('Text size (J34)', () => {
       { style: { setProperty: (k, v) => set.set(k, v) } },
     );
     expect(set.get('--text-scale')).toBe('1.2');
+  });
+  it('sets data-reduced-motion on the root for the HTML animations (J35)', () => {
+    const attrs = new Map<string, string>();
+    const root = {
+      style: { setProperty: () => {} },
+      setAttribute: (k: string, v: string) => attrs.set(k, v),
+    };
+    applyDisplay({ textSize: 'normal', reducedMotion: 'on' }, root);
+    expect(attrs.get('data-reduced-motion')).toBe('on');
+    applyDisplay({ textSize: 'normal', reducedMotion: 'off' }, root);
+    expect(attrs.get('data-reduced-motion')).toBe('off');
+  });
+  it('changeSettings itself does not apply display effects (one path, no triple apply)', () => {
+    const s = service();
+    setReducedMotion('auto');
+    changeSettings(s, { reducedMotion: 'on' });
+    expect(reducedMotion()).toBe(false);
   });
 });
 

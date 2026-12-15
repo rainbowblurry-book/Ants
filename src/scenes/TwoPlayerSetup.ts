@@ -377,6 +377,9 @@ export class TwoPlayerSetupScene extends MenuScene {
     head.fitTo(t('setup.pickName'), 600);
     layer.add(head);
     this.focus.pushScope(() => this.closePicker());
+    // DR-090: Android and browser back close the picker, they do not leave Setup.
+    this.host.nav.pushLayer('picker', () => this.closePicker());
+    this.events.once('shutdown', () => this.host.nav.removeLayer('picker'));
     const tiles: string[] = [];
     for (let i = 1; i <= NAME_PRESETS; i++) tiles.push(t(`setup.name.${i}` as 'setup.name.1'));
     tiles.push(defaultNameOf(team));
@@ -408,6 +411,7 @@ export class TwoPlayerSetupScene extends MenuScene {
     if (!this.picker) return;
     this.picker.destroy(true);
     this.picker = null;
+    this.host.nav.removeLayer('picker');
     this.focus.popScope();
     this.facts.picker = false;
   }

@@ -532,10 +532,22 @@
           transform: rotate(-90deg);
         }
       }
+      /* Reduced motion (J35, DR-092): the Settings choice sets data-reduced-motion
+         on the root (on, off or auto); auto follows the OS. */
+      html[data-reduced-motion='on'] #rotate .phone {
+        animation: none;
+        transform: rotate(-90deg);
+      }
+      html[data-reduced-motion='on'] #splash .gate {
+        animation: none;
+      }
       @media (prefers-reduced-motion: reduce) {
-        #rotate .phone {
+        html:not([data-reduced-motion='off']) #rotate .phone {
           animation: none;
           transform: rotate(-90deg);
+        }
+        html:not([data-reduced-motion='off']) #splash .gate {
+          animation: none;
         }
       }
       #rotate h2 {
