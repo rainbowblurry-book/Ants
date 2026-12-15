@@ -19,6 +19,8 @@
  * - `notes`: authoring notes (stage hand-offs).
  * - `tagline`, `windHint`, `hint`: the J48 locale keys (optional; null where the docs give no text).
  * - wind `gust` fields and `flipRound` (CP1 review A5; see src/levels/wind.ts).
+ * - wind `column` fields: the DR-032 Column (The Camp's smoke updraft), at an authored x.
+ * - `boss.id`: the boss the boss loop (src/sim/boss.ts) runs, e.g. "boss.biome2" (stage 9).
  *
  * Pure: no Phaser.
  */
@@ -29,7 +31,7 @@ import type { WeaponId } from '../sim/weapons/types.ts';
 export const LEVEL_SIZE = [960, 540] as const;
 
 export type LevelSlot = 'teach' | 'test' | 'twist' | 'rest' | 'boss' | 'practice' | 'preview';
-export type KitId = 'jungle' | 'porch-standin';
+export type KitId = 'jungle' | 'clearing' | 'camp' | 'porch-standin';
 export type Level0Part = 'practice' | 'preview';
 
 /** A stamp placed on the base terrain (DR-025). x, y, w, h in world px. */
@@ -80,7 +82,21 @@ export type WindFieldSpec =
     }
   | { type: 'script'; levels: number[]; thenAbs: number }
   /** A DR-032 gust turn: `chancePct`% of turns blow ±`abs` for the whole turn. */
-  | { type: 'gust'; chancePct: number; abs: number };
+  | { type: 'gust'; chancePct: number; abs: number }
+  /**
+   * A DR-032 Column (J9 smoothstep falloff): a vertical pull of `strength` px/s² (weapon factor 1)
+   * centred on `x`, falling to 0 at ±`halfWidth`; `dir` −1 pulls up (an updraft). Active on 1 turn
+   * in `every` (default 1 = always), on the turns where turn % every = `phase` (default 0).
+   */
+  | {
+      type: 'column';
+      x: number;
+      halfWidth: number;
+      strength: number;
+      dir: 1 | -1;
+      every?: number;
+      phase?: number;
+    };
 
 export interface LevelWindSpec {
   fields: WindFieldSpec[];
@@ -99,6 +115,11 @@ export interface PickupSpec {
 }
 
 export interface BossBlock {
+  /**
+   * The boss the boss loop runs (src/sim/boss.ts), "boss.biome<N>". Optional: L10 predates it
+   * (stage 8). From L20 on every boss level names its boss.
+   */
+  id?: string;
   hp: number;
   phases: number;
   /** The boss's own rounds, in order (DR-053, PLAN §7). */
@@ -228,5 +249,8 @@ export function shapeErrors(raw: unknown): string[] {
       out.push(`${k}: not a string`);
   const w = l.wind as LevelWindSpec | undefined;
   if (!w || !Array.isArray(w.fields)) out.push('wind: no fields');
+  const b = l.boss as BossBlock | null | undefined;
+  if (b !== undefined && b !== null && b.id !== undefined && !/^boss\.biome([1-9]|10)$/.test(b.id))
+    out.push(`boss.id: ${String(b.id)}`);
   return out;
 }

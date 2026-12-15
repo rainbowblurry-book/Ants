@@ -25,7 +25,7 @@ import { configFromSlot } from '../src/game/resume.ts';
 import { LEVEL_KEYS, levelKey } from '../src/levels/catalog.ts';
 import { compileCells, compileMask, maskChecksum } from '../src/levels/compile.ts';
 import { groundY, levelGrid } from '../src/levels/match.ts';
-import type { LevelFile } from '../src/levels/schema.ts';
+import { type LevelFile, shapeErrors } from '../src/levels/schema.ts';
 import { type LoadedLevel, loadedLevel, registerLevel } from '../src/levels/store.ts';
 import { maxWindAbs, ScriptedWind } from '../src/levels/wind.ts';
 import { slotOf as matchSlotOf } from '../src/save/matchSlot.ts';
@@ -139,46 +139,114 @@ describe('levels: the compiler', () => {
   });
 });
 
-/** PLAN §6 "All 100 levels", rows 1–10, and the slot table (timer 60 on teach, DR-043 ruling). */
-const TABLE: Record<
-  number,
-  { slot: string; you: number; rivals: number; ai: number; dew: number | null; par: number }
-> = {
-  1: { slot: 'teach', you: 2, rivals: 1, ai: 1, dew: null, par: 4 },
-  2: { slot: 'teach', you: 2, rivals: 1, ai: 2, dew: null, par: 4 },
-  3: { slot: 'teach', you: 2, rivals: 2, ai: 3, dew: null, par: 6 },
-  4: { slot: 'test', you: 2, rivals: 2, ai: 4, dew: 4, par: 6 },
-  5: { slot: 'test', you: 2, rivals: 2, ai: 5, dew: 4, par: 6 },
-  6: { slot: 'test', you: 2, rivals: 2, ai: 6, dew: 4, par: 6 },
-  7: { slot: 'twist', you: 2, rivals: 2, ai: 7, dew: 3, par: 6 },
-  8: { slot: 'twist', you: 2, rivals: 2, ai: 8, dew: 3, par: 6 },
-  9: { slot: 'rest', you: 2, rivals: 2, ai: 1, dew: 9, par: 6 },
-  10: { slot: 'boss', you: 2, rivals: 2, ai: 15, dew: 4, par: 14 },
+/**
+ * PLAN §6 "All 100 levels", rows 1–30, and the slot table (timer 60 on teach, DR-043 ruling).
+ * Ammo is Dewdrop / Pollen / Grub / Roller; null is "not unlocked yet" (not in the kit).
+ */
+type Row = {
+  slot: string;
+  you: number;
+  rivals: number;
+  ai: number;
+  ammo: [number | null, number | null, number | null, number | null];
+  par: number;
+};
+const n = null;
+const TABLE: Record<number, Row> = {
+  1: { slot: 'teach', you: 2, rivals: 1, ai: 1, ammo: [n, n, n, n], par: 4 },
+  2: { slot: 'teach', you: 2, rivals: 1, ai: 2, ammo: [n, n, n, n], par: 4 },
+  3: { slot: 'teach', you: 2, rivals: 2, ai: 3, ammo: [n, n, n, n], par: 6 },
+  4: { slot: 'test', you: 2, rivals: 2, ai: 4, ammo: [4, n, n, n], par: 6 },
+  5: { slot: 'test', you: 2, rivals: 2, ai: 5, ammo: [4, n, n, n], par: 6 },
+  6: { slot: 'test', you: 2, rivals: 2, ai: 6, ammo: [4, n, n, n], par: 6 },
+  7: { slot: 'twist', you: 2, rivals: 2, ai: 7, ammo: [3, n, n, n], par: 6 },
+  8: { slot: 'twist', you: 2, rivals: 2, ai: 8, ammo: [3, n, n, n], par: 6 },
+  9: { slot: 'rest', you: 2, rivals: 2, ai: 1, ammo: [9, n, n, n], par: 6 },
+  10: { slot: 'boss', you: 2, rivals: 2, ai: 15, ammo: [4, n, n, n], par: 14 },
+  11: { slot: 'teach', you: 2, rivals: 2, ai: 11, ammo: [5, 3, n, n], par: 6 },
+  12: { slot: 'teach', you: 2, rivals: 2, ai: 12, ammo: [5, 3, n, n], par: 6 },
+  13: { slot: 'teach', you: 2, rivals: 2, ai: 13, ammo: [5, 3, n, n], par: 6 },
+  14: { slot: 'test', you: 2, rivals: 3, ai: 14, ammo: [4, 3, 3, n], par: 8 },
+  15: { slot: 'test', you: 2, rivals: 3, ai: 15, ammo: [4, 3, 3, n], par: 8 },
+  16: { slot: 'test', you: 2, rivals: 3, ai: 16, ammo: [4, 3, 3, n], par: 8 },
+  17: { slot: 'twist', you: 2, rivals: 3, ai: 17, ammo: [3, 2, 2, n], par: 8 },
+  18: { slot: 'twist', you: 2, rivals: 3, ai: 18, ammo: [3, 2, 2, n], par: 8 },
+  19: { slot: 'rest', you: 2, rivals: 2, ai: 11, ammo: [9, 6, 5, n], par: 6 },
+  20: { slot: 'boss', you: 2, rivals: 2, ai: 25, ammo: [4, 3, 3, n], par: 14 },
+  21: { slot: 'teach', you: 3, rivals: 2, ai: 21, ammo: [5, 3, 3, n], par: 6 },
+  22: { slot: 'teach', you: 3, rivals: 2, ai: 22, ammo: [5, 3, 3, n], par: 6 },
+  23: { slot: 'teach', you: 3, rivals: 3, ai: 23, ammo: [5, 3, 3, n], par: 8 },
+  24: { slot: 'test', you: 3, rivals: 3, ai: 24, ammo: [4, 3, 3, 4], par: 8 },
+  25: { slot: 'test', you: 3, rivals: 3, ai: 25, ammo: [4, 3, 3, 3], par: 8 },
+  26: { slot: 'test', you: 3, rivals: 3, ai: 26, ammo: [4, 3, 3, 3], par: 8 },
+  27: { slot: 'twist', you: 3, rivals: 3, ai: 27, ammo: [3, 2, 2, 2], par: 8 },
+  28: { slot: 'twist', you: 3, rivals: 3, ai: 28, ammo: [3, 2, 2, 2], par: 8 },
+  29: { slot: 'rest', you: 3, rivals: 2, ai: 21, ammo: [9, 6, 5, 6], par: 6 },
+  30: { slot: 'boss', you: 3, rivals: 3, ai: 35, ammo: [4, 3, 3, 3], par: 14 },
 };
 
-describe('levels: Biome 1 data matches PLAN §6', () => {
+/** The kit by level number (DR-052, DR-072, DR-009): Dewdrop L4, Pollen L11, Grub L14, Roller L24. */
+function kitAt(id: number): string[] {
+  const unlocks: [string, number][] = [
+    ['seed', 1],
+    ['dewdrop', 4],
+    ['pollen', 11],
+    ['grub', 14],
+    ['roller', 24],
+  ];
+  return unlocks.filter(([, at]) => id >= at).map(([w]) => w);
+}
+
+/** The biome kits and rival colonies (STORY biome table). */
+const BIOME = {
+  1: { kit: 'jungle', colony: 'leafcutter-louts' },
+  2: { kit: 'clearing', colony: 'sawdust-sappers' },
+  3: { kit: 'camp', colony: 'marshmallow-marauders' },
+} as const;
+
+describe('levels: Biomes 1 to 3 data match PLAN §6', () => {
+  it('every built level has a row', () => {
+    expect(BUILT_LEVELS).toBe(30);
+    for (let id = 1; id <= BUILT_LEVELS; id++) expect(TABLE[id]).toBeDefined();
+  });
+
   for (let id = 1; id <= BUILT_LEVELS; id++) {
     it(`L${id}`, () => {
-      const row = TABLE[id] as (typeof TABLE)[number];
+      const row = TABLE[id] as Row;
       const def = levelDef(id);
       expect(def).not.toBeNull();
       const d = def as NonNullable<typeof def>;
       const f = level(levelKey(id)).file;
+      const biome = Math.ceil(id / 10) as 1 | 2 | 3;
       expect(f.id).toBe(id);
-      expect(f.biome).toBe(1);
+      expect(f.biome).toBe(biome);
+      expect(f.seed).toBe(id);
+      expect(f.terrain.kit).toBe(BIOME[biome].kit);
+      expect(f.rival.colony).toBe(BIOME[biome].colony);
       expect(d.slot).toBe(row.slot);
       expect([d.playerAnts, d.rivalAnts]).toEqual([row.you, row.rivals]);
       expect(d.ai).toBe(row.ai);
       expect(d.par).toBe(row.par);
       expect(d.timer).toBe(row.slot === 'teach' ? 60 : 30);
-      // Kit by level number (DR-052, DR-072): Seed only to L3, Dewdrop from L4, Pollen from L11.
-      expect(f.kit).toEqual(id < 4 ? ['seed'] : ['seed', 'dewdrop']);
-      expect(f.ammo.dewdrop ?? null).toBe(row.dew);
+      // Kit by level number (DR-052, DR-072, DR-009).
+      expect(f.kit).toEqual(kitAt(id));
+      const [dew, pollen, grub, roller] = row.ammo;
+      expect(f.ammo.dewdrop ?? null).toBe(dew);
+      expect(f.ammo.pollen ?? null).toBe(pollen);
+      expect(f.ammo.grub ?? null).toBe(grub);
+      expect(f.ammo.roller ?? null).toBe(roller);
+      expect(f.ammo.plop ?? null).toBeNull();
+      // Every limited kit weapon has an ammo count; Seed is unlimited.
+      expect(f.ammo.seed).toBe('inf');
+      for (const w of f.kit) if (w !== 'seed') expect(f.ammo[w]).toBeGreaterThan(0);
       expect(f.name).toBeNull();
       expect(f.size).toEqual([W, H]);
       // DR-050, DR-063: the bot plays at the level's AI index.
       expect(botMatchesIndex(d)).toBe(true);
       expect(effectiveLevel(botOf(d).level, botOf(d).boss)).toBe(row.ai);
+      // A boss level has a boss spawn on the rival team; no other level has one.
+      const bosses = f.spawns.filter((s) => s.boss);
+      expect(bosses.map((s) => s.team)).toEqual(row.slot === 'boss' ? [1] : []);
     });
   }
 
@@ -232,6 +300,152 @@ describe('levels: Biome 1 data matches PLAN §6', () => {
     const drops = m.rules?.drops ?? [];
     expect(drops.map((d) => d.round)).toEqual(drops.map((_, i) => 3 * (i + 1)));
     expect(m.rules?.dewFromRound).toBe(30);
+  });
+
+  const def = (id: number) => levelDef(id) as NonNullable<ReturnType<typeof levelDef>>;
+
+  it('The Clearing wind (DR-032): Level max 4, step 3, a new wind every 2 turns', () => {
+    for (let id = 11; id <= 20; id++) {
+      const f = level(levelKey(id)).file;
+      expect(f.wind).toEqual({ fields: [{ type: 'level', max: 4, step: 3, every: 2 }] });
+      expect(maxWindAbs(f.wind)).toBe(4);
+    }
+    const w = campaignMatch(def(15), false).wind;
+    const rng = Rng.fromString('b2');
+    const seen: number[] = [];
+    for (let t = 0; t < 400; t++) {
+      w.onTurnStart(t, rng);
+      seen.push(w.gauge().level);
+      expect(w.accel(100, 100, 0)).toEqual(w.accel(800, 300, 999));
+    }
+    // A round (one turn each) shares one wind; it never steps more than 3 or passes 4.
+    for (let t = 0; t + 1 < seen.length; t += 2) expect(seen[t + 1]).toBe(seen[t]);
+    for (let t = 2; t < seen.length; t++)
+      expect(Math.abs((seen[t] as number) - (seen[t - 1] as number))).toBeLessThanOrEqual(3);
+    expect(Math.max(...seen.map(Math.abs))).toBe(4);
+  });
+
+  it('The Camp wind (DR-032): Level max 1 plus a 500 px/s² smoke updraft, half-width 70', () => {
+    for (let id = 21; id <= 30; id++) {
+      const f = level(levelKey(id)).file;
+      const col = f.wind.fields.find((x) => x.type === 'column');
+      expect(col).toMatchObject({ type: 'column', halfWidth: 70, strength: 500, dir: -1 });
+      expect(f.wind.fields[0]).toEqual({ type: 'level', max: 1, step: 1, every: 1 });
+      expect(maxWindAbs(f.wind)).toBe(1);
+      const cx = (col as { x: number }).x;
+      const w = campaignMatch(def(id), false).wind;
+      const rng = Rng.fromString(`b3-${id}`);
+      for (let t = 0; t < 40; t++) {
+        w.onTurnStart(t, rng);
+        expect(Math.abs(w.gauge().level)).toBeLessThanOrEqual(1);
+        // Full lift on the column's centre line, none 70 px or more away (smoothstep, J9).
+        expect(w.accel(cx, 200, t * 50).y).toBe(-500);
+        expect(w.accel(cx + 70, 200, 0).y).toBe(0);
+        expect(w.accel(cx - 200, 200, 0).y).toBe(0);
+        const half = w.accel(cx + 35, 200, 0).y;
+        expect(half).toBeLessThan(0);
+        expect(half).toBeGreaterThan(-500);
+      }
+      // The smoke rises between the teams, not over a spawn.
+      for (const s of f.spawns) expect(Math.abs(s.x - cx)).toBeGreaterThanOrEqual(70);
+    }
+  });
+
+  it('kits: Clearing stumps HARD, sawdust SOFT, hollow-log tunnels; Camp tents BOUNCY, marshmallow SOFT, pegs ROCK', () => {
+    // The kits themselves: each recipe compiled afresh (the checked-in masks are the checksum test's).
+    const cells = new Map<number, Uint8Array>();
+    const at = (id: number, x: number, y: number) => {
+      if (!cells.has(id)) cells.set(id, compileCells(level(levelKey(id)).file));
+      return (cells.get(id) as Uint8Array)[y * W + x];
+    };
+    const stamp = (id: number, sid: string) => {
+      const s = level(levelKey(id)).file.terrain.stamps.find((t) => t.id === sid);
+      expect(s, `L${id} ${sid}`).toBeDefined();
+      return s as { x: number; y: number; w: number; h: number };
+    };
+    const st = stamp(11, 'stump');
+    expect(at(11, st.x, st.y + 10)).toBe(Material.HARD);
+    const pile = stamp(11, 'sawdustPile');
+    expect(at(11, pile.x, pile.y + 4)).toBe(Material.SOFT);
+    // The log: a HARD shell, then a tunnel at least 48 px high (DR-025), then the shell again.
+    const log = stamp(12, 'hollowLog');
+    expect(at(12, log.x, log.y + 2)).toBe(Material.HARD);
+    let air = 0;
+    for (let y = log.y; y < log.y + log.h; y++) if (at(12, log.x, y) === Material.EMPTY) air++;
+    expect(air).toBeGreaterThanOrEqual(48);
+    expect(at(12, log.x, log.y + log.h - 2)).toBe(Material.HARD);
+    const tent = stamp(21, 'tent');
+    expect(at(21, tent.x, tent.y + 4)).toBe(Material.BOUNCY);
+    expect(at(21, tent.x - tent.w / 2 + 6, tent.y + tent.h - 2)).toBe(Material.BOUNCY);
+    const mm = stamp(21, 'marshmallow');
+    expect(at(21, mm.x, mm.y + 4)).toBe(Material.SOFT);
+    const peg = stamp(22, 'peg');
+    expect(at(22, peg.x, peg.y + 4)).toBe(Material.ROCK);
+    // DR-051 twists: B2 adds Biome 1's tearing bridge, B3 adds Biome 2's sawdust piles.
+    for (const id of [17, 18])
+      expect(at(id, stamp(id, 'leafBridge').x, stamp(id, 'leafBridge').y + 6)).toBe(Material.SOFT);
+    for (const id of [27, 28]) {
+      expect(stamp(id, 'tent')).toBeDefined();
+      const p = stamp(id, 'sawdustPile');
+      expect(at(id, p.x, p.y + 4)).toBe(Material.SOFT);
+    }
+  });
+
+  for (const id of [19, 29]) {
+    it(`L${id} rest: 3 Seed Bundles and 3 Honey Drops fall in (DR-048, DR-051)`, () => {
+      const m = campaignMatch(def(id), false);
+      const drops = m.rules?.drops ?? [];
+      expect(drops.filter((d) => d.kind === 'seeds').map((d) => d.round)).toEqual([3, 6, 9]);
+      expect(drops.filter((d) => d.kind === 'honey').map((d) => d.round)).toEqual([2, 5, 8]);
+      for (const d of drops) expect(dropLandingY(m.terrain, d.x)).not.toBeNull();
+    });
+  }
+
+  for (const [id, b] of [
+    [
+      20,
+      { id: 'boss.biome2', hp: 330, phases: 1, escorts: 1, count: 5, dmg: 8, flavour: 'wood-chip' },
+    ],
+    [30, { id: 'boss.biome3', hp: 360, phases: 2, escorts: 2, count: 5, dmg: 9, flavour: 'puff' }],
+  ] as const) {
+    it(`L${id} boss (DR-053, DR-037, PLAN §7): ${b.id}, ${b.hp} HP, ${b.escorts} escort(s)`, () => {
+      const f = level(levelKey(id)).file;
+      expect(f.boss).toMatchObject({
+        id: b.id,
+        hp: b.hp,
+        phases: b.phases,
+        escorts: b.escorts,
+        loop: ['plain', 'telegraph', 'trick', 'cluster'],
+        trickBuilt: false,
+      });
+      expect(f.boss?.cluster).toMatchObject({
+        count: b.count,
+        dmg: b.dmg,
+        flavour: b.flavour,
+        r: 20,
+      });
+      expect(f.boss?.cluster).toMatchObject({ windFactor: 0.8, speedMul: 0.7 });
+      const m = campaignMatch(def(id), false);
+      const rivals = m.ants.filter((a) => a.team === 1).map((a) => a.hp);
+      expect(rivals.sort((a, c) => a - c)).toEqual([...Array(b.escorts).fill(100), b.hp]);
+      // The boss and its escorts stand on the fortress, whose shell is HARD around a SOFT core.
+      const fort = f.terrain.stamps.find((s) => s.id.endsWith('Fort')) as { x: number; y: number };
+      expect(levelGrid(level(levelKey(id))).materialAt(fort.x, fort.y + 4)).toBe(Material.HARD);
+      expect(levelGrid(level(levelKey(id))).materialAt(fort.x, fort.y + 60)).toBe(Material.SOFT);
+      const drops = m.rules?.drops ?? [];
+      expect(drops.every((d) => d.kind === 'seeds')).toBe(true);
+      expect(drops.map((d) => d.round)).toEqual(drops.map((_, i) => 3 * (i + 1)));
+      expect(m.rules?.dewFromRound).toBe(30);
+    });
+  }
+
+  it('a boss id must name a biome boss (schema)', () => {
+    const f = structuredClone(level(levelKey(20)).file);
+    expect(shapeErrors(f)).toEqual([]);
+    (f.boss as { id: string }).id = 'boss.foreman';
+    expect(shapeErrors(f).join()).toMatch(/boss\.id/);
+    (f.boss as { id: string }).id = 'boss.biome11';
+    expect(shapeErrors(f).join()).toMatch(/boss\.id/);
   });
 });
 
@@ -574,6 +788,19 @@ describe('levels: the validator catches broken levels (mutation checks)', () => 
     for (const key of [levelKey(0, 'practice'), levelKey(2), levelKey(9)])
       expect(hudProblems(lowered(key, 4)).join()).toMatch(/bottom 48/);
     for (const key of LEVEL_KEYS) expect(hudProblems(level(key))).toEqual([]);
+  });
+
+  it("reach counts the level's Column: a strong down-pull between the teams blocks every shot", () => {
+    const L21 = level(levelKey(21));
+    expect(reachProblems(L21)).toEqual([]);
+    // The same terrain with the smoke column turned into a wide 3000 px/s² down-pull in the middle.
+    const down = copy(L21, (f) => {
+      f.wind.fields = [
+        { type: 'level', max: 1, step: 1, every: 1 },
+        { type: 'column', x: 480, halfWidth: 300, strength: 3000, dir: 1 },
+      ];
+    });
+    expect(reachProblems(down).join()).toMatch(/cannot be reached/);
   });
 
   it('a rival boxed in under a roof cannot be reached by the solver', () => {
