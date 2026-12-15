@@ -102,5 +102,19 @@ export async function settledTarget(page: Page, id: string): Promise<void> {
       id,
       { timeout: 10_000, polling: 'raf' },
     )
-    .catch(() => undefined);
+    .catch(async () => {
+      if (!process.env.CI) return;
+      // Say what still moved over the button, for the job log.
+      const busy = await page.evaluate((i) => {
+        const r = window.__menu?.rect(i);
+        const game = window.__ants?.game;
+        if (!r || !game) return 'no rect or game';
+        const out: string[] = [];
+        for (const sc of game.scene.getScenes(true))
+          for (const tw of sc.tweens.getTweens())
+            out.push(`${sc.scene.key}:${tw.duration}ms:${tw.isInfinite}:${tw.targets.length}`);
+        return `${i} ${JSON.stringify(r)} tweens ${out.join(' ')}`;
+      }, id);
+      console.log(`SETTLE-TIMEOUT ${busy}`);
+    });
 }

@@ -37,7 +37,11 @@ async function openMenus(page: Page, touch: boolean, seed?: object): Promise<str
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.E2E_THROTTLE) });
   }
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => {
+    errors.push(e.message);
+    // CI-only failures have no trace: put the error and its stack in the job log.
+    if (process.env.CI) console.log(`PAGEERROR ${e.stack ?? e.message}`);
+  });
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });

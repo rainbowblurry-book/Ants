@@ -26,7 +26,11 @@ type Facts = Record<string, unknown>;
 
 async function openMenus(page: Page, touch: boolean, seed?: object): Promise<string[]> {
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => {
+    errors.push(e.message);
+    // CI-only failures have no trace: put the error and its stack in the job log.
+    if (process.env.CI) console.log(`PAGEERROR ${e.stack ?? e.message}`);
+  });
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
