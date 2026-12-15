@@ -445,3 +445,49 @@ describe('ants.match.v1 (DR-047, DR-173)', () => {
     expect(readSlots(store)).toEqual({ v: 1 });
   });
 });
+
+describe('rewards in the save (stage 8: DR-071, DR-161; no version bump)', () => {
+  it('a stage 7 save (no rewards, empty wardrobe) loads as it was and stays a v1 save', () => {
+    const old = {
+      v: 1,
+      progress: { '1': { done: true, goals: 7, skipped: false, losses: 0, bestTurns: 3 } },
+      level0: { p1Done: true, trialsUsed: [], previewResult: '' },
+      comicsSeen: [],
+      unlocks: [],
+      wardrobe: {},
+    };
+    const s = migrate(old);
+    expect(s?.v).toBe(1);
+    expect(s?.progress['1']?.done).toBe(true);
+    expect(s?.unlocks).toEqual([]);
+    expect(s?.wardrobe).toEqual({});
+  });
+
+  it('reward ids, gold ids and worn items round-trip; strangers are dropped from the wardrobe only', () => {
+    const s = normalise({
+      v: 1,
+      unlocks: [
+        'trinket.leaf-feather',
+        'gold.trinket.leaf-feather',
+        'sticker.page.1',
+        'future.thing',
+      ],
+      wardrobe: {
+        '0': { trinket: 'gold.trinket.leaf-feather', dance: 'dance.spin', nickname: 'nick.06' },
+        '1': { trinket: 'x' },
+      },
+    });
+    expect(s.unlocks).toEqual([
+      'trinket.leaf-feather',
+      'gold.trinket.leaf-feather',
+      'sticker.page.1',
+      'future.thing',
+    ]);
+    expect(s.wardrobe['0']).toEqual({
+      trinket: 'gold.trinket.leaf-feather',
+      dance: 'dance.spin',
+      nickname: 'nick.06',
+    });
+    expect(s.wardrobe['1']).toEqual({ trinket: null, dance: null, nickname: null });
+  });
+});

@@ -4,6 +4,9 @@
  */
 import type { TwoPlayerSetup } from '../save/schema.ts';
 import type { Match } from '../sim/match.ts';
+import type { WeaponId } from '../sim/weapons/types.ts';
+import type { ComicMode } from './comic.ts';
+import type { Grant } from './rewards.ts';
 
 /** Scene keys of the screens (DR-012). `SceneKey` in nav.ts is the history name of the same. */
 export const SCENE = {
@@ -14,6 +17,9 @@ export const SCENE = {
   twoPlayerSetup: 'twoPlayerSetup',
   battle: 'battle',
   results: 'results',
+  comic: 'comic',
+  album: 'album',
+  wardrobe: 'wardrobe',
 } as const;
 
 /** The scene a Battle came from, and goes back to on Quit and from Results. */
@@ -24,6 +30,8 @@ export interface BattleCampaign {
   level: number;
   /** "Retry with a hint": the aim preview stays on for this attempt (DR-104). */
   hint?: boolean;
+  /** "Try it" on the weapon card (DR-142): the tray slot to pre-select. Battle may ignore it until it reads it. */
+  weapon?: WeaponId;
   /** A match rebuilt from a saved slot (DR-047), and the bot's memory from it (OVR-029). */
   resumed?: {
     match: Match;
@@ -64,6 +72,21 @@ export interface CampaignResult {
   bestAcorns: number;
   bestTurns: number;
   newBest: boolean;
+  /** What this win newly earned (DR-071, DR-141), already written to the save. Empty on a loss or a replay. */
+  rewards?: Grant[];
+}
+
+/** Start data of the Comic scene (DR-110). `level` is the Battle a first play goes on to. */
+export interface ComicData {
+  biome: number;
+  mode: ComicMode;
+  level?: number;
+}
+
+/** Start data of the Album: the page to open ("See in album"), and the screen it came from (history depth). */
+export interface AlbumData {
+  page?: number;
+  from?: 'levelSelect' | 'results';
 }
 
 export interface VersusResult {
