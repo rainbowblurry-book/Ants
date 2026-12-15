@@ -14,12 +14,28 @@
  * or the replay card that saved nothing. Both lead to the Level 1 flow.
  */
 
-/** STAND-IN trinket anchor on the hero (DR-162): just outside the sprite, until the ant art has per-frame anchors. */
-const HERO_ANCHOR = { x: 170, y: 214 };
-/** The same anchor on the Preview card's 240x300 hero (DR-154, J26: beside the stem). */
-const PREVIEW_ANCHOR = { x: 133, y: 253 };
+/**
+ * STAND-IN trinket anchor (DR-162, J26) in the 120x150 hero art: beside the cap on its rear
+ * (left) side, clear of the cap's outline, until the ant art has per-frame anchors.
+ */
+const HERO_ART = { w: 120, h: 150, anchorX: 16, anchorY: 32 };
+
+/** The anchor on a hero image drawn with its feet at (`x`, `y`) and a `w` x `h` display size. */
+function heroAnchor(x: number, y: number, w: number, h: number): { x: number; y: number } {
+  return {
+    x: x - w / 2 + (w * HERO_ART.anchorX) / HERO_ART.w,
+    y: y - h + (h * HERO_ART.anchorY) / HERO_ART.h,
+  };
+}
+
+/** The victory hero: feet at (244, 284), 128x160. */
+const HERO = { x: 244, y: 284, w: 128, h: 160 };
+const HERO_ANCHOR = heroAnchor(HERO.x, HERO.y, HERO.w, HERO.h);
 /** The Preview card (DR-154). */
 const PV = { x: 128, y: 60, w: 704, h: 420 };
+/** The Preview card's 240x300 hero (feet at the bottom of its rect) and its anchor (J26). */
+const PV_HERO = { x: PV.x + 24 + 120, y: PV.y + 24 + 300, w: 240, h: 300 };
+const PREVIEW_ANCHOR = heroAnchor(PV_HERO.x, PV_HERO.y, PV_HERO.w, PV_HERO.h);
 
 import { BUILT_LEVELS, level0Def, levelDef } from '../game/campaign';
 import {
@@ -33,9 +49,11 @@ import { levelOneStep, previewIntro, previewNumbers } from '../game/level0';
 import { lossOffer, nextLevel, tipFor } from '../game/results';
 import { type Grant, goldId, plainId, WEAPON_REWARDS } from '../game/rewards';
 import { newMatchSeed } from '../game/setupRules';
+import { htmlOverlayOpen } from '../html/overlayState';
 import { t } from '../i18n';
 import { Goal, recordSkip } from '../save/schema';
 import { image } from '../ui/assets';
+import { modalOpen } from '../ui/ConfirmModal';
 import { JellyBox, Panel } from '../ui/components';
 import { playDance } from '../ui/dance';
 import {
@@ -51,6 +69,7 @@ import { NicknamePicker } from '../ui/NicknamePicker';
 import type { BackSource, NavAction, SceneKey } from '../ui/nav';
 import { RewardRow, type RewardState } from '../ui/RewardRow';
 import { attachSaveStatus } from '../ui/saveStatus';
+import { sheetOpen } from '../ui/sheet';
 import { stickerArt, trinketIcon } from '../ui/standins';
 import { BitmapLabel, bodyFit } from '../ui/text';
 import { type ColorToken, color, cssColor } from '../ui/theme';
@@ -137,7 +156,7 @@ export class Results extends MenuScene {
   private victory(r: CampaignResult): void {
     new Panel(this, { x: 140, y: 40, w: 680, h: 448 });
     this.title(t('results.victory'), 480, 84, 600);
-    this.hero = image(this, 244, 284, 'ant.hero.blue.cocky').setDisplaySize(128, 160);
+    this.hero = image(this, HERO.x, HERO.y, 'ant.hero.blue.cocky').setDisplaySize(HERO.w, HERO.h);
     this.wearTrinket(r);
     const goalRows: [number, string][] = [
       [Goal.WON, t('results.goalWon')],
@@ -258,12 +277,16 @@ export class Results extends MenuScene {
       return;
     }
     const w = WEAPON_REWARDS[plainId(pollen.id) as 'weapon.pollen'];
+    // "Try it" goes to the next level (DR-142); with none built yet, the card offers Later only.
+    const canTry = nextLevel(r.level, BUILT_LEVELS) !== null;
     this.facts.weaponCard = true;
+    this.facts.weaponTry = canTry;
     openWeaponCard(this, {
       weapon: w,
       focus: this.focus,
       nav: this.host.nav,
       autoMs: 2800,
+      canTry,
       onClose: (res) => {
         this.facts.weaponCard = false;
         this.rewards?.start();
@@ -427,10 +450,10 @@ export class Results extends MenuScene {
     new Panel(this, PV);
     this.hero = image(
       this,
-      PV.x + 24 + 120,
-      PV.y + 24 + 300,
+      PV_HERO.x,
+      PV_HERO.y,
       r.won ? 'ant.hero.blue.cocky' : 'ant.hero.blue.lose',
-    ).setDisplaySize(240, 300);
+    ).setDisplaySize(PV_HERO.w, PV_HERO.h);
     const cx = PV.x + 288;
     const cw = PV.x + PV.w - 24 - cx;
     let y = PV.y + 48;
@@ -463,7 +486,20 @@ export class Results extends MenuScene {
       3,
     );
     const fresh = !r.replay && r.rewards.length > 0;
-    const row = { x: cx, y: PV.y + 236, w: 304, h: r.won ? 64 : 96 };
+    // The buttons' row; the reward row sits 12 above it, as wide as the copy column, so the
+    // longest reward name fits at en-XA (DR-087) and nothing runs under the buttons.
+    const by = PV.y + PV.h - 24 - 72;
+    const rowH = r.won ? 64 : 88;
+    const row = { x: cx, y: by - 12 - rowH, w: cw, h: rowH };
+    this.facts.rewardRow = row;
+    this.facts.buttonsY = by;
+    this.facts.anchor = PREVIEW_ANCHOR;
+    this.facts.heroRect = {
+      x: PV_HERO.x - PV_HERO.w / 2,
+      y: PV_HERO.y - PV_HERO.h,
+      w: PV_HERO.w,
+      h: PV_HERO.h,
+    };
     new JellyBox(this, row, {
       fill: r.replay ? 'panel' : 'secondary',
       shade: null,
@@ -506,7 +542,6 @@ export class Results extends MenuScene {
     }
     if (pinFlies) this.flyPin(artX, artY);
     else if (fresh) this.peelIn(art);
-    const by = PV.y + PV.h - 24 - 72;
     if (!r.replay) {
       this.addButton('go', { x: cx, y: by, w: 280, h: 72 }, t('intro.go'), 'primary', () =>
         this.toLevelOne(),
@@ -525,7 +560,7 @@ export class Results extends MenuScene {
     );
   }
 
-  /** DR-154: the pin flies to the hero's cap anchor, beside the stem, in 1500 ms. */
+  /** DR-154: the pin flies to the hero's cap anchor, beside the cap inside the hero (J26), in 1500 ms. */
   private flyPin(x: number, y: number): void {
     const pin = trinketIcon(this, 'trinket.brass-doorknob-pin', 40).setPosition(x, y);
     pin.setDepth(10);
@@ -724,6 +759,8 @@ export class Results extends MenuScene {
   private bindKeys(): void {
     const key = (e: KeyboardEvent) => {
       if (e.repeat) return;
+      // A sheet (the weapon card, the name picker), a confirm or an HTML overlay owns the keys.
+      if (sheetOpen() || modalOpen() || htmlOverlayOpen()) return;
       if (!this.live) {
         if (e.key === 'Enter' || e.key === ' ') this.skipReveal();
         return;

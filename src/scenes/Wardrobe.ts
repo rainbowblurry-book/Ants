@@ -9,7 +9,8 @@
  *
  * STAND-INS: trinket, dance and weapon art are simple shapes (src/ui/standins.ts); the trinket sits
  * at a fixed spot just outside the sprite (real per-frame anchors come with the ant art, DR-162);
- * the strip is `move-fill` green (the docs' leaf-400 is not a semantic colour). Not built: the
+ * the strip is `move-fill` green (the docs' leaf-400 is not a semantic colour), so its "In battle"
+ * label is panel text on an ink tag: neither ink nor white text passes on that green (J29). Not built: the
  * vertical drag scroll of the item area (all items fit while there are 4 trinkets and 2 dances),
  * and the "new" dot on items.
  */
@@ -26,6 +27,7 @@ import {
   plainId,
   sourceLevel,
   TRINKETS,
+  tabWidths,
   WARDROBE_SLOTS,
   wardrobeSlot,
 } from '../game/rewards';
@@ -33,6 +35,7 @@ import { t } from '../i18n';
 import { image } from '../ui/assets';
 import { JellyBox, Panel } from '../ui/components';
 import { playDance } from '../ui/dance';
+import { roleFloor, roleSize } from '../ui/fitText';
 import { MenuScene } from '../ui/menu';
 import { NicknamePicker } from '../ui/NicknamePicker';
 import type { BackSource, NavAction, SceneKey } from '../ui/nav';
@@ -50,8 +53,13 @@ const STRIP = { x: 216, y: 352, w: 368, h: 92 };
 const OPT = { x: 616, y: 88, w: 328, h: 408 };
 const HERO = { x: 400, y: 108 + 225, w: 180, h: 225 };
 const HERO_TRINKET = { x: 302, y: 215, size: 54 };
-const SIDE = { x: 400, y: 432 };
-const SIDE_TRINKET = { x: 346, y: 396, size: 24 };
+/** The side ant sits right of centre so the "In battle" tag (left) never meets its trinket. */
+const SIDE = { x: 440, y: 432 };
+const SIDE_TRINKET = { x: 386, y: 396, size: 24 };
+/** Dance rows (DR-164, B11): the row and its replay button are separate hit rects, gap 8. */
+const DANCE_ROW = { w: 224, h: 72, gap: 8, replay: 64 };
+/** Option tabs share the panel width, gap 8; each label keeps 8 px either side. */
+const TAB = { h: 64, gap: 8, pad: 8 };
 
 export class Wardrobe extends MenuScene {
   protected readonly navKey: SceneKey = 'wardrobe';
@@ -163,17 +171,17 @@ export class Wardrobe extends MenuScene {
     this.keep(
       new JellyBox(this, STRIP, { fill: 'move-fill', shade: null, radius: 16, shadowY: 3 }),
     );
-    const cap = new BitmapLabel(
-      this,
-      STRIP.x + 12,
-      STRIP.y + 8,
-      t('wardrobe.inBattle'),
-      'label',
-      color.panel,
+    // "In battle" on an ink tag: no text on the green strip (J29: ink 4.35, white 3.57 there).
+    const cap = new BitmapLabel(this, 0, 0, t('wardrobe.inBattle'), 'label', color.panel);
+    cap.setTextOrigin(0, 0.5);
+    cap.fitTo(t('wardrobe.inBattle'), 140);
+    const tag = { x: STRIP.x + 8, y: STRIP.y + 8, w: Math.ceil(cap.fill.width) + 16, h: 36 };
+    this.keep(
+      this.add.graphics().fillStyle(color.ink, 1).fillRoundedRect(tag.x, tag.y, tag.w, tag.h, 8),
     );
-    cap.setTextOrigin(0, 0);
-    cap.fitTo(t('wardrobe.inBattle'), 200);
+    cap.setPosition(tag.x + 8, tag.y + tag.h / 2);
     this.keep(cap);
+    this.facts.inBattleTag = tag;
     this.side = this.keep(image(this, SIDE.x, SIDE.y, 'ant.side.blue.idle'));
     if (w.trinket) {
       this.keep(
@@ -229,17 +237,36 @@ export class Wardrobe extends MenuScene {
       ['dance', t('wardrobe.tabDance')],
       ['name', t('wardrobe.tabName')],
     ];
+    // The labels set the widths (DR-087): 104 each could not hold "Trinket" at the label floor.
+    const probe = new BitmapLabel(this, 0, 0, '', 'label', color.ink);
+    const widths = tabWidths(
+      tabs.map(([, l]) => probe.measure(l, roleSize('label'))),
+      tabs.map(([, l]) => probe.measure(l, roleFloor('label'))),
+      OPT.w,
+      TAB.gap,
+      TAB.pad,
+    );
+    probe.destroy();
+    let x = OPT.x;
     tabs.forEach(([id, label], i) => {
+      const w = widths[i] as number;
+      const rect = { x, y: OPT.y, w, h: TAB.h };
+      x += w + TAB.gap;
       const b = this.button(
         `tab-${id}`,
-        { x: OPT.x + i * 112, y: OPT.y, w: 104, h: 64 },
-        label,
+        rect,
+        '',
         this.tab === id ? 'primary' : 'secondary',
         () => {
           this.tab = id;
           this.refresh();
         },
       );
+      // Our own label: the button's keeps 24 px a side, more than a tab can spare.
+      const l = new BitmapLabel(this, 0, b.label.y, label, 'label', color.ink);
+      l.setTextOrigin(0.5, 0.5);
+      l.fitTo(label, w - 2 * TAB.pad);
+      b.face.add(l);
       this.keep(b);
     });
     if (this.tab === 'trinket') this.buildTrinkets();
@@ -302,7 +329,7 @@ export class Wardrobe extends MenuScene {
     const w = this.slot();
     const rows: (string | null)[] = [null, ...DANCES.map((d) => d.id)];
     rows.forEach((id, i) => {
-      const rect = { x: OPT.x + 12, y: 168 + i * 80, w: 304, h: 72 };
+      const rect = { x: OPT.x + 12, y: 168 + i * 80, w: DANCE_ROW.w, h: DANCE_ROW.h };
       const cid = id === null ? 'dance-none' : `dance-${id.slice('dance.'.length)}`;
       const have = id === null || owns(this.save, id);
       const selected = (w.dance ?? null) === id;
@@ -319,7 +346,8 @@ export class Wardrobe extends MenuScene {
         id === null ? t('dance.none') : t(`dance.${id.slice('dance.'.length)}` as 'dance.wiggle');
       const nm = new BitmapLabel(this, -rect.w / 2 + 68, -4, label, 'label', color.ink);
       nm.setTextOrigin(0, 0.5);
-      nm.fitTo(label, 150);
+      // Up to the check (24 px, 12 from the right edge) with 8 to spare.
+      nm.fitTo(label, rect.w - 68 - 12 - 24 - 8);
       b.face.add(nm);
       if (id === null)
         b.face.add(
@@ -334,16 +362,22 @@ export class Wardrobe extends MenuScene {
       }
       if (selected)
         b.face.add(
-          image(this, rect.w / 2 - 92, -4, 'ui.icon.check')
+          image(this, rect.w / 2 - 24, -4, 'ui.icon.check')
             .setDisplaySize(24, 24)
             .setTint(color.success),
         );
       this.keep(b);
-      // The replay button (56x56 visual, hit 64x64) plays without changing the selection.
+      // The replay button (56x56 visual, hit 64x64) plays without changing the selection. It
+      // sits beside the row, 8 px clear of it, so the two hit rects and focus rings never nest.
       if (id !== null && have) {
         const rr = this.iconButton(
           `replay-${id.slice('dance.'.length)}`,
-          { x: rect.x + rect.w - 72, y: rect.y + 4, w: 64, h: 64 },
+          {
+            x: rect.x + rect.w + DANCE_ROW.gap,
+            y: rect.y + (rect.h - DANCE_ROW.replay) / 2,
+            w: DANCE_ROW.replay,
+            h: DANCE_ROW.replay,
+          },
           'ui.icon.play',
           () => this.playOnPreview(id),
         );

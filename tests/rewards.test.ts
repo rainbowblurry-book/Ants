@@ -38,6 +38,7 @@ import {
   owns,
   ownsGold,
   pageOfReward,
+  pageSlots,
   popupMs,
   setNickname,
   sourceLevel,
@@ -303,8 +304,10 @@ describe('the sticker album (DR-160)', () => {
   it('is 13 pages of 6 slots: Porch bonus, Jungle 1 to 3 (L2, L7, L10), then biomes 2 to 10', () => {
     const pages = albumPages();
     expect(pages.length).toBe(ALBUM_PAGES);
-    expect(ALBUM_TOTAL).toBe(ALBUM_PAGES * ALBUM_SLOTS);
-    expect(ALBUM_TOTAL).toBe(78);
+    // Page 0 holds Brave Scout only (OVR-038): the total is what can be earned, 12 x 6 + 1.
+    expect(pages.map(pageSlots)).toEqual([1, ...Array(12).fill(ALBUM_SLOTS)]);
+    expect(ALBUM_TOTAL).toBe(pages.reduce((n, p) => n + pageSlots(p), 0));
+    expect(ALBUM_TOTAL).toBe(73);
     expect(pages[0]).toMatchObject({ index: 0, level: 0, id: null });
     expect(pages.slice(1, 4).map((p) => [p.id, p.level, p.biome])).toEqual([
       ['sticker.page.1', 2, 1],
@@ -335,16 +338,18 @@ describe('the sticker album (DR-160)', () => {
     expect(albumCount(s)).toBe(6);
     expect(earnedSlots(s, albumPages()[1] as never)).toEqual(Array(6).fill(true));
     expect(earnedSlots(s, albumPages()[2] as never)).toEqual(Array(6).fill(false));
+    expect(earnedSlots(s, albumPages()[0] as never)).toEqual([false]);
     applyGrants(s, grantForPreview(false, s));
     expect(albumCount(s)).toBe(7);
-    expect(earnedSlots(s, albumPages()[0] as never)).toEqual([
-      true,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
+    // Page 0 draws (and earns) its one slot only.
+    expect(earnedSlots(s, albumPages()[0] as never)).toEqual([true]);
+  });
+
+  it('a full album counts exactly ALBUM_TOTAL', () => {
+    const s = freshSave();
+    for (const p of albumPages()) if (p.id) s.unlocks.push(p.id);
+    applyGrants(s, grantForPreview(false, s));
+    expect(albumCount(s)).toBe(ALBUM_TOTAL);
   });
 });
 

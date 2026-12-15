@@ -2,7 +2,8 @@
  * Comic viewer (UI.md §4.4, DR-110 to DR-112): one panel per screen, tap to advance.
  *
  * Advance: a tap outside the buttons, Space, Enter, Right, or Next. Back: Left, Backspace, a swipe
- * right of 48 px or more. Skip: the Skip button, Esc (the back rule, DR-090) or S. 250 ms
+ * right of 48 px or more. The arrows never move the focus (PagerFocus): only Tab reaches Skip and
+ * Next, and then Enter and Space press the focused button instead of advancing. Skip: the Skip button, Esc (the back rule, DR-090) or S. 250 ms
  * cooldown between advances; the first input while the text reveals completes it, the next
  * advances. The caption types out at 40 chars/s (cap 1.6 s), the bubble pops 150 ms after it.
  * Reduced motion: a 150 ms crossfade and no reveal. No auto-advance. After 6 s idle Next pulses.
@@ -32,6 +33,7 @@ import { roleSize } from '../ui/fitText';
 import { MenuScene } from '../ui/menu';
 import { motionMs, reducedMotion } from '../ui/motion';
 import type { BackSource, NavAction, SceneKey } from '../ui/nav';
+import { PagerFocus } from '../ui/pagerFocus';
 import { BitmapLabel, bakeOf, bodyText } from '../ui/text';
 import { type ColorToken, color, cssColor } from '../ui/theme';
 
@@ -72,6 +74,11 @@ export class Comic extends MenuScene {
 
   constructor() {
     super(COMIC_KEY);
+  }
+
+  override init(data?: unknown): void {
+    super.init(data);
+    this.focus = new PagerFocus();
   }
 
   protected build(data: unknown): void {
@@ -342,7 +349,7 @@ export class Comic extends MenuScene {
       if (e.repeat) return;
       if (e.key === 'ArrowRight') this.advance();
       else if (e.key === ' ' || e.key === 'Enter') {
-        // A focused button takes Space and Enter itself.
+        // A button that Tab focused takes Space and Enter itself; the arrows never focus one.
         if (!this.focus.current) this.advance();
       } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') this.back();
       else if (e.key === 's' || e.key === 'S') this.leave('skip', 'ui');

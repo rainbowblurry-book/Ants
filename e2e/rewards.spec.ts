@@ -154,10 +154,19 @@ test.describe('rewards', () => {
     expect(f.earned).toEqual([true, true, true, true, true, true]);
     expect(f.isNew).toBe(true);
     expect(f.count).toBe(6);
-    // Page 0 (the Porch bonus) holds nothing yet; Back goes to the map.
+    // Page 0 (the Porch bonus) draws its one Brave Scout slot, not earned yet; Back goes to the map.
     await page.keyboard.press('ArrowLeft');
     await expect.poll(async () => (await facts(page)).page).toBe(0);
-    expect((await facts(page)).earned).toEqual([false, false, false, false, false, false]);
+    expect((await facts(page)).earned).toEqual([false]);
+    expect((await facts(page)).slots).toBe(1);
+    // The count's total is what can be earned: 12 pages of 6 plus Brave Scout.
+    expect((await facts(page)).total).toBe(73);
+    // The arrows flipped the page but never took the focus: Enter does not press Back.
+    expect(await page.evaluate(() => window.__menu?.focused() ?? null)).toBe(null);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await facts(page)).page).toBe(1);
+    expect(await page.evaluate(() => window.__menu?.scene)).toBe('album');
     await page.keyboard.press('Escape');
     await scene(page, 'levelSelect');
     expect((await saveOf(page)).unlocks).toContain('sticker.page.1');
@@ -186,7 +195,121 @@ test.describe('rewards', () => {
   });
 });
 
+/** Levels 1 to 9 cleared with their rewards, the Biome 1 comic seen: the map opens on Level 10. */
+const AFTER_L9 = {
+  v: 1,
+  progress: Object.fromEntries(
+    Array.from({ length: 9 }, (_, i) => [
+      String(i + 1),
+      { done: true, goals: 1, skipped: false, losses: 0, bestTurns: 6 },
+    ]),
+  ),
+  level0: { p1Done: true, trialsUsed: [], previewResult: '' },
+  comicsSeen: ['1'],
+  unlocks: [
+    'trinket.leaf-feather',
+    'sticker.page.1',
+    'nickname.picker',
+    'weapon.dewdrop',
+    'dance.wiggle',
+    'trinket.seed-pin',
+    'sticker.page.2',
+    'dance.spin',
+    'trinket.coconut-charm',
+  ],
+  wardrobe: {},
+};
+
+test.describe('the Pollen card on Level 10 Results (DR-142)', () => {
+  test('R is ignored while the card is open; Later only with no Level 11; Battle back still pauses', async ({
+    page,
+  }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const errors = await openMenus(page, touch, AFTER_L9);
+    await playFromTitle(page, false);
+    expect((await facts(page)).selected).toBe(10);
+    await page.keyboard.press('Enter'); // Play Level 10
+    await battleReady(page);
+    await page.evaluate(() => window.__battle?.knockOut(1));
+    await scene(page, 'results');
+    await resultsLive(page);
+    await expect.poll(async () => (await facts(page)).weaponCard).toBe(true);
+    // Level 11 is not built yet: "Try it" would go nowhere, so the card offers Later only.
+    expect((await facts(page)).weaponTry).toBe(false);
+    expect(await ids(page)).toContain('wcard-later');
+    expect(await ids(page)).not.toContain('wcard-try');
+    // R (Retry) belongs to the card's screen, not to the card: nothing happens.
+    await page.keyboard.press('r');
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.__menu?.scene)).toBe('results');
+    expect((await facts(page)).weaponCard).toBe(true);
+    // Back closes the card (Later), and the reward row plays.
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await facts(page)).weaponCard).toBe(false);
+    // Now R retries; in the new match Back opens Pause (no sheet layer was left behind).
+    await page.keyboard.press('r');
+    await battleReady(page);
+    await page.keyboard.press('Escape');
+    await expect
+      .poll(() => page.evaluate(() => window.__ants?.game.scene.isActive('pause')))
+      .toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('the card closes when the scene goes: B in the next match does not reach it', async ({
+    page,
+  }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const errors = await openMenus(page, touch, AFTER_L9);
+    await playFromTitle(page, false);
+    await page.keyboard.press('Enter');
+    await battleReady(page);
+    await page.evaluate(() => window.__battle?.knockOut(1));
+    await scene(page, 'results');
+    await resultsLive(page);
+    await expect.poll(async () => (await facts(page)).weaponCard).toBe(true);
+    // The card collapses on its own (2800 ms); then Map.
+    await expect.poll(async () => (await facts(page)).weaponCard, { timeout: 6_000 }).toBe(false);
+    // Back settles a reward row that still plays, then goes to the map.
+    if ((await facts(page)).rewardState === 'playing') await page.keyboard.press('Escape');
+    await expect.poll(async () => (await facts(page)).rewardState).toBe('settled');
+    await page.keyboard.press('Escape'); // Map
+    await scene(page, 'levelSelect');
+    // LevelSelect's own back still works: the map goes to the Title.
+    await page.keyboard.press('Escape');
+    await scene(page, 'title');
+    expect(errors).toEqual([]);
+  });
+});
+
 test.describe('comic', () => {
+  test('arrow keys page the comic and never move the focus to Skip (B2)', async ({
+    page,
+  }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const errors = await openMenus(page, touch);
+    await playFromTitle(page, true);
+    await page.keyboard.press('Enter'); // Play
+    await scene(page, 'comic');
+    await page.keyboard.press('ArrowRight'); // completes the text
+    await expect.poll(async () => (await facts(page)).canAdvance).toBe(true);
+    expect(await page.evaluate(() => window.__menu?.focused() ?? null)).toBe(null);
+    // Enter now advances the comic: it does not press Skip.
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await facts(page)).panel).toBe(1);
+    expect(await page.evaluate(() => window.__menu?.scene)).toBe('comic');
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await facts(page)).panel).toBe(0);
+    expect(await page.evaluate(() => window.__menu?.focused() ?? null)).toBe(null);
+    // Tab reaches Skip; then Enter presses it.
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => window.__menu?.focused() ?? null)).toBe('skip');
+    await page.keyboard.press('Enter');
+    await battleReady(page);
+    expect((await saveOf(page)).comicsSeen).toEqual(['1']);
+    expect(errors).toEqual([]);
+  });
+
   test('the Biome 1 comic steps, goes back, and ends in the Battle', async ({ page }, info) => {
     const touch = !!info.project.use.hasTouch;
     const errors = await openMenus(page, touch);
@@ -278,6 +401,14 @@ test.describe('wardrobe', () => {
     await expect.poll(async () => (await facts(page)).tab).toBe('dance');
     await tapId(page, 'dance-wiggle', touch);
     await expect.poll(async () => (await facts(page)).dance).toBe('dance.wiggle');
+    // The replay button is its own hit rect beside the row, 8 px clear (B11).
+    const row = await page.evaluate(() => window.__menu?.rect('dance-wiggle') ?? null);
+    const replay = await page.evaluate(() => window.__menu?.rect('replay-wiggle') ?? null);
+    expect(row && replay).toBeTruthy();
+    if (row && replay) {
+      expect(row.w).toBe(224);
+      expect(replay.x - (row.x + row.w)).toBeGreaterThanOrEqual(8);
+    }
     await tapId(page, 'tab-name', touch);
     await tapId(page, 'name-change', touch);
     await expect.poll(async () => await ids(page)).toContain('nick-6');

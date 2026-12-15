@@ -200,8 +200,16 @@ export function sourceLevel(id: string): number {
 // ------------------------------------------------------------------- the album
 
 export const ALBUM_PAGES = 13;
+/** Slots on a full page (3 x 2). */
 export const ALBUM_SLOTS = 6;
-export const ALBUM_TOTAL = ALBUM_PAGES * ALBUM_SLOTS;
+/** Page 0 (the Porch bonus) holds Brave Scout only (OVR-038). */
+export const PORCH_SLOTS = 1;
+/**
+ * What can be earned, the album's "n / max": 12 full pages plus Brave Scout (73). DR-160's
+ * "13 pages x 6 slots" (78) counted five Porch slots that nothing ever fills, so the count
+ * could never be completed.
+ */
+export const ALBUM_TOTAL = (ALBUM_PAGES - 1) * ALBUM_SLOTS + PORCH_SLOTS;
 
 export interface AlbumPageDef {
   /** 0 to 12. */
@@ -239,11 +247,14 @@ export function albumPages(): AlbumPageDef[] {
   return pages;
 }
 
-/** Which of a page's six slots are earned. A whole page is earned at once, but Page 0 holds only Brave Scout. */
+/** How many slots a page draws: Page 0 has the Brave Scout slot only, the rest 6. */
+export function pageSlots(page: AlbumPageDef): number {
+  return page.index === 0 ? PORCH_SLOTS : ALBUM_SLOTS;
+}
+
+/** Which of a page's slots are earned (one per drawn slot). A whole page is earned at once. */
 export function earnedSlots(save: SaveV1, page: AlbumPageDef): boolean[] {
-  if (page.index === 0) {
-    return Array.from({ length: ALBUM_SLOTS }, (_, i) => i === 0 && owns(save, PREVIEW_LOSE.id));
-  }
+  if (page.index === 0) return [owns(save, PREVIEW_LOSE.id)];
   const has = page.id !== null && owns(save, page.id);
   return Array.from({ length: ALBUM_SLOTS }, () => has);
 }
@@ -265,6 +276,35 @@ export function pageOfReward(id: string): number {
 
 /** Both teams read slots 0 to 3 of one wardrobe (DR-161). */
 export const WARDROBE_SLOTS = 4;
+
+/**
+ * Widths of a row of tabs that share `total` px with `gap` between them (the Wardrobe's
+ * Trinket / Dance / Name). Each label gets its width plus `pad` on both sides: at full size if
+ * every label fits that way, else at the floor size (DR-087); what is left is shared out evenly.
+ * Widths are whole px and add up to `total` minus the gaps. If even the floor does not fit, the
+ * room is shared in proportion and the label shrinks inside (the fit log reports it).
+ */
+export function tabWidths(
+  full: readonly number[],
+  floor: readonly number[],
+  total: number,
+  gap: number,
+  pad: number,
+): number[] {
+  const n = full.length;
+  const room = total - gap * (n - 1);
+  const need = (ws: readonly number[]) => ws.map((w) => Math.ceil(w) + 2 * pad);
+  const sum = (ws: readonly number[]) => ws.reduce((a, b) => a + b, 0);
+  let base = need(full);
+  if (sum(base) > room) base = need(floor);
+  if (sum(base) > room) {
+    const k = room / sum(base);
+    base = base.map((w) => Math.floor(w * k));
+  }
+  const spare = room - sum(base);
+  const out = base.map((w, i) => w + Math.floor(spare / n) + (i < spare % n ? 1 : 0));
+  return out;
+}
 
 /** What an ant wears: an owned trinket id, a gold one when the player chose it. */
 export function equipTrinket(save: SaveV1, slot: number, id: string | null): void {
