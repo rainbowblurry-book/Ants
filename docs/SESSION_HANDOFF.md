@@ -1,5 +1,5 @@
 # Handoff: ANTS! build → stage 8 on main (CP1 closed); CP2 (stage 9 batch 1) gate in progress
-Seq: 23 | Date: 2026-12-15 | Branch@commit: main @881750b (= stage 8; CI + Pages deploy GREEN, live) · build/stage-09-biomes @7ce529c+this handoff (CP2: CI time-out fix + boss screenshots + cleanup audit; review not started) · audio/stage-10 @9ab6bbd | Status: PAUSED by the owner to keep a buffer before the weekly usage limit; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume). Owner warned the weekly usage limit is close: keep work lean, no subagents unless needed, checkpoint often.
+Seq: 23 | Date: 2026-12-15 | Branch@commit: main @881750b (= stage 8; CI + Pages deploy GREEN, live) · build/stage-09-biomes @7ce529c+this handoff (CP2: CI time-out fix + boss screenshots + cleanup audit; review not started) · build/stage-10-audio @07916b0 (audio + stage 9, unit green, CI started) | Status: PAUSED by the owner to keep a buffer before the weekly usage limit; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume). Owner warned the weekly usage limit is close: keep work lean, no subagents unless needed, checkpoint often.
 Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
 Active session: https://claude.ai/code/session_01MKXPHXSHyGD8xhgZQHbrYU. The hourly self-nudge (trig_01CsA2ddotqh3WCWDJSmQkxc) is DISABLED by the owner's request (2026-12-15).
 
@@ -14,9 +14,9 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
   - Boss screenshots (HANDOFF stage 9 acceptance) saved: `ToUser/checklists/stage-09-boss-L10/L20/L30-telegraph.png` (one-off Playwright script; each boss loads, cues its trick, no page errors). Noted from the shots, for the review: Biomes 2–3 use the same sky and terrain colours as Biome 1 (terrain palette is still a placeholder); the boss ant looks the same as its escorts (placeholder art); the L30 smoke column is not visible in the shot.
   - Full local e2e for stage 9 was NOT rerun (CI e2e on 25bf5db was green on all 3 projects, incl. `e2e/boss.spec.ts`), to save usage.
   - `wip/cp2-boss-loop` @4803150: redundant; the owner may delete it (push --delete gets HTTP 403).
-  - `audio/stage-10` @9ab6bbd: unchanged; integrates at the CP2 boundary (two wiring points: main.ts + 3 lines in Battle.ts → log an OVR). Not listened to by ear.
+  - `build/stage-10-audio` @07916b0 (owner OK 2026-12-15 to prepare stage 10 early): `audio/stage-10` @9ab6bbd + stage 9 @5a4dcc0 merged in, no conflicts. tsc, lint (224 files), unit 915 + 27 passed / 1 skipped. Pushed under `build/**` so CI runs it (CI result: check `commits/07916b0/check-runs`). Stage 9 itself is untouched. At the CP2 boundary (after stage 9 is reviewed and on main): merge stage 9's final commit into it, CI, ff to main; log the two wiring points (main.ts + 3 lines in Battle.ts) as OVR-046. Not listened to by ear: add a listen test to the next checklist. `audio/stage-10` is now redundant (the owner may delete it).
 - **Cleanup audit (2026-12-15, no code changed):**
-  - Branches the owner can delete (deleting from here gets HTTP 403): `build/stage-07-menus` and `build/stage-08-campaign` (fully in main), `wip/cp2-boss-loop` (fully in stage 9). Keep `build/stage-06-bot-ai` (until D16), `audio/stage-10`, `build/stage-09-biomes`, `main`. Tag `m1-hotseat` only; the owner pushes `m2-campaign`.
+  - Branches the owner can delete (deleting from here gets HTTP 403): `build/stage-07-menus` and `build/stage-08-campaign` (fully in main), `wip/cp2-boss-loop` (fully in stage 9), `audio/stage-10` (fully in `build/stage-10-audio`). Keep `build/stage-06-bot-ai` (until D16), `build/stage-10-audio`, `build/stage-09-biomes`, `main`. Tag `m1-hotseat` only; the owner pushes `m2-campaign`.
   - No TODO/FIXME, no `console.log`, no `debugger`, no `.only`; the `test.skip` calls are per-viewport on purpose.
   - knip (`npx -y knip@5`): no unused files or dependencies in the game. ~80 exported constants are not imported elsewhere (spec numbers kept visible on purpose): leave them. Only "unused files" are 3 scripts of the `.claude/skills/design-system` skill.
   - `preview/ui-preview.html` = `art/reference/ui-preview.html` (identical, BRIEF asks for the copy): keep.
@@ -51,7 +51,7 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 
 ## Next steps (only after the owner's go-ahead)
 1. CP2 gate on `build/stage-09-biomes` (CI already green on 5ad6201): the 2-reviewer focused review (costly: subagents; ask the owner first if the usage limit is close), fix, CI green, ff-merge to main.
-2. Integrate `audio/stage-10` at the CP2 boundary; add a listen test to the next checklist.
+2. Stage 10 is prepared on `build/stage-10-audio`: at the CP2 boundary merge stage 9's final commit into it, CI, ff to main, OVR-046; add a listen test to the next checklist.
 3. Then CP3 (biomes 4–5) per ROADMAP.
 
 ## Key files & links
