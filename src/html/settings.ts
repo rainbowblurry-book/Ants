@@ -260,7 +260,11 @@ export function openSettings(opts: OpenSettingsOptions): void {
     );
 
     // About
-    const creditsBtn = h('button', { type: 'button', class: 'btn' }, t('settings.credits'));
+    const creditsBtn = h(
+      'button',
+      { type: 'button', class: 'btn', 'data-role': 'credits' },
+      t('settings.credits'),
+    );
     creditsBtn.addEventListener('click', renderCredits);
     const about = [
       h('h3', {}, t('settings.about')),
@@ -313,14 +317,17 @@ export function openSettings(opts: OpenSettingsOptions): void {
 
   // ------------------------------------------------------------ credits view
 
+  /** DR-086: leaving Credits puts focus back on the Credits button. */
+  const leaveCredits = () => {
+    renderMain();
+    dialog.querySelector<HTMLElement>('[data-role="credits"]')?.focus();
+  };
+
   const renderCredits = () => {
     unFullscreen?.();
     unFullscreen = null;
     const back = h('button', { type: 'button', class: 'btn' }, t('credits.back'));
-    back.addEventListener('click', () => {
-      renderMain();
-      dialog.querySelector<HTMLElement>('.head .btn')?.focus();
-    });
+    back.addEventListener('click', leaveCredits);
     const head = h(
       'div',
       { class: 'head' },
@@ -389,8 +396,7 @@ export function openSettings(opts: OpenSettingsOptions): void {
       h('p', {}, t('credits.noAds')),
     );
     onEscapeHook = () => {
-      renderMain();
-      dialog.querySelector<HTMLElement>('.head .btn')?.focus();
+      leaveCredits();
       return true;
     };
     back.focus();
@@ -403,7 +409,6 @@ export function openSettings(opts: OpenSettingsOptions): void {
   const handle = openOverlay({
     root,
     dialog,
-    game: opts.game,
     onClose: () => {
       unFullscreen?.();
       unFullscreen = null;

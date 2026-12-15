@@ -488,3 +488,48 @@ test.describe('the "Saving is off" banner (CP0 fix 8)', () => {
     );
   });
 });
+
+// Written for the CP0 nav fixes, not run by the fixer (orchestrator runs e2e).
+test.describe('CP0 overlay and back fixes', () => {
+  test('Settings scrolls by touch on 667x375 and a backdrop tap does not reach the canvas', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 667, height: 375 });
+    await page.goto('/');
+    await page.waitForFunction(() => !!window.__ants);
+    await page.evaluate(() => {
+      const d = document.createElement('div');
+      d.id = 'probe';
+      document.body.append(d);
+    });
+    const prevented = await page.evaluate(() => {
+      document.getElementById('settings')?.removeAttribute('hidden');
+      const dlg = document.createElement('div');
+      dlg.className = 'dialog';
+      document.getElementById('settings')?.append(dlg);
+      const ev = new Event('touchmove', { cancelable: true, bubbles: true });
+      dlg.dispatchEvent(ev);
+      const canvasEv = new Event('touchmove', { cancelable: true, bubbles: true });
+      document.querySelector('canvas')?.dispatchEvent(canvasEv);
+      return [ev.defaultPrevented, canvasEv.defaultPrevented];
+    });
+    expect(prevented).toEqual([false, true]);
+  });
+
+  test('browser back with Settings open from Pause closes Settings only; the match stays paused', async ({
+    page,
+  }) => {
+    await page.goto('/?scene=battle');
+    await page.waitForFunction(() => !!window.__ants);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !!window.__pause?.ready);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#settings')).toBeVisible();
+    await page.evaluate(() => window.history.back());
+    await expect(page.locator('#settings')).toBeHidden();
+    expect(await page.evaluate(() => !!window.__pause?.ready)).toBe(true);
+    expect(await page.evaluate(() => window.__pause?.resuming())).toBe(false);
+  });
+});

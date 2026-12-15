@@ -155,6 +155,7 @@ export class Nav {
     const d = (state as { depth?: number } | null)?.depth ?? 0;
     // Forward navigation (depth too high) is ignored and undone.
     if (d > this.depth) {
+      this.expectPop++;
       this.history.back();
       return;
     }

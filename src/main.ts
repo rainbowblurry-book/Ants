@@ -2,7 +2,7 @@ import * as Phaser from 'phaser';
 import { buildGameConfig, REG_RENDER_SCALE } from './boot/config';
 import { LOGICAL_H, parseScaleOverride, pickRenderScale } from './boot/renderScale';
 import { SCENE } from './game/flow';
-import { overlayClosed, overlayOpened } from './html/overlayState';
+import { acquireInputLock, bindInputSink, bindOverlayNav } from './html/overlayState';
 import { applyDisplay } from './html/settingsLogic';
 import { setLocale, t } from './i18n';
 import { REG_SAVE, SaveService } from './save/service';
@@ -18,7 +18,6 @@ import { Title } from './scenes/Title';
 import { TwoPlayerSetupScene } from './scenes/TwoPlayerSetup';
 import { UiLab } from './scenes/UiLab';
 import { LayoutService, REG_LAYOUT, screenSize, screenWidthFor, setScreenWidth } from './ui/layout';
-import { setReducedMotion } from './ui/motion';
 import { NavHost, REG_NAV } from './ui/navHost';
 import { type RotateGate, watchRotate } from './ui/rotate';
 import { font } from './ui/theme';
@@ -42,7 +41,13 @@ declare global {
 /** DR-018: the page never zooms, scrolls or bounces. */
 function blockBrowserGestures(): void {
   const stop = (e: Event) => e.preventDefault();
-  document.addEventListener('touchmove', stop, { passive: false });
+  // The HTML overlays (Settings, the licence text) scroll by touch; only the
+  // canvas and the page behind them never do.
+  const stopMove = (e: Event) => {
+    if (e.target instanceof Element && e.target.closest('.overlay')) return;
+    e.preventDefault();
+  };
+  document.addEventListener('touchmove', stopMove, { passive: false });
   document.addEventListener('gesturestart', stop);
   document.addEventListener('dblclick', stop);
 }
@@ -113,7 +118,7 @@ function pickScenes(): Phaser.Types.Scenes.SceneType[] {
  * unseen; menus simply resume.
  */
 function startRotate(game: Phaser.Game): RotateGate {
-  let blocked = false;
+  let release: (() => void) | null = null;
   const { gate } = watchRotate({
     pause: () => game.pause(),
     resume: () => {
@@ -122,11 +127,12 @@ function startRotate(game: Phaser.Game): RotateGate {
         (game.scene.getScene(SCENE.battle) as Battle).openPause();
     },
     blockInput: (on) => {
-      if (on === blocked) return;
-      blocked = on;
-      if (on) overlayOpened();
-      else overlayClosed();
-      game.input.enabled = !on;
+      if (on === (release !== null)) return;
+      if (on) release = acquireInputLock('rotate');
+      else {
+        release?.();
+        release = null;
+      }
     },
   });
   return gate;
@@ -141,12 +147,12 @@ async function boot(): Promise<void> {
   if (lang) setLocale(lang);
 
   const save = new SaveService(new SaveStore(() => window.localStorage));
-  setReducedMotion(save.settings.reducedMotion);
-  save.onSettings((st) => setReducedMotion(st.reducedMotion));
+  // The one place display settings reach the page and the game (text size, reduced motion).
   applyDisplay(save.settings);
   save.onSettings(applyDisplay);
   const nav = new NavHost();
   nav.attach();
+  bindOverlayNav(nav.nav);
 
   // Performance mode (DR-013) is a Settings switch; it is read here, at load.
   const s =
@@ -167,6 +173,11 @@ async function boot(): Promise<void> {
     },
   });
   game.canvas.setAttribute('aria-label', t('a11y.canvas'));
+  // The shared input lock (overlays and the rotate gate) drives Phaser's capture.
+  bindInputSink((enabled) => {
+    game.input.enabled = enabled;
+    if (game.input.keyboard) game.input.keyboard.enabled = enabled;
+  });
   const layout = new LayoutService(
     s,
     () => game.canvas,

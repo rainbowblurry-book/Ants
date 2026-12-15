@@ -19,6 +19,7 @@
 import * as Phaser from 'phaser';
 import { applyScreenCamera, REG_RENDER_SCALE } from '../boot/config';
 import type { RenderScale } from '../boot/renderScale';
+import { htmlOverlayOpen } from '../html/overlayState';
 import type { BattleLink } from '../hud/link';
 import { t } from '../i18n';
 import { ConfirmModal, modalOpen } from '../ui/ConfirmModal';
@@ -188,6 +189,7 @@ export class Pause extends Phaser.Scene {
       cancel: t('modal.cancel'),
       style: 'destructive',
       focus: this.focus,
+      nav: (this.registry.get(REG_NAV) as NavHost | undefined)?.nav ?? null,
       onConfirm: () => this.link.restart(),
     });
   }
@@ -223,7 +225,7 @@ export class Pause extends Phaser.Scene {
 
   /** DR-171 resume: scrim out, then the ready delay; input is ignored meanwhile. */
   resume(): void {
-    if (this.resumingNow || modalOpen()) return;
+    if (this.resumingNow || modalOpen() || htmlOverlayOpen()) return;
     this.resumingNow = true;
     this.focus.enabled = false;
     const reduced = reducedMotion();

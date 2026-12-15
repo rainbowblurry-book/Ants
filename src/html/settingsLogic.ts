@@ -63,13 +63,22 @@ export function sanitise(patch: SettingsPatch): SettingsPatch {
   return out;
 }
 
-/** Applies the display settings to the page: `--text-scale` and the reduced-motion mode. */
+/**
+ * Applies the display settings to the page: `--text-scale`, the reduced-motion
+ * mode and the root `data-reduced-motion` attribute. The one place that does
+ * it: main.ts calls it at boot and on every settings change.
+ */
 export function applyDisplay(
   s: Pick<Settings, 'textSize' | 'reducedMotion'>,
-  root?: { style: { setProperty(name: string, value: string): void } },
+  root?: {
+    style: { setProperty(name: string, value: string): void };
+    setAttribute?(name: string, value: string): void;
+  },
 ): void {
   const el = root ?? (typeof document === 'undefined' ? null : document.documentElement);
   el?.style.setProperty('--text-scale', String(textScale(s.textSize)));
+  // HTML motion (the rotate hint, the splash gate) follows this attribute in index.html.
+  el?.setAttribute?.('data-reduced-motion', s.reducedMotion);
   setReducedMotion(s.reducedMotion);
 }
 
@@ -79,9 +88,7 @@ export function changeSettings(save: SaveService, patch: SettingsPatch): boolean
   const ok = save.update((s) => {
     Object.assign(s.settings, clean);
   });
-  if (clean.textSize !== undefined || clean.reducedMotion !== undefined) {
-    applyDisplay(save.settings);
-  }
+  // Display effects reach the page through the save's settings listener (main.ts).
   return ok;
 }
 

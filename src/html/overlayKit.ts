@@ -1,16 +1,18 @@
 /**
  * Shared behaviour of the HTML overlays (Settings, the install sheet), DR-170:
  *
- * - opening turns off Phaser's pointer and keyboard capture and tells
- *   overlayState, so the menus' own key handlers stand down;
+ * - opening takes the shared input lock (overlayState): Phaser's pointer and
+ *   keyboard capture goes off and the menus' own key handlers stand down. It is
+ *   released one frame after a backdrop tap has finished, so the tap never
+ *   reaches the canvas;
+ * - it is a DR-090 back layer: browser and Android back close it;
  * - focus is trapped inside the dialog; Esc and a tap on the backdrop close;
  * - closing restores the input, hides the overlay and puts focus back.
  *
  * Overlays can stack (the install sheet opens over Settings): only the top one
  * reacts to keys.
  */
-import type * as Phaser from 'phaser';
-import { overlayClosed, overlayOpened } from './overlayState';
+import { acquireInputLock, pushOverlayLayer } from './overlayState';
 
 /** Index of the next focusable in a trap of `count` items; wraps both ways. Pure. */
 export function trapIndex(count: number, current: number, backwards: boolean): number {
@@ -30,7 +32,6 @@ export interface OverlayOptions {
   root: HTMLElement;
   dialog: HTMLElement;
   onClose: () => void;
-  game?: Phaser.Game;
   initialFocus?: HTMLElement | null;
   /** Esc and backdrop taps ask this first; return true if it handled the key (e.g. closed a sub view). */
   onEscape?: () => boolean;
@@ -42,17 +43,17 @@ export interface OverlayHandle {
 
 const stack: symbol[] = [];
 
+/** Lets go of the input lock once the current gesture is over (next frame). */
+function afterGesture(release: () => void): void {
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => release());
+  else release();
+}
+
 export function openOverlay(o: OverlayOptions): OverlayHandle {
   const id = Symbol('overlay');
   stack.push(id);
   const opener = document.activeElement as HTMLElement | null;
-  const input = o.game?.input;
-  const was = { pointer: input?.enabled ?? true, keys: input?.keyboard?.enabled ?? true };
-  if (input) {
-    input.enabled = false;
-    if (input.keyboard) input.keyboard.enabled = false;
-  }
-  overlayOpened();
+  const release = acquireInputLock('overlay');
   o.root.replaceChildren(o.dialog);
   o.root.hidden = false;
   let closed = false;
@@ -61,16 +62,14 @@ export function openOverlay(o: OverlayOptions): OverlayHandle {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKey, true);
-    o.root.removeEventListener('pointerdown', onBackdrop);
+    o.root.removeEventListener('pointerdown', onDown);
+    o.root.removeEventListener('click', onClick);
+    removeLayer();
     const at = stack.indexOf(id);
     if (at >= 0) stack.splice(at, 1);
     o.root.hidden = true;
     o.root.replaceChildren();
-    if (input) {
-      input.enabled = was.pointer;
-      if (input.keyboard) input.keyboard.enabled = was.keys;
-    }
-    overlayClosed();
+    afterGesture(release);
     opener?.focus?.({ preventScroll: true });
     o.onClose();
   };
@@ -100,11 +99,27 @@ export function openOverlay(o: OverlayOptions): OverlayHandle {
     // Keys belong to the dialog, not to the game behind it.
     e.stopPropagation();
   };
-  const onBackdrop = (e: Event) => {
-    if (e.target === o.root) onEsc();
+  // A tap closes on its click, and only if it also started on the backdrop (a
+  // drag out of the dialog does not). The click comes after the touch and mouse
+  // events of the same gesture, so none of them is left for the canvas.
+  let downOnBackdrop = false;
+  const onDown = (e: Event) => {
+    downOnBackdrop = e.target === o.root;
+  };
+  const onClick = (e: Event) => {
+    const hit = downOnBackdrop && e.target === o.root;
+    downOnBackdrop = false;
+    if (hit) onEsc();
   };
   document.addEventListener('keydown', onKey, true);
-  o.root.addEventListener('pointerdown', onBackdrop);
+  o.root.addEventListener('pointerdown', onDown);
+  o.root.addEventListener('click', onClick);
+  const removeLayer = pushOverlayLayer(() => {
+    if (closed) return false;
+    if (o.onEscape?.()) return true;
+    close();
+    return false;
+  });
 
   (o.initialFocus ?? focusables(o.dialog)[0])?.focus({ preventScroll: true });
   return { close };
