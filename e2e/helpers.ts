@@ -89,7 +89,10 @@ export async function settledTarget(page: Page, id: string): Promise<void> {
         const cy = r.y + r.h / 2;
         for (const sc of game.scene.getScenes(true)) {
           for (const tw of sc.tweens.getTweens()) {
-            if (tw.isInfinite || tw.data.some((d) => (d as { repeat?: number }).repeat === -1))
+            if (
+              tw.isInfinite ||
+              (tw.data ?? []).some((d) => (d as { repeat?: number }).repeat === -1)
+            )
               continue;
             for (const t of (tw.targets ?? []) as { getBounds?: () => Phaser.Geom.Rectangle }[]) {
               const b = t?.getBounds?.();
@@ -166,6 +169,22 @@ export async function explained(
                   facts: hook?.facts(),
                   focused: hook?.focused(),
                   ids: hook?.ids(),
+                  // What the last pointer press would hit, top first: finds a cover over a button.
+                  hits: game?.scene.getScenes(true).map((sc) => {
+                    const p = sc.input.activePointer;
+                    const list = (sc.input as unknown as { _list: Phaser.GameObjects.GameObject[] })
+                      ._list;
+                    const hit = sc.input.manager.hitTest(p, list, sc.cameras.main);
+                    return {
+                      key: sc.scene.key,
+                      at: [Math.round(p.x), Math.round(p.y)],
+                      down: p.isDown,
+                      hit: hit.map((o) => {
+                        const g = o as Phaser.GameObjects.Zone;
+                        return `${g.type}:${g.name}:d${g.depth}:${Math.round(g.width)}x${Math.round(g.height)}`;
+                      }),
+                    };
+                  }),
                 });
               }),
             );
