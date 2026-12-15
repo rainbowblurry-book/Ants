@@ -413,7 +413,8 @@ describe('Level 10: Big Mama Leafy plays the boss loop, the bot plays her turns'
     while (!again.over && again.tick < m.tick) again.step();
     expect(again.stateHash()).toBe(m.stateHash());
     expect(again.boss?.stateNumbers()).toEqual(m.boss?.stateNumbers());
-  });
+    // A correctness check, not a speed one: ~1.7 s alone, past 5 s on CI beside the bot suites.
+  }, 20_000);
 });
 
 describe("Level 30: Captain S'more's updraft acts on the level's smoke Column (DR-032, DR-053)", () => {
