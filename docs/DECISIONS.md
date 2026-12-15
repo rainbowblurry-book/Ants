@@ -3142,3 +3142,20 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-15.
 - **Revert plan:** constants in the files above.
+
+## OVR-042 · CP1 review fixes: campaign Dot moments, kit tray, Level 0 keys
+- **Overrides:** DR-142/143 timing details, DR-121 key map, DR-153 Ready card on a Practice replay, UI.md sign plate and Ready card numbers.
+- **Reason:** CP1 review A1, A3, B5, B8, B12 (campaign tips missing, tray showed weapons the level never gives, a replayed Practice trapped the player, text overflow, no keyboard path for Next and Dot).
+- **Change:**
+  - **Teach and hint cards:** the L1 card and the hint-retry fallback reuse the DR-143 tips with no title; the fallback for a null hint is the Results tip rotation. The suggested weapon on a hint retry is the newest kit weapon; its slot pulses 1 → 1.1 over 450 ms on turn 1. "Show tips" off hides the teach card and the gauge ring, not the weapon or hint cards.
+  - **Seen flags:** `tip.teach.1`, `tip.wcard.dewdrop`, `tip.new.dewdrop` in unlocks (OVR-036 prefix, so Reset tips brings them back). The gauge ring shows only in the player's first turn (TurnStart and Aim).
+  - **HUD weapon card (L4):** Enter/Space = Try it, Esc/B = Later, no focus ring, closes as Later after 2200 ms. The New! tag sits on the tray slot only, wobbling ±4° around −8° over 600 ms.
+  - **Tray:** holds only the level kit (L1–L3 one slot, L4–L10 two); Practice grows 3 → 6 at the Sneak Shot offer; two-player keeps all 6. Q/E/Tab skip the Sneak chips.
+  - **Keys:** N = Next (while the pill shows), H = open or close the Dot card.
+  - **Practice replay:** "replay" means `p1Done` set or progress not empty; its Ready card is not keep-open and Skip/Esc/back go to the map.
+  - **Layout:** the sign plate is 88x24 panel with ink text and a 2 px ink outline, widening to 128 for longer locales; the Ready card body runs 528 wide at y 240, 3 lines max.
+  - **Copy:** builder wording `hud.sneakRibbon` "L{n}", `hud.chipTab` "{name} · {unlocks}", `wcard.new` "New!", `pause.level0`, and the `tip.*` titles not in the docs.
+- **Impact:** `src/hud/{campaignTips,tray,weaponIntro,controls,dotTipQueue,dotCard}.ts`, `src/scenes/Hud.ts`, `src/game/level0.ts`, `src/input/keys.ts`, `src/levels/schema.ts` (optional `tagline`, `windHint`, `hint`).
+- **Tier:** T.
+- **Status:** applied 2026-12-15.
+- **Revert plan:** constants and rules in the files above.
