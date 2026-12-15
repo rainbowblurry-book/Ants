@@ -8,6 +8,7 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 
 | ID | Short name | Type | Needed before |
 |---|---|---|---|
+| Q-18 | Seed Bundle on Levels 9–10: give Pollen or not? | pick | stage 9 |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
 | R-09 | Ant redraw: pick a side-pose sketch | pick | final ant art |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
@@ -16,6 +17,12 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 ---
 
 ## Checklist
+
+### Q-18 · Seed Bundle on Levels 9–10 (non-blocking)
+- **Status:** open. **Needed before:** stage 9. The game keeps option A until you answer.
+- **The question:** the rules say a Seed Bundle gives +2 Dewdrop and +1 Pollen. But Pollen is only earned at the end of Level 10, so on Levels 9 and 10 a bundle would hand out a weapon you don't have yet.
+- **A (built now):** on Levels 9–10 a bundle gives only the Dewdrop. From Level 11 on it gives both. Weapons stay a reward.
+- **B:** a bundle always gives both, so a player can try Pollen a little early on Levels 9–10.
 
 ### C-07 · Stage 7 checklist (menus)
 - **Status:** open. **Page:** https://claude.ai/artifact/66hrqfr9oVHp71oZpgS8Kd (page source `checklists/stage-07.html`). **Needed before:** the end of stage 8, but nothing waits on it.

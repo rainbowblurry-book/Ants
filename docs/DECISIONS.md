@@ -3111,3 +3111,12 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-15.
 - **Revert plan:** reword in `en.json`; the rules are in `src/game/rewards.ts`.
+
+## OVR-039 · Seed Bundles only restock weapons in the level's kit
+- **Overrides:** DR-048 as amended by J11 (a Seed Bundle gives +2 Dewdrop and +1 Pollen), where it conflicts with DR-052 and DR-072 (the level fixes its kit; Pollen only from L11).
+- **Reason:** on L9 and L10 a bundle put Pollen in the tray a biome before the Pollen Pod is earned (its reward is at L10), so the bundle would leak a locked weapon. Found in the stage 8 level build and the CP1 review.
+- **Change:** a Seed Bundle adds its ammo only for weapons in the level's kit. On L9/L10 that is +2 Dewdrop and no Pollen; from L11 it is the full J11 bundle.
+- **Impact:** `src/sim/pickups.ts` (`applyPickup(..., kit)`), `MatchConfig.kit`; tests in `tests/level0.test.ts`.
+- **Tier:** G (changes a judged rule). Asked as Q-18 in `ToUser/TODO.md`; the build keeps this reading until the owner answers.
+- **Status:** applied 2026-12-15, waiting for the owner (non-blocking).
+- **Revert plan:** drop the kit filter in `applyPickup`.
