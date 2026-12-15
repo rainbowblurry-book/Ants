@@ -17,10 +17,14 @@ import * as Phaser from 'phaser';
 import { ANT_SIDE } from '../assets/manifest';
 import { applyScreenCamera, REG_RENDER_SCALE } from '../boot/config';
 import type { RenderScale } from '../boot/renderScale';
+import { startWeapon } from '../game/battleStart';
+import { type BattleStart, SCENE } from '../game/flow';
 import {
   L0_PLAYER,
   nextShown,
   playerTurnsDone,
+  practiceFirst,
+  REG_PRACTICE_FIRST,
   SNEAK_WEAPONS,
   type SneakChip,
   sneakChip,
@@ -28,6 +32,7 @@ import {
   weaponAfterShot,
 } from '../game/level0';
 import { htmlOverlayOpen } from '../html/overlayState';
+import { type CampaignPlan, campaignPlan, SEEN, WIND_TIP } from '../hud/campaignTips';
 import {
   Dial,
   FireButton,
@@ -56,6 +61,8 @@ import {
   teamFill,
   WindChip,
 } from '../hud/readouts';
+import { trayWeapons } from '../hud/tray';
+import { WeaponIntro, type WeaponIntroResult } from '../hud/weaponIntro';
 import { type StringKey, t } from '../i18n';
 import {
   type Aim,
@@ -70,12 +77,15 @@ import {
   slingAim,
 } from '../input/aim';
 import { actionOf, type BattleAction, HELD, pickIndex } from '../input/keys';
+import { levelKey } from '../levels/catalog';
+import { loadedLevel } from '../levels/store';
 import { clampCentre } from '../render/camera';
+import { REG_SAVE, type SaveService } from '../save/service';
 import { FLIP_COST, HOP_COST, isActive } from '../sim/movement';
 import { ANT_CAPSULE } from '../sim/physics';
 import { HONEY_HEAL } from '../sim/pickups';
 import { GATE_LOCKOUT_TICKS, GATE_PAN_TICKS, type MatchEvent } from '../sim/turn';
-import { WEAPON_IDS, type WeaponId } from '../sim/weapons/types';
+import type { WeaponId } from '../sim/weapons/types';
 import { modalOpen } from '../ui/ConfirmModal';
 import { Button, IconButton, Panel } from '../ui/components';
 import { type LayoutService, REG_LAYOUT, type Rect, screenSize, worldOffset } from '../ui/layout';
@@ -120,6 +130,10 @@ export interface HudState {
   noticeText: string | null;
   /** The weapon tray pop-up is open (OVR-019). */
   trayOpen: boolean;
+  /** The weapons in the tray, in slot order (A3: the level's kit, plus offered Sneak Shots). */
+  tray: string[];
+  /** Per team, the full length of its HP bar (DR-128: the team's starting HP). */
+  teamMax: [number, number];
   find: boolean;
   preview: boolean;
   /** A bot match (proposed OVR-020): is it the bot's turn, and the aim the dial and slider mirror. */
@@ -131,6 +145,16 @@ export interface HudState {
   shown: { angleDeci: number; facing: number; powerMille: number };
   notice: string | null;
   ended: boolean;
+  /** The campaign's scripted moments (CP1 A1), or null outside a campaign level. */
+  campaign: {
+    cards: string[];
+    dot: CardView | null;
+    gaugeRing: boolean;
+    weaponCard: string | null;
+    newTag: string | null;
+    pulse: string | null;
+    pulsing: boolean;
+  } | null;
   /** Level 0 (DR-151, DR-152, DR-153), or null. */
   level0: {
     next: boolean;
@@ -149,6 +173,8 @@ export interface HudHook {
   builds(): number;
   /** Logical screen position of an ant's hurtbox centre. */
   antScreen(i: number): { x: number; y: number } | null;
+  /** The drawn bounds of a button's face (C1: `level0Next`), or null when it is not built. */
+  faceBounds(id: string): Rect | null;
 }
 
 declare global {
@@ -164,6 +190,7 @@ export class Hud extends Phaser.Scene {
   private link!: BattleLink;
   private L!: HudLayout;
   private s: RenderScale = 1;
+  private margins = { top: 16, right: 16, bottom: 16, left: 16 };
   // readouts
   private frame: TeamFrame | null = null;
   private pills: TeamPill[] = [];
@@ -183,8 +210,10 @@ export class Hud extends Phaser.Scene {
   private slider!: PowerSlider;
   private fireBtn!: FireButton;
   private slots: WeaponSlot[] = [];
+  /** The weapons in the tray, in slot order: the level's kit, plus offered Sneak Shots (A3). */
+  private trayList: WeaponId[] = [];
   private weaponBtn!: WeaponSlot;
-  private trayPanel!: Panel;
+  private trayPanel: Panel | null = null;
   /** The weapon tray pop-up is open (OVR-019). */
   private trayOpen = false;
   private pause!: IconButton;
@@ -242,6 +271,22 @@ export class Hud extends Phaser.Scene {
   private sneakSeen = false;
   private lastPlayerTurn = 0;
   private oneTryPill: Phaser.GameObjects.Container | null = null;
+  /** The Dot view drawn last and its side (the card is redrawn only on a change, C7). */
+  private dotView: CardView | null = null;
+  private dotRight = false;
+  /** The tick and phase the Level 0 checks ran for (C7). */
+  private level0Key = '';
+  // The campaign's scripted moments (CP1 A1). Plan, queue and "New!" live as long as the match.
+  private campaign: CampaignPlan | null = null;
+  private campaignQueued = false;
+  private newWeapon: WeaponId | null = null;
+  /** The weapon card was closed in this match (a rebuild does not show it again). */
+  private wcardDone = false;
+  private wcard: WeaponIntro | null = null;
+  private gaugeRing: Phaser.GameObjects.Graphics | null = null;
+  private gaugeTween: Phaser.Tweens.Tween | null = null;
+  private campaignKey = '';
+  private campaignFirst = false;
 
   constructor() {
     super(HUD_KEY);
@@ -252,6 +297,7 @@ export class Hud extends Phaser.Scene {
     this.tags = [];
     this.edgeAnt = [];
     this.slots = [];
+    this.trayList = [];
     this.pills = [];
     this.ctl = {};
     this.reps = {};
@@ -281,6 +327,14 @@ export class Hud extends Phaser.Scene {
     this.tipRingTween = null;
     this.tipRingFor = '';
     this.oneTryPill = null;
+    this.dotView = null;
+    this.dotRight = false;
+    this.level0Key = '';
+    this.wcard = null;
+    this.gaugeRing = null;
+    this.gaugeTween = null;
+    this.campaignKey = '';
+    this.campaignFirst = false;
   }
 
   create(): void {
@@ -290,13 +344,9 @@ export class Hud extends Phaser.Scene {
     applyScreenCamera(this.cameras.main, this.s, 'screen');
     const layoutService = this.registry.get(REG_LAYOUT) as LayoutService | undefined;
     const margins = layoutService?.margins ?? { top: 16, right: 16, bottom: 16, left: 16 };
-    this.L = hudLayout(
-      margins,
-      this.link.handed,
-      { weapons: WEAPON_IDS.length, level0Next: this.link.level0?.practice != null },
-      this.s,
-      screenSize.w,
-    );
+    this.margins = margins;
+    this.trayList = this.wantedTray();
+    this.L = this.layout();
     const m = this.link.match;
     // Events already handled before a rebuild are not replayed.
     this.eventIndex = m.events.length;
@@ -311,6 +361,14 @@ export class Hud extends Phaser.Scene {
       this.tips = new DotTipQueue();
       this.sneakSeen = false;
       this.lastPlayerTurn = 0;
+      this.campaign = this.planCampaign();
+      this.campaignQueued = false;
+      this.wcardDone = false;
+      this.newWeapon = this.campaign?.newWeapon ?? null;
+      // CP1 B5: whether this Part 1 is the first, read before it marks `p1Done` (the Ready card).
+      const save = this.saveSvc()?.save;
+      if (this.link.level0?.practice && save)
+        this.registry.set(REG_PRACTICE_FIRST, practiceFirst(save));
     }
     for (const shot of [...m.shots, ...(m.shot ? [m.shot] : [])])
       this.shotSeen.set(shot, shot.events.length);
@@ -341,6 +399,9 @@ export class Hud extends Phaser.Scene {
       this.unsubs.push(() => this.events.off(Phaser.Scenes.Events.RESUME, onResume));
     }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.wcard?.destroy();
+      this.wcard = null;
+      this.gaugeTween?.stop();
       for (const u of this.unsubs) u();
       this.link.preview = null;
       window.__hud = undefined;
@@ -393,12 +454,14 @@ export class Hud extends Phaser.Scene {
     this.buildLevel0();
   }
 
-  /** Level 0: the Next pill (DR-151), the Dot card and its ring, the "One try" pill (DR-153). */
+  /**
+   * Level 0: the Next pill (DR-151) and the "One try" pill (DR-153). Level 0 Practice and the
+   * campaign's scripted moments (CP1 A1) get the Dot card, its ring and the gauge highlight.
+   */
   private buildLevel0(): void {
     const l0 = this.link.level0;
-    if (!l0) return;
     const R = this.L.rects;
-    if (l0.practice && R.level0Next) {
+    if (l0?.practice && R.level0Next) {
       this.nextBtn = new Button(this, {
         id: 'level0Next',
         rect: R.level0Next,
@@ -407,8 +470,32 @@ export class Hud extends Phaser.Scene {
         onActivate: () => this.link.level0?.next(),
       }).setDepth(D.hud);
       this.nextBtn.setVisible(false);
+    }
+    if (l0?.practice || this.campaign) {
       this.dotCard = new DotCard(this, () => this.tips.tap(this.time.now)).setDepth(D.notice);
       this.tipRing = this.add.graphics().setDepth(D.hud + 1);
+    }
+    if (this.campaign?.gaugeRing) {
+      // DR-051: the wind gauge's highlight during the player's first turn (a pulsing `info` ring).
+      const r = R.wind as Rect;
+      const g = this.add
+        .graphics()
+        .setDepth(D.hud + 1)
+        .setVisible(false);
+      g.lineStyle(4, color.info, 1).strokeRoundedRect(r.x - 8, r.y - 8, r.w + 16, r.h + 16, 20);
+      this.gaugeRing = g;
+      if (!reducedMotion())
+        this.gaugeTween = this.tweens.add({
+          targets: g,
+          alpha: 0.35,
+          duration: 450,
+          yoyo: true,
+          repeat: -1,
+        });
+    }
+    const w = this.campaign?.weaponCard;
+    if (w && !this.wcardDone) {
+      this.wcard = new WeaponIntro(this, w, D.gate + 100, (r) => this.weaponCardClosed(w, r));
     }
     if (this.link.oneTry) {
       // DR-153 / J40: a non-interactive pill at 672,88,144,32, clear of Find-my-ant (TR anchored).
@@ -432,81 +519,108 @@ export class Hud extends Phaser.Scene {
     }
   }
 
-  /** A player input for the Dot tips (DR-151: the taught action closes, others collapse). */
-  private tipInput(kind: TipInput): void {
-    if (this.dotCard) this.tips.input(kind, this.time.now);
+  // ------------------------------------------------------------ campaign
+
+  /** The save, or null (the dev entry without menus still has one; tests may not). */
+  private saveSvc(): SaveService | null {
+    return (this.registry.get(REG_SAVE) as SaveService | undefined) ?? null;
   }
 
-  /** The HUD rect a tip points at (DR-151: a 4 px `info` ring, +8, pulsing at 900 ms). */
-  private tipTarget(id: CardId): string | null {
-    switch (id) {
-      case 'move':
-        return 'walkR';
-      case 'aim':
-        return 'dial';
-      case 'power':
-        return 'power';
-      case 'fire':
-        return 'fire';
-      case 'hop':
-        return 'hop';
-      case 'dewdrop':
-      case 'pollen':
-      case 'sneak':
-        return 'weapon';
-      case 'wind':
-        return 'wind';
+  /** Marks something as seen (OVR-036: a `tip.` entry in `unlocks`, cleared by Reset tips). */
+  private markSeen(id: string): void {
+    this.saveSvc()?.update((s) => {
+      if (!s.unlocks.includes(id)) s.unlocks.push(id);
+    });
+  }
+
+  /** The campaign's scripted Dot moments for this match (CP1 A1), or null outside a level. */
+  private planCampaign(): CampaignPlan | null {
+    const id = this.link.level;
+    if (id === null || this.link.level0) return null;
+    const file = loadedLevel(levelKey(id))?.file;
+    if (!file) return null;
+    const svc = this.saveSvc();
+    // The Battle's start data says whether this is "Retry with a hint" and whether it resumed.
+    const start = this.scene.get(SCENE.battle)?.sys.settings.data as Partial<BattleStart> | null;
+    const campaignStart = start?.kind === 'campaign' ? start : null;
+    return campaignPlan({
+      level: { id, slot: file.slot, kit: file.kit, hint: file.hint ?? null },
+      hintRetry: campaignStart?.hint === true,
+      resumed: !!campaignStart?.resumed,
+      showTips: svc?.settings.showTips ?? true,
+      unlocks: svc?.save.unlocks ?? [],
+      losses: svc?.save.progress[String(id)]?.losses ?? 0,
+      relaxed: svc?.settings.relaxedTurns ?? false,
+    });
+  }
+
+  /** DR-142: Later or Try it (or the 2200 ms close). Try it picks the weapon's tray slot. */
+  private weaponCardClosed(w: WeaponId, r: WeaponIntroResult): void {
+    this.wcard = null;
+    this.wcardDone = true;
+    this.markSeen(SEEN.card(w));
+    if (r === 'try') {
+      this.link.weapon[L0_PLAYER] = startWeapon(this.link.match, L0_PLAYER, w);
+      if (this.link.weapon[L0_PLAYER] === w) this.clearNew(w);
     }
   }
 
-  private syncLevel0(now: number): void {
-    const l0 = this.link.level0;
-    const p = l0?.practice;
-    if (!l0 || !p) return;
+  /** DR-124: the "New!" tag clears on the weapon's first pick. */
+  private clearNew(w: WeaponId): void {
+    if (this.newWeapon !== w) return;
+    this.newWeapon = null;
+    this.markSeen(SEEN.isNew(w));
+  }
+
+  /** The player's first turn is up (TurnStart or Aim): when the scripted moments show. */
+  private firstTurn(): boolean {
     const m = this.link.match;
-    // Next pops in after the player's 3rd turn (220 ms), pulses 3 times, then stays still.
-    const next = nextShown(m, p);
-    if (this.nextBtn && next && !this.nextBtn.visible) {
-      this.nextBtn.setVisible(true);
-      if (this.nextShownAt < 0 && !reducedMotion()) {
-        const btn = this.nextBtn;
-        btn.setScale(0.6);
-        this.tweens.add({
-          targets: btn,
-          scale: 1,
-          duration: motionMs(220),
-          ease: 'Back.Out',
-          onComplete: () => {
-            if (!btn.scene) return;
-            this.tweens.add({ targets: btn, scale: 1.08, duration: 300, yoyo: true, repeat: 2 });
-          },
-        });
+    return (
+      m.turns.team === L0_PLAYER &&
+      (m.phase === 'turnStart' || m.phase === 'aim') &&
+      playerTurnsDone(m) === 0
+    );
+  }
+
+  /** CP1 A1: the turn-1 Dot cards, the gauge highlight, the hint pulse and the "New!" tag. */
+  private syncCampaign(now: number): void {
+    const plan = this.campaign;
+    if (!plan) return;
+    const m = this.link.match;
+    const key = `${m.tick}:${m.phase}`;
+    if (key !== this.campaignKey) {
+      this.campaignKey = key;
+      const first = this.firstTurn();
+      this.campaignFirst = first;
+      if (first && !this.campaignQueued && !this.wcard) {
+        this.campaignQueued = true;
+        this.tips.script(plan.cards);
+        if (plan.cards.includes('teach')) this.markSeen(SEEN.teach);
       }
-      this.nextShownAt = now;
     }
-    // Tips: the player's turn n queues its cards at its TurnStart (DR-151 order).
-    const mine = m.turns.team === L0_PLAYER && (m.phase === 'turnStart' || m.phase === 'aim');
-    const turn = mine ? playerTurnsDone(m) + 1 : 0;
-    if (mine && turn > this.lastPlayerTurn) {
-      this.lastPlayerTurn = turn;
-      this.tips.turnStarted(turn);
+    this.gaugeRing?.setVisible(this.campaignFirst);
+    if (plan.pulse) {
+      const i = this.trayList.indexOf(plan.pulse);
+      this.slots[i]?.setPulse(this.campaignFirst);
     }
-    if (!this.sneakSeen && sneakOffered(m, p)) {
-      this.sneakSeen = true;
-      this.tips.sneakOffered();
-      this.setTray(this.trayOpen);
-    }
+    const nw = this.newWeapon;
+    this.trayList.forEach((w, i) => {
+      this.slots[i]?.setNewTag(w === nw ? t('wcard.new') : null);
+    });
+    this.syncDot(now);
+  }
+
+  /** The Dot card (or bubble) of the queue's current card, and the ring on its control. */
+  private syncDot(now: number): void {
     const view = this.tips.update(now);
+    const m = this.link.match;
     const right = (m.activeAnt?.x ?? 0) < 480;
-    const slot = (right ? this.L.rects.dotRight : this.L.rects.dotLeft) as Rect;
-    if (this.dotCard) {
-      const key = view ? (`tip.${view.id}` as const) : null;
-      this.dotCard.show(
-        slot,
-        view?.mode ?? null,
-        key ? t(`${key}.title` as StringKey) : '',
-        key ? t(`${key}.body` as StringKey) : '',
-      );
+    if (this.dotCard && (view !== this.dotView || right !== this.dotRight)) {
+      this.dotView = view;
+      this.dotRight = right;
+      const slot = (right ? this.L.rects.dotRight : this.L.rects.dotLeft) as Rect;
+      const text = view ? this.cardText(view.id) : { title: '', body: '' };
+      this.dotCard.show(slot, view?.mode ?? null, text.title, text.body);
     }
     // The ring on the taught control, while the card is open.
     const target = view && view.mode === 'open' ? this.tipTarget(view.id) : null;
@@ -531,9 +645,144 @@ export class Hud extends Phaser.Scene {
           });
       }
     }
-    // DR-152: after a trial shot, Seed Spitter is reselected.
-    const w = this.link.weapon[L0_PLAYER] ?? 'seed';
-    if (SNEAK_WEAPONS.includes(w)) this.link.weapon[L0_PLAYER] = weaponAfterShot(m, w);
+  }
+
+  /** A card's title and body: the `tip.*` pair, or a title-less Dot line from the docs. */
+  private cardText(id: CardId): { title: string; body: string } {
+    if (id === 'teach') return { title: '', body: t(WIND_TIP) };
+    if (id === 'hint') {
+      const key = this.campaign?.hintKey ?? WIND_TIP;
+      return { title: '', body: t(key as StringKey) };
+    }
+    return { title: t(`tip.${id}.title`), body: t(`tip.${id}.body`) };
+  }
+
+  /** A player input for the Dot tips (DR-151: the taught action closes, others collapse). */
+  private tipInput(kind: TipInput): void {
+    if (this.dotCard) this.tips.input(kind, this.time.now);
+  }
+
+  /** The HUD rect a tip points at (DR-151: a 4 px `info` ring, +8, pulsing at 900 ms). */
+  private tipTarget(id: CardId): string | null {
+    switch (id) {
+      case 'move':
+        return 'walkR';
+      case 'aim':
+        return 'dial';
+      case 'power':
+        return 'power';
+      case 'fire':
+        return 'fire';
+      case 'hop':
+        return 'hop';
+      case 'dewdrop':
+      case 'pollen':
+      case 'sneak':
+      case 'hint':
+        return 'weapon';
+      case 'wind':
+      case 'teach':
+        return 'wind';
+    }
+  }
+
+  private syncLevel0(now: number): void {
+    const l0 = this.link.level0;
+    const p = l0?.practice;
+    if (!l0 || !p) return;
+    const m = this.link.match;
+    // The sim only moves on a tick: the turn and offer checks run once per tick and phase (C7).
+    const key = `${m.tick}:${m.phase}`;
+    if (key !== this.level0Key) {
+      this.level0Key = key;
+      // Next pops in after the player's 3rd turn (220 ms), pulses 3 times, then stays still.
+      const next = nextShown(m, p);
+      if (this.nextBtn && next && !this.nextBtn.visible) {
+        this.nextBtn.setVisible(true);
+        if (this.nextShownAt < 0 && !reducedMotion()) {
+          // The face is centred on the rect (the button container sits at the screen origin),
+          // so the pop and the pulses scale about the pill's middle (C1).
+          const btn = this.nextBtn;
+          const face = btn.face;
+          face.setScale(0.6);
+          this.tweens.add({
+            targets: face,
+            scale: 1,
+            duration: motionMs(220),
+            ease: 'Back.Out',
+            onComplete: () => {
+              if (!btn.scene || !face.scene) return;
+              this.tweens.add({ targets: face, scale: 1.08, duration: 300, yoyo: true, repeat: 2 });
+            },
+          });
+        }
+        this.nextShownAt = now;
+      }
+      // Tips: the player's turn n queues its cards at its TurnStart (DR-151 order).
+      const mine = m.turns.team === L0_PLAYER && (m.phase === 'turnStart' || m.phase === 'aim');
+      const turn = mine ? playerTurnsDone(m) + 1 : 0;
+      if (mine && turn > this.lastPlayerTurn) {
+        this.lastPlayerTurn = turn;
+        this.tips.turnStarted(turn);
+      }
+      if (!this.sneakSeen && sneakOffered(m, p)) {
+        this.sneakSeen = true;
+        this.tips.sneakOffered();
+      }
+      this.syncTray();
+      // DR-152: after a trial shot, Seed Spitter is reselected.
+      const w = this.link.weapon[L0_PLAYER] ?? 'seed';
+      if (SNEAK_WEAPONS.includes(w)) this.link.weapon[L0_PLAYER] = weaponAfterShot(m, w);
+    }
+    this.syncDot(now);
+  }
+
+  /** Every HUD rect for this screen, with the tray sized for `trayList` (DR-124). */
+  private layout(): HudLayout {
+    return hudLayout(
+      this.margins,
+      this.link.handed,
+      { weapons: this.trayList.length, level0Next: this.link.level0?.practice != null },
+      this.s,
+      screenSize.w,
+    );
+  }
+
+  /** The tray's weapons now (A3): the level's kit, plus the Sneak Shot chips once offered. */
+  private wantedTray(): WeaponId[] {
+    const m = this.link.match;
+    const p = this.link.level0?.practice;
+    const sneak = p && sneakOffered(m, p) ? SNEAK_WEAPONS.filter((w) => w in p.sneakShots) : [];
+    return trayWeapons(m.kit, sneak);
+  }
+
+  /** The tray panel and its slots, one per tray weapon; rebuilt when the tray grows (DR-152). */
+  private buildTray(): void {
+    this.trayPanel?.destroy();
+    for (const sl of this.slots) sl.destroy();
+    this.slots = [];
+    const R = this.L.rects;
+    this.trayPanel = new Panel(this, R.tray as Rect, tokens.shadowY.sm).setDepth(D.tray);
+    this.trayList.forEach((w, i) => {
+      const slot = new WeaponSlot(this, i, this.L.slots[i] as Rect, w, () => {
+        this.pickWeapon(w);
+        this.setTray(false);
+      }).setDepth(D.tray);
+      slot.liveCheck = () => this.canAim();
+      this.slots.push(slot);
+    });
+    this.setTray(false);
+  }
+
+  /** The tray grows to hold new weapons (the Sneak Shot offer): new rects, new slots. */
+  private syncTray(): void {
+    const want = this.wantedTray();
+    if (want.join() === this.trayList.join()) return;
+    const open = this.trayOpen;
+    this.trayList = want;
+    this.L = this.layout();
+    this.buildTray();
+    this.setTray(open);
   }
 
   private buildControls(): void {
@@ -619,16 +868,7 @@ export class Hud extends Phaser.Scene {
     this.weaponBtn = new WeaponSlot(this, 'weapon', R.weapon as Rect, this.weapon(), () =>
       this.toggleTray(),
     ).setDepth(D.hud);
-    this.trayPanel = new Panel(this, R.tray as Rect, tokens.shadowY.sm).setDepth(D.tray);
-    WEAPON_IDS.forEach((w, i) => {
-      this.slots.push(
-        new WeaponSlot(this, i, this.L.slots[i] as Rect, w, () => {
-          this.pickWeapon(w);
-          this.setTray(false);
-        }).setDepth(D.tray),
-      );
-    });
-    this.setTray(false);
+    this.buildTray();
     const aimLive = () => this.canAim();
     const moveLive = () => this.canMove();
     for (const id of ['walkL', 'walkR', 'hop', 'flip']) {
@@ -642,7 +882,6 @@ export class Hud extends Phaser.Scene {
     this.dial.liveCheck = aimLive;
     this.slider.liveCheck = aimLive;
     this.fireBtn.liveCheck = aimLive;
-    for (const sl of this.slots) sl.liveCheck = aimLive;
     this.weaponBtn.liveCheck = aimLive;
     this.pause = new IconButton(this, {
       id: 'pause',
@@ -837,7 +1076,10 @@ export class Hud extends Phaser.Scene {
       // DR-152: pressing a chip shows its tab ("Tunnel Grub / Unlocks at Level 14"); a tap arms
       // its one shot, a tap on the armed chip disarms it (Seed again), a tried chip only shows.
       this.notices.push({
-        text: `${t(`weapon.${w}`)} · ${t('hud.unlocksAt', { n: this.link.level0?.practice?.sneakUnlocks[w] ?? 0 })}`,
+        text: t('hud.chipTab', {
+          name: t(`weapon.${w}`),
+          unlocks: t('hud.unlocksAt', { n: this.link.level0?.practice?.sneakUnlocks[w] ?? 0 }),
+        }),
         priority: 'info',
         kind: 'toast',
         ms: NOTICE.toastMs,
@@ -851,6 +1093,7 @@ export class Hud extends Phaser.Scene {
     if (!(ammo > 0)) return;
     this.startTimer();
     this.link.weapon[this.team] = w;
+    if (this.team === L0_PLAYER) this.clearNew(w);
     if (w === 'dewdrop' || w === 'pollen') this.tipInput(w);
   }
 
@@ -864,9 +1107,9 @@ export class Hud extends Phaser.Scene {
   /** Opens or closes the weapon tray above the weapon button (OVR-019). */
   private setTray(open: boolean): void {
     this.trayOpen = open;
-    this.trayPanel.setVisible(open);
+    this.trayPanel?.setVisible(open);
     // DR-152: before the offer the Sneak Shot slots are not there.
-    WEAPON_IDS.forEach((w, i) => {
+    this.trayList.forEach((w, i) => {
       this.slots[i]?.setOpen(open && this.chipOf(w) !== 'hidden');
     });
   }
@@ -881,9 +1124,12 @@ export class Hud extends Phaser.Scene {
     if (!this.canAim()) return;
     const pool = this.link.match.ammo[this.team];
     if (!pool) return;
-    const i0 = WEAPON_IDS.indexOf(this.weapon());
-    for (let k = 1; k <= WEAPON_IDS.length; k++) {
-      const w = WEAPON_IDS[(i0 + dir * k + WEAPON_IDS.length * 2) % WEAPON_IDS.length] as WeaponId;
+    // Only the tray's weapons (A3); the Sneak Shot chips are armed by a tap, never cycled to.
+    const list = this.trayList.filter((w) => this.chipOf(w) === null);
+    const n = list.length;
+    const i0 = list.indexOf(this.weapon());
+    for (let k = 1; k <= n; k++) {
+      const w = list[(i0 + dir * k + n * 2) % n] as WeaponId;
       if (pool[w] > 0) {
         this.startTimer();
         this.link.weapon[this.team] = w;
@@ -902,6 +1148,15 @@ export class Hud extends Phaser.Scene {
   private bindKeys(): void {
     const down = (e: KeyboardEvent) => {
       if (this.link.paused || modalOpen() || htmlOverlayOpen()) return;
+      if (this.wcard?.isOpen) {
+        // The weapon card (DR-142) has the keys: Enter / Space is Try it (its default focus),
+        // Esc / B is Later. Nothing reaches the battle under it.
+        e.preventDefault();
+        if (e.repeat) return;
+        if (e.key === 'Enter' || e.key === ' ' || e.code === 'NumpadEnter') this.wcard.close('try');
+        else if (e.key === 'Escape' || e.key === 'b' || e.key === 'B') this.wcard.close('later');
+        return;
+      }
       const a = actionOf(e);
       if (e.key !== 'Shift') this.shiftPending = false;
       if (!a) return;
@@ -954,7 +1209,8 @@ export class Hud extends Phaser.Scene {
   private act(a: BattleAction, on: boolean): void {
     const pick = pickIndex(a);
     if (pick >= 0) {
-      const w = WEAPON_IDS[pick];
+      // Keys 1–6 pick the tray's slots in reading order (DR-121, DR-152).
+      const w = this.trayList[pick];
       if (w) this.pickWeapon(w);
       return;
     }
@@ -997,6 +1253,14 @@ export class Hud extends Phaser.Scene {
       case 'fullscreen':
         if (this.scale.isFullscreen) this.scale.stopFullscreen();
         else this.scale.startFullscreen();
+        return;
+      case 'level0Next':
+        // DR-151: the Next pill's key; only while the pill shows.
+        if (this.nextBtn?.visible) this.link.level0?.next();
+        return;
+      case 'dotCard':
+        // A tap on the card closes it; on the bubble it reopens the card for 8 s (DR-151).
+        if (this.dotCard && this.tips.view()) this.tips.tap(this.time.now);
         return;
     }
   }
@@ -1207,7 +1471,7 @@ export class Hud extends Phaser.Scene {
     }
     const weapon = this.weapon();
     const pool = m.ammo[team];
-    WEAPON_IDS.forEach((w, i) => {
+    this.trayList.forEach((w, i) => {
       const chip = this.chipOf(w);
       const unlock = this.link.level0?.practice?.sneakUnlocks[w];
       if (chip && chip !== 'hidden') {
@@ -1216,7 +1480,7 @@ export class Hud extends Phaser.Scene {
           ammo: pool?.[w] ?? 0,
           selected: chip === 'armed',
           sneak: chip,
-          ribbon: chip === 'tried' ? t('hud.tried') : `L${unlock ?? ''}`,
+          ribbon: chip === 'tried' ? t('hud.tried') : t('hud.sneakRibbon', { n: unlock ?? '' }),
         });
       } else this.slots[i]?.show({ weapon: w, ammo: pool?.[w] ?? 0, selected: w === weapon });
     });
@@ -1313,6 +1577,7 @@ export class Hud extends Phaser.Scene {
     }
 
     this.syncLevel0(now);
+    this.syncCampaign(now);
     this.syncTags(now, v);
     this.syncEdges(v);
     this.flushDamage(now, v);
@@ -1527,9 +1792,21 @@ export class Hud extends Phaser.Scene {
   private installHook(): void {
     window.__hud = {
       ready: true,
-      rects: () => ({ ...this.L.rects }),
+      rects: () => ({
+        ...this.L.rects,
+        // The weapon card's buttons while it is up (DR-142), in HUD screen coordinates.
+        ...(this.wcard?.isOpen
+          ? { wcardLater: this.wcard.rects.later, wcardTry: this.wcard.rects.try }
+          : {}),
+      }),
       controls: () => [...this.L.controls],
       builds: () => this.buildCount,
+      faceBounds: (id) => {
+        const face = id === 'level0Next' ? this.nextBtn?.face : undefined;
+        if (!face?.scene) return null;
+        const b = face.getBounds();
+        return { x: b.x, y: b.y, w: b.width, h: b.height };
+      },
       antScreen: (i) => {
         const a = this.link.match.ants[i];
         return a ? worldToScreen(this.link.view(), a.x, a.y - ANT_CAPSULE.centreUp) : null;
@@ -1587,6 +1864,8 @@ export class Hud extends Phaser.Scene {
           moveBar: this.moveBar.visible,
           noticeText: this.notices.current?.text ?? null,
           trayOpen: this.trayOpen,
+          tray: [...this.trayList],
+          teamMax: [this.link.teamMax[0], this.link.teamMax[1]],
           find: this.find.visible,
           preview: this.link.preview !== null,
           bot: this.link.bot
@@ -1601,6 +1880,17 @@ export class Hud extends Phaser.Scene {
           shown: { ...this.dial.shownAim, powerMille: this.slider.shownPower },
           notice: this.noticeView.visible ? 'shown' : null,
           ended: this.ended,
+          campaign: this.campaign
+            ? {
+                cards: [...this.campaign.cards],
+                dot: this.tips.view(),
+                gaugeRing: this.gaugeRing?.visible ?? false,
+                weaponCard: this.wcard?.isOpen ? this.wcard.weapon : null,
+                newTag: this.newWeapon,
+                pulse: this.campaign.pulse,
+                pulsing: this.slots.some((sl) => sl.pulsing),
+              }
+            : null,
           level0: this.link.level0
             ? {
                 next: this.nextBtn?.visible ?? false,

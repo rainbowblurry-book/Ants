@@ -65,11 +65,25 @@ export class DotCard extends Phaser.GameObjects.Container {
       const panel = new Panel(this.scene, r, tokens.shadowY.md);
       this.add(panel);
       this.add(this.disc(r.x + 8 + 32, r.y + r.h / 2));
-      const head = new BitmapLabel(this.scene, r.x + 84, r.y + 30, title, 'label', color.ink);
-      head.setTextOrigin(0, 0.5);
-      head.fitTo(title, r.w - 100, true);
-      this.add(head);
-      this.add(bodyFit(this.scene, r.x + 84, r.y + 48, text, 'body', cssColor.ink, r.w - 100, 2));
+      if (title !== '') {
+        const head = new BitmapLabel(this.scene, r.x + 84, r.y + 30, title, 'label', color.ink);
+        head.setTextOrigin(0, 0.5);
+        head.fitTo(title, r.w - 100, true);
+        this.add(head);
+      }
+      const body = bodyFit(
+        this.scene,
+        r.x + 84,
+        r.y + 48,
+        text,
+        'body',
+        cssColor.ink,
+        r.w - 100,
+        2,
+      );
+      // A card with no title (a Dot line from the docs, CP1 A1) centres its body.
+      if (title === '') body.setY(Math.round(r.y + (r.h - body.height) / 2));
+      this.add(body);
       if (!wasOpen) this.enter(right);
     } else {
       const box = new JellyBox(this.scene, r, {

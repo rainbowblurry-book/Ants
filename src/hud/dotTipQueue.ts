@@ -10,7 +10,18 @@
  * - The Sneak Shot card holds 1.5 s after its entrance, then collapses (DR-152).
  */
 
-export type TipId = 'move' | 'aim' | 'power' | 'fire' | 'hop' | 'dewdrop' | 'wind' | 'pollen';
+export type TipId =
+  | 'move'
+  | 'aim'
+  | 'power'
+  | 'fire'
+  | 'hop'
+  | 'dewdrop'
+  | 'wind'
+  | 'pollen'
+  // The campaign's turn-1 cards (CP1 A1): the L1 teach card and the hint retry card.
+  | 'teach'
+  | 'hint';
 export type CardId = TipId | 'sneak';
 
 /** The input kinds a card listens to. */
@@ -33,6 +44,8 @@ export const TAUGHT_BY: Readonly<Record<TipId, TipInput>> = {
   dewdrop: 'dewdrop',
   wind: 'fire',
   pollen: 'pollen',
+  teach: 'fire',
+  hint: 'fire',
 };
 
 export const TIP = {
@@ -62,10 +75,17 @@ export class DotTipQueue {
   /** The next card may show from this time (the 400 ms gap). */
   private readyAt = 0;
   private readonly shown = new Set<CardId>();
+  /** The view handed out last: the same object until the card or its mode changes (C7). */
+  private shownView: CardView | null = null;
 
   /** Queues the tips of the player's turn n, once each. */
   turnStarted(playerTurn: number): void {
     for (const id of TIPS_BY_TURN[playerTurn] ?? []) this.add(id);
+  }
+
+  /** Queues scripted cards (the campaign's turn 1, CP1 A1), once each, in order. */
+  script(ids: readonly TipId[]): void {
+    for (const id of ids) this.add(id);
   }
 
   /** The Sneak Shot card goes first: it is news now (DR-152). */
@@ -81,7 +101,15 @@ export class DotTipQueue {
 
   /** The card to draw now, or null. */
   view(): CardView | null {
-    return this.current ? { id: this.current.id, mode: this.current.mode } : null;
+    const c = this.current;
+    if (!c) {
+      this.shownView = null;
+      return null;
+    }
+    const v = this.shownView;
+    if (v && v.id === c.id && v.mode === c.mode) return v;
+    this.shownView = { id: c.id, mode: c.mode };
+    return this.shownView;
   }
 
   /** Advances to `now`: an open card collapses on time; the next card opens after the gap. */

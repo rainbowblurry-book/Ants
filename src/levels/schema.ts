@@ -17,6 +17,7 @@
  * - `suddenDeath`: per-level dew rounds (the Level 70 Preview, DR-070).
  * - `practice`: the Level 0 Part 1 rule data (DR-070).
  * - `notes`: authoring notes (stage hand-offs).
+ * - `tagline`, `windHint`, `hint`: the J48 locale keys (optional; null where the docs give no text).
  *
  * Pure: no Phaser.
  */
@@ -134,6 +135,14 @@ export interface LevelFile {
   slot: LevelSlot;
   /** Only names the docs give; the stage 8 levels have none, so null. */
   name: string | null;
+  /**
+   * J48 locale keys (DR-102, DR-104): the info card's tagline and wind hint, and the hint shown
+   * as a turn-1 Dot card on "Retry with a hint" (J41). Optional: absent or null when the docs
+   * give no text for the level.
+   */
+  tagline?: string | null;
+  windHint?: string | null;
+  hint?: string | null;
   seed: number;
   size: [number, number];
   /** Mask path, relative to `public/`. */
@@ -209,6 +218,9 @@ export function shapeErrors(raw: unknown): string[] {
   }
   if (!Array.isArray(l.spawns) || l.spawns.length === 0) out.push('spawns: empty');
   if (!Array.isArray(l.kit) || l.kit.length === 0) out.push('kit: empty');
+  for (const k of ['tagline', 'windHint', 'hint'] as const)
+    if (l[k] !== undefined && l[k] !== null && typeof l[k] !== 'string')
+      out.push(`${k}: not a string`);
   const w = l.wind as LevelWindSpec | undefined;
   if (!w || !Array.isArray(w.fields)) out.push('wind: no fields');
   return out;

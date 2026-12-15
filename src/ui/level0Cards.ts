@@ -10,7 +10,14 @@
  */
 import type * as Phaser from 'phaser';
 import type { BattleStart } from '../game/flow';
-import { isPreviewSlot, type PreviewIntroState } from '../game/level0';
+import {
+  isPreviewSlot,
+  type PreviewIntroState,
+  READY_BODY,
+  READY_BUTTONS_Y,
+  READY_CARD,
+  REG_PRACTICE_FIRST,
+} from '../game/level0';
 import { slotLevel } from '../game/resume';
 import { t } from '../i18n';
 import { readSlots } from '../save/matchSlot';
@@ -82,16 +89,25 @@ export function titleLines(
 
 // ------------------------------------------------------------- Ready card
 
-const READY = { x: 192, y: 112, w: 576, h: 316 };
+const READY = READY_CARD;
 
 export interface ReadyCardOptions extends CardHost {
   onGo: () => void;
   onSkip: () => void;
+  /**
+   * The player's first Part 1 (DR-153 behaviour: Esc only focuses Skip, Skip leads to Level 1).
+   * Absent: read from the registry, where Part 1 put it when it started (CP1 B5).
+   */
+  first?: boolean;
+  /** A replay's way back to the map. Absent: the scene's own back rule (Results: the map). */
+  onBack?: () => void;
 }
 
 /**
  * DR-153 Ready card (192,112,576,316): Dot 96, a 2-line title (40), the body (22), Skip
- * (`secondary`) and Go (`action`) 256x72, gap 16. Go has the focus; Esc focuses Skip.
+ * (`secondary`) and Go (`action`) 256x72, gap 16. Go has the focus; on the first Part 1 Esc
+ * focuses Skip and Skip goes on to Level 1. On a replay (CP1 B5) Skip, Esc and back return to
+ * the map, so a player who came from the map is never pushed into Level 1.
  */
 export function openReadyCard(o: ReadyCardOptions): Sheet {
   const { scene } = o;
@@ -102,20 +118,41 @@ export function openReadyCard(o: ReadyCardOptions): Sheet {
     sheet.close();
     act();
   };
+  const first = o.first ?? scene.registry.get(REG_PRACTICE_FIRST) !== false;
+  // Back runs the scene's rule after this frame, once the sheet's back layer is gone.
+  const back =
+    o.onBack ??
+    (o.nav
+      ? () => {
+          const nav = o.nav;
+          scene.time.delayedCall(0, () => nav?.goBack('esc'));
+        }
+      : o.onSkip);
   const sheet = new Sheet(scene, {
     focus: o.focus,
     nav: o.nav,
     scrimDismiss: false,
-    keepOpen: true,
-    onDismiss: () => o.focus.focus('ready-skip'),
+    keepOpen: first,
+    onDismiss: () => {
+      if (first) {
+        o.focus.focus('ready-skip');
+        return;
+      }
+      if (done) return;
+      done = true;
+      back();
+    },
   });
   sheet.put(new Panel(scene, READY, 8), 1);
   sheet.put(dotDisc(scene, READY.x + 24 + 48, READY.y + 24 + 48, 96), 2);
   const tx = READY.x + 144;
   const tw = READY.x + READY.w - 24 - tx;
   for (const l of titleLines(scene, tx, READY.y + 48, t('ready.title'), tw, 40)) sheet.put(l, 2);
-  sheet.put(bodyFit(scene, tx, READY.y + 112, t('ready.body'), 'body', cssColor.ink, tw, 3), 2);
-  const by = READY.y + READY.h - 24 - 72;
+  // The body runs the card's full width under Dot and the title, so a long locale keeps to
+  // 3 lines above the buttons (B8).
+  const body = READY_BODY;
+  sheet.put(bodyFit(scene, body.x, body.y, t('ready.body'), 'body', cssColor.ink, body.w, 3), 2);
+  const by = READY_BUTTONS_Y;
   const bx = 480 - (256 * 2 + 16) / 2;
   sheet.put(
     new Button(scene, {
@@ -124,7 +161,7 @@ export function openReadyCard(o: ReadyCardOptions): Sheet {
       label: t('ready.skip'),
       variant: 'secondary',
       focus: o.focus,
-      onActivate: () => end(o.onSkip),
+      onActivate: () => end(first ? o.onSkip : back),
     }),
     3,
   );
@@ -199,7 +236,8 @@ export function openPreviewIntro(o: PreviewIntroOptions): Sheet {
     INTRO.y + 34,
     t('intro.ribbon'),
     'label',
-    color['meaning-white'],
+    // J29: text on `action` is ink, never white.
+    color.ink,
   );
   ribbon.setTextOrigin(0.5, 0.5);
   ribbon.fitTo(t('intro.ribbon'), ribbonW - 16);

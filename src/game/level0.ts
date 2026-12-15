@@ -75,6 +75,20 @@ export function trialsDone(match: Match, p: PracticeRules): boolean {
   return !(match.turns.team === L0_PLAYER && (ph === 'fire' || ph === 'resolve'));
 }
 
+const doneMemo = new WeakMap<Match, { tick: number; phase: string; done: boolean }>();
+
+/**
+ * `trialsDone`, worked out once per sim tick and phase (C7: the Battle asks every frame, and
+ * the answer only changes when the sim steps).
+ */
+export function trialsDoneAt(match: Match, p: PracticeRules): boolean {
+  const hit = doneMemo.get(match);
+  if (hit && hit.tick === match.tick && hit.phase === match.phase) return hit.done;
+  const done = trialsDone(match, p);
+  doneMemo.set(match, { tick: match.tick, phase: match.phase, done });
+  return done;
+}
+
 /** DR-152: after a trial shot, Seed Spitter is reselected. */
 export function weaponAfterShot(match: Match, picked: WeaponId): WeaponId {
   const left = match.ammo[L0_PLAYER]?.[picked] ?? 0;
@@ -85,6 +99,18 @@ export function weaponAfterShot(match: Match, picked: WeaponId): WeaponId {
 export function canRestart(file: LevelFile | null): boolean {
   return file?.maxAttempts !== 1;
 }
+
+/**
+ * Is this the player's first Part 1 (CP1 B5)? Read when Part 1 starts, before `settlePractice`
+ * writes `p1Done`: nothing of Level 0 Part 1 or the campaign is in the save yet. Only then do
+ * Skip, Esc and back on the Ready card lead on to Level 1 (DR-153); a replay goes back to the map.
+ */
+export function practiceFirst(save: SaveV1): boolean {
+  return !save.level0.p1Done && Object.keys(save.progress).length === 0;
+}
+
+/** The game registry key that carries `practiceFirst` from Part 1's start to the Ready card. */
+export const REG_PRACTICE_FIRST = 'level0.practiceFirst';
 
 /**
  * Part 1 is over (Next, or the Ready card after the trials): `p1Done`, and the trials tried join
@@ -124,6 +150,32 @@ export function level0AutoOpen(save: SaveV1): boolean {
     !save.level0.p1Done &&
     save.level0.previewResult === ''
   );
+}
+
+/** DR-153 Ready card (192,112,576,316): Dot 96 at its top-left, a 2-line title (40) beside it. */
+export const READY_CARD = { x: 192, y: 112, w: 576, h: 316 } as const;
+/**
+ * The Ready card's body box: the card's full width below Dot (96 at y 136..232) and the title,
+ * above the buttons, so a long locale keeps to 3 lines (CP1 B8).
+ */
+export const READY_BODY = {
+  x: READY_CARD.x + 24,
+  y: READY_CARD.y + 128,
+  w: READY_CARD.w - 48,
+  h: 88,
+} as const;
+/** The Ready card's buttons row (DR-153: 256x72, 24 above the card's bottom). */
+export const READY_BUTTONS_Y = READY_CARD.y + READY_CARD.h - 24 - 72;
+
+/** DR-150: the plate under the sign's "0" is 88x24 with caption 18; `pad` is the text inset. */
+export const SIGN_PLATE = { w: 88, h: 24, pad: 6 } as const;
+
+/**
+ * The plate's width for a caption `textW` wide: 88, or wider when a longer locale needs it
+ * (caption never shrinks, DR-087), never past `maxW` (the room to the screen margin).
+ */
+export function signPlateWidth(textW: number, maxW: number): number {
+  return Math.min(Math.max(SIGN_PLATE.w, Math.ceil(textW) + 2 * SIGN_PLATE.pad), maxW);
 }
 
 export interface Level0SignState {
