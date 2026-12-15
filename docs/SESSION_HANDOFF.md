@@ -1,19 +1,21 @@
-# Handoff: ANTS! build → CP1 gate (stage 8) + CP2 (stage 9 batch 1) in parallel; roadmap to v1.0.0 approved
-Seq: 22 | Date: 2026-12-15 | Branch@commit: build/stage-08-campaign @881750b (CP1: test + desktop CI green, phones were running) · build/stage-09-biomes @25bf5db+this handoff (CP2: stage 8 merged in, unit green, full local e2e was running) · audio/stage-10 @9ab6bbd | main@f6b4667 | Status: in progress; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume)
+# Handoff: ANTS! build → stage 8 on main (CP1 closed); CP2 (stage 9 batch 1) gate in progress
+Seq: 23 | Date: 2026-12-15 | Branch@commit: main @881750b (= stage 8; CI on main + Pages deploy were running) · build/stage-09-biomes @7ce529c+this handoff (CP2: CI time-out fix + boss screenshots; review not started) · audio/stage-10 @9ab6bbd | Status: in progress; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume). Owner warned the weekly usage limit is close: keep work lean, no subagents unless needed, checkpoint often.
 Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
-Active session: none (the owner is starting a new chat; previous: https://claude.ai/code/session_01MKXPHavThvVvHyWsn23YSk). The hourly self-nudge (trig_01CsA2ddotqh3WCWDJSmQkxc) is DISABLED by the owner's request (2026-12-15): after a usage-limit stop, do nothing until the owner says go.
+Active session: https://claude.ai/code/session_01MKXPHXSHyGD8xhgZQHbrYU. The hourly self-nudge (trig_01CsA2ddotqh3WCWDJSmQkxc) is DISABLED by the owner's request (2026-12-15).
 
 ## Goal
 Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Completion Mission", 2026-12-14), following `docs/ROADMAP.md` (CP0–CP11 = HANDOFF stages 7–13). Work continuously; stop only for real owner decisions, real-device tests, irreversible actions or missing access.
 
 ## State
 - **Resume point (everything is on GitHub):**
-  - `build/stage-08-campaign` @881750b: CP1 (stage 8) built, reviewed, fixed. CI on 881750b: test + desktop e2e GREEN; both phone e2e were still running at handoff (they were green on 61b626e and the later commits are a test helper wait + a test timeout). Last desktop causes, both test-only: Phaser adds a new button to its hit list on the NEXT game step (InputPlugin preUpdate `_pendingInsertion`) so `settledTarget` waits two steps; the replay seed test got a 20 s limit (0.5 s alone, 5.45 s on CI). Earlier real game fix: reward row zone swallowed the album chip (75e8793).
-  - `build/stage-09-biomes` @25bf5db (+ this handoff): stage 8 @881750b merged in cleanly + Biomes 2–3 (L11–L30; OVR-044) + the boss loop (199cdff; OVR-045; Q-19 in TODO). tsc, lint (212 files), unit 908 passed / 1 skipped. Full local e2e (all 3 projects, first run of `e2e/boss.spec.ts`) was running at handoff: desktop part had 71 tests with no failure (assumed complete); phones unknown. Pushed; its CI run started.
-  - `wip/cp2-boss-loop` @4803150: redundant (joined into stage 9). Deleting it from here fails (git push --delete: HTTP 403): the owner may delete it.
-  - `audio/stage-10` @9ab6bbd: stage 10 audio on top of stage 9 @37ec6c0's parent line (cherry-picked onto 75e8793-based stage 9); unit 868 green. Integrates only at a checkpoint boundary (owner refinement 3). It uses two wiring points (main.ts + 3 lines in Battle.ts): log as an OVR at integration. Not listened to by ear yet.
-- Logged this session: OVR-037..045. PROGRESS has the stage 8 entry. The M2 checklist page `ToUser/checklists/stage-08.html` is written, not yet published (publish after the merge to main, add C-08 to TODO.md). Contact sheet for L11–L30: `ToUser/checklists/stage-09-b1-levels.png`.
-- Waiting on owner (non-blocking): C-07, Q-18, R-09, R-07, R-02, branch deletion (incl. wip/cp2-boss-loop), Q-19 (L30 smoke strength).
+  - `main` @881750b: stage 8 (CP1) fast-forwarded and pushed 2026-12-15 ~20:25 UTC. Branch CI on 881750b was fully green (test + 3 e2e). The main-branch CI run (then the Pages `deploy` job) was still running at this handoff: check `gh api "repos/rainbowblurry-book/Ants/actions/runs?branch=main&per_page=1"` and the live site.
+  - Stage 8 checklist published: https://claude.ai/artifact/2piUkvfAjBce7TecpxWayV (slug 0ec2a86e-1731-4394-9e14-9afa9ed97d08, db declared). C-08 added to TODO.md and PROGRESS "Next step" → CP2, both committed on stage 9 (d18f562), not on main, so stage 9 can still fast-forward onto main.
+  - `build/stage-09-biomes` @7ce529c: CI on 25bf5db had 3 e2e green but `test` red on two time-outs: ai-cap CPU budget read 31.3 s (> 30 s, PLAN §10) and the L10 boss bot-match test passed the 5 s default. Alone the ai-cap suite takes ~19 s (stage 8: ~22 s), so the bot is not slower; cause = CPU contention beside the new boss tests. Fix 5ad6201: `npm test` runs `vitest run --exclude tests/ai-cap.test.ts && vitest run tests/ai-cap.test.ts` (budget unchanged); the boss bot-match test got a 20 s limit. Local: tsc, lint (212), unit 881 + 27 passed / 1 skipped. Its CI was not checked yet.
+  - Boss screenshots (HANDOFF stage 9 acceptance) saved: `ToUser/checklists/stage-09-boss-L10/L20/L30-telegraph.png` (one-off Playwright script; each boss loads, cues its trick, no page errors). Noted from the shots, for the review: Biomes 2–3 use the same sky and terrain colours as Biome 1 (terrain palette is still a placeholder); the boss ant looks the same as its escorts (placeholder art); the L30 smoke column is not visible in the shot.
+  - Full local e2e for stage 9 was NOT rerun (CI e2e on 25bf5db was green on all 3 projects, incl. `e2e/boss.spec.ts`), to save usage.
+  - `wip/cp2-boss-loop` @4803150: redundant; the owner may delete it (push --delete gets HTTP 403).
+  - `audio/stage-10` @9ab6bbd: unchanged; integrates at the CP2 boundary (two wiring points: main.ts + 3 lines in Battle.ts → log an OVR). Not listened to by ear.
+- Logged: OVR-037..045 (next free OVR-046). Waiting on owner (non-blocking): C-07, C-08, Q-18, Q-19, R-09, R-07, R-02, branch deletion.
 
 ## Decisions (with why)
 - Owner 2026-12-14: Q-01 A, Q-02 A, Q-03 A, Q-17 B (OVR-031..034). D16 stays a visible gate (`ANT_ART_APPROVED = false`); never claim owner approval or a device test.
@@ -42,8 +44,8 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - `levels:validate` / `levels:sheet` need `node --experimental-transform-types`.
 
 ## Next steps (only after the owner's go-ahead)
-1. Stage 8: `gh api repos/rainbowblurry-book/Ants/commits/881750b/check-runs`. If all of test + 3 e2e are green: `git checkout build/stage-08-campaign`, ff-merge into main, push main, check the Pages deploy (deploy job on main). Then publish `ToUser/checklists/stage-08.html` (publish_files + declare_capabilities db `answers`), add C-08 to TODO.md, PROGRESS "Next step" → CP2. If a phone job failed: read its log (`state:` lines carry `presses`, `leaving`, `hits`).
-2. CP2: on `build/stage-09-biomes`, `npm run build` then `npx playwright test --trace off` (all projects; never two suites at once) and check `e2e/boss.spec.ts` + comic routing after L10; check its CI. Save a screenshot of each boss fight (HANDOFF stage 9 acceptance). 2-reviewer review, fix, CI, ff-merge to main (after stage 8 is on main).
+1. Check main's CI + Pages deploy for 881750b (see State). If red, read the job log.
+2. CP2 gate on `build/stage-09-biomes`: check CI on the latest commit (test must be green now). Then the 2-reviewer focused review (costly: subagents; ask the owner first if the usage limit is close), fix, CI green, ff-merge to main.
 3. Integrate `audio/stage-10` at the CP2 boundary; add a listen test to the next checklist.
 4. Then CP3 (biomes 4–5) per ROADMAP.
 
@@ -52,6 +54,7 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - `ToUser/TODO.md` (C-07, R-09). Live: https://rainbowblurry-book.github.io/Ants/ · CI: https://github.com/rainbowblurry-book/Ants/actions
 
 ## Previous handoffs
+- seq 22 (2026-12-15): stage 8 CI green on desktop, stage 9 e2e running.
 - seq 21 (2026-12-15): desktop CI cause found (same-frame click); test fix pushed.
 - seq 20 (2026-12-15): resume point stored; no auto-resume (owner).
 - seq 19 (2026-12-15): CP1 gate pending desktop CI; CP2 builders started.
