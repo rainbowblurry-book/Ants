@@ -8,6 +8,7 @@ import type { NodeStatus } from '../game/progress';
 import { acornCount } from '../save/schema';
 import { image } from './assets';
 import { JellyBox, Pressable, type PressOptions } from './components';
+import { motionEase, motionMs, reducedMotion } from './motion';
 import { BitmapLabel } from './text';
 import { type ColorToken, color, tokens } from './theme';
 
@@ -22,6 +23,8 @@ export interface LevelNodeOptions extends Omit<PressOptions, 'hit' | 'radius'> {
   boss: boolean;
   rest: boolean;
   goals: number;
+  /** The level was just skipped: its sticky note thwaps on (J41). */
+  thwap?: boolean;
 }
 
 export class LevelNode extends Pressable {
@@ -94,11 +97,25 @@ export class LevelNode extends Pressable {
       );
     }
     if (o.status === 'skipped') {
-      face.add(
-        image(scene, size / 2 - 4, -size / 2 + 4, 'ui.icon.sticky-note')
-          .setDisplaySize(28, 28)
-          .setAngle(10),
-      );
+      const note = image(scene, size / 2 - 4, -size / 2 + 4, 'ui.icon.sticky-note')
+        .setDisplaySize(28, 28)
+        .setAngle(10);
+      face.add(note);
+      if (o.thwap) {
+        // A slap onto the node: big and see-through to its place. Reduced motion: a short fade.
+        const s = note.scaleX;
+        const reduced = reducedMotion();
+        note.setAlpha(0);
+        if (!reduced) note.setScale(s * 2.2);
+        scene.tweens.add({
+          targets: note,
+          alpha: 1,
+          scaleX: s,
+          scaleY: s,
+          duration: motionMs(tokens.motion.release.ms + 60),
+          ease: motionEase(tokens.motion.release.ease),
+        });
+      }
     }
     if (o.status === 'cleared') {
       const n = acornCount(o.goals);

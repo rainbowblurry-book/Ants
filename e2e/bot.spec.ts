@@ -234,8 +234,8 @@ test('without ?bot the hot seat has no bot', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-// DR-047 / J18: the hot seat saves its versus slot at each TurnEnd; a bot match
-// saves nothing (Battle.saveAtTurnEnd; review T-10).
+// DR-047 / J18: the menus' Battle saves its slot at each TurnEnd; the dev direct entry
+// (?scene=battle, with or without a bot) saves nothing (Battle.saveAtTurnEnd; CP0 fix 5).
 for (const query of ['?seed=42', '?bot=40&seed=42']) {
   const withBot = query.includes('bot');
   test(`ants.match.v1 after a handover (${query})`, async ({ page }) => {
@@ -260,11 +260,7 @@ for (const query of ['?seed=42', '?bot=40&seed=42']) {
     );
     expect(ended, 'a turn ends').toBe(true);
     const raw = await page.evaluate(() => localStorage.getItem('ants.match.v1'));
-    if (withBot) expect(raw).toBeNull();
-    else {
-      expect(raw).not.toBeNull();
-      expect(raw as string).toContain('versus');
-    }
+    expect(raw, withBot ? 'bot entry' : 'dev entry').toBeNull();
     expect(errors).toEqual([]);
   });
 }

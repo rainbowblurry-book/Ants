@@ -11,14 +11,22 @@
 import * as Phaser from 'phaser';
 import { BIOME_COUNT, BUILT_LEVELS, LEVELS_PER_BIOME, levelDef } from '../game/campaign';
 import { SCENE } from '../game/flow';
-import { BIOME_ACORNS_MAX, biomeAcorns, frontierLevel, nodeStatus } from '../game/progress';
+import {
+  BIOME_ACORNS_MAX,
+  biomeAcorns,
+  frontierLevel,
+  nodeStatus,
+  pagerEnabled,
+  unlockingLevel,
+} from '../game/progress';
 import { slotLevel } from '../game/resume';
+import { htmlOverlayOpen } from '../html/overlayState';
 import { t } from '../i18n';
 import { readSlots } from '../save/matchSlot';
 import { Goal } from '../save/schema';
 import { WEAPON_IDS } from '../sim/weapons/types';
 import { image } from '../ui/assets';
-import { ConfirmModal } from '../ui/ConfirmModal';
+import { ConfirmModal, modalOpen } from '../ui/ConfirmModal';
 import { Panel } from '../ui/components';
 import { LevelNode } from '../ui/levelNode';
 import { MenuScene } from '../ui/menu';
@@ -97,6 +105,7 @@ export class LevelSelect extends MenuScene {
     this.bindPager();
     this.buildPage();
     if (this.dataIn.skipped) this.note(t('levelSelect.skipped'));
+    this.dataIn.skipped = undefined; // the thwap plays once, not again on a page flip
     attachSaveStatus(this, this.svc, { focus: this.focus });
   }
 
@@ -110,6 +119,7 @@ export class LevelSelect extends MenuScene {
 
   private bindPager(): void {
     const key = (e: KeyboardEvent) => {
+      if (!pagerEnabled(modalOpen(), htmlOverlayOpen())) return;
       if (e.key === 'q' || e.key === 'Q' || e.key === 'PageUp') this.flip(-1);
       else if (e.key === 'e' || e.key === 'E' || e.key === 'PageDown') this.flip(1);
     };
@@ -122,7 +132,7 @@ export class LevelSelect extends MenuScene {
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
       const s = this.swipe;
       this.swipe = null;
-      if (!s) return;
+      if (!s || !pagerEnabled(modalOpen(), htmlOverlayOpen())) return;
       const dx = p.x - s.x;
       const dy = p.y - s.y;
       const per = this.cameras.main.zoom;
@@ -218,6 +228,7 @@ export class LevelSelect extends MenuScene {
         boss,
         rest: i === 8,
         goals: save.progress[String(id)]?.goals ?? 0,
+        thwap: this.dataIn.skipped === id,
         focus: this.focus,
         onActivate: () => this.select(id),
       });
@@ -319,7 +330,9 @@ export class LevelSelect extends MenuScene {
     const def = levelDef(id);
     const status = lockedPage ? 'locked' : nodeStatus(save, id, BUILT_LEVELS);
     if (!def || status === 'locked') {
-      const need = lockedPage ? (this.page - 1) * LEVELS_PER_BIOME : id - 1;
+      const need = lockedPage
+        ? (this.page - 1) * LEVELS_PER_BIOME
+        : unlockingLevel(save, id, BUILT_LEVELS);
       push(
         image(this, x + CARD.w / 2, 170, 'ui.icon.lock')
           .setDisplaySize(56, 56)
@@ -434,7 +447,9 @@ export class LevelSelect extends MenuScene {
         style: 'primary',
         focus: this.focus,
         nav: this.host.nav,
+        // "New match" is its own button; Esc, B, a scrim tap and nav back only close the card.
         onCancel: start,
+        onDismiss: () => {},
         onConfirm: () =>
           resumeWithCard(this, this.focus, this.host.nav, slot, {
             onOk: (match) =>

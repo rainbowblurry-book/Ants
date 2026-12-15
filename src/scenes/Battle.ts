@@ -30,9 +30,11 @@ import type { RenderScale } from '../boot/renderScale';
 import { shownAim } from '../game/botAim';
 import { botSetup, parseBotConfig } from '../game/botConfig';
 import { type BotPhase, BotPlayer, thinkFor } from '../game/botPlayer';
+import { buildId } from '../game/build';
 import { botOf, campaignMatch, type LevelDef, levelDef } from '../game/campaign';
-import { type BattleStart, type ResultData, SCENE } from '../game/flow';
-import { applyCampaign, campaignResult, finishOf, versusResult } from '../game/results';
+import { type BattleStart, type CampaignResult, type ResultData, SCENE } from '../game/flow';
+import { savesMatch, settleCampaign } from '../game/matchEnd';
+import { finishOf, versusResult } from '../game/results';
 import { versusMatch } from '../game/twoPlayer';
 import { openSettings } from '../html/settings';
 import type { AimPreview, BattleLink } from '../hud/link';
@@ -209,6 +211,10 @@ export class Battle extends Phaser.Scene {
   private finishing = false;
   /** The slot is rewritten after the bot's `report()` (OVR-029). */
   private rewriteSlot = false;
+  /** The campaign result, written to the save at matchEnd (so the slot never goes without it). */
+  private settled: CampaignResult | null = null;
+  /** The dev direct entry has pushed its history entry (a Restart must not push another). */
+  private devArrived = false;
   /** Focus was lost during Resume's ready delay: land on Pause again (DR-171). */
   private interrupted = false;
   /** `?bot` (OVR-020): the driver of the bot team, or null. */
@@ -232,6 +238,7 @@ export class Battle extends Phaser.Scene {
     this.finishAt = 0;
     this.finishing = false;
     this.rewriteSlot = false;
+    this.settled = null;
     this.loop = new FixedStep();
     this.prev = null;
     this.alpha = 1;
@@ -424,7 +431,10 @@ export class Battle extends Phaser.Scene {
       if (a.kind === 'openPause') this.openPause();
     });
     // The dev entry has no screen before it: one history step, like any forward screen.
-    if (!menus) this.host?.arrive('battle', 'forward');
+    if (!menus && !this.devArrived) {
+      this.devArrived = true;
+      this.host?.arrive('battle', 'forward');
+    }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       document.removeEventListener('visibilitychange', onHidden);
       window.removeEventListener('blur', onBlur);
@@ -475,7 +485,8 @@ export class Battle extends Phaser.Scene {
   }
 
   private restartMatch(): void {
-    if (this.store) clearSlot(this.store, this.slotMode());
+    if (this.store && savesMatch(this.start !== null, this.staticMode))
+      clearSlot(this.store, this.slotMode());
     this.scene.stop(PAUSE_KEY);
     this.scene.stop(HUD_KEY);
     this.host?.nav.removeLayer('pause');
@@ -493,17 +504,13 @@ export class Battle extends Phaser.Scene {
     return this.start?.kind === 'campaign' ? 'campaign' : 'versus';
   }
 
-  private buildId(): string {
-    return String(import.meta.env.VITE_BUILD_ID ?? 'dev');
-  }
-
   /** The slot of the running match as it stands now (DR-047, OVR-029). */
   private writeCurrentSlot(): void {
     if (!this.store) return;
     if (this.start?.kind === 'campaign' && this.level) {
       writeSlot(
         this.store,
-        slotOf(this.match, this.buildId(), {
+        slotOf(this.match, buildId(), {
           mode: 'campaign',
           levelId: String(this.level.id),
           relaxed: this.relaxed,
@@ -514,7 +521,7 @@ export class Battle extends Phaser.Scene {
     }
     writeSlot(
       this.store,
-      slotOf(this.match, this.buildId(), { mode: 'versus', setup: this.setup, terrainSeed: 0 }),
+      slotOf(this.match, buildId(), { mode: 'versus', setup: this.setup, terrainSeed: 0 }),
     );
   }
 
@@ -524,9 +531,14 @@ export class Battle extends Phaser.Scene {
    * again then (OVR-029).
    */
   private saveAtTurnEnd(): void {
-    // The dev direct entry with `?bot` is not saved (the versus slot is the hot seat's).
-    if (!this.store || this.staticMode || (this.bot && !this.start)) return;
+    // The dev direct entry (`?scene=battle`) never touches the saves (the versus slot is the hot seat's).
+    if (!this.store || !savesMatch(this.start !== null, this.staticMode)) return;
     if (this.match.over || this.match.result) {
+      // Result first, slot second: a killed tab in the end hold loses neither (DR-047).
+      const fin = finishOf(this.match);
+      if (this.svc && this.start?.kind === 'campaign' && this.level && fin && !this.settled) {
+        this.settled = settleCampaign(this.svc, this.level, fin);
+      }
       clearSlot(this.store, this.slotMode());
       return;
     }
@@ -553,12 +565,9 @@ export class Battle extends Phaser.Scene {
     const svc = this.svc;
     let data: ResultData | null = null;
     if (this.start.kind === 'campaign' && this.level) {
+      // Normally settled at matchEnd (saveAtTurnEnd); this covers a hand-off that came first.
       const fin = finishOf(this.match);
-      if (fin) {
-        const r = campaignResult(svc.save, this.level, fin);
-        svc.update((sv) => applyCampaign(sv, r));
-        data = r;
-      }
+      data = this.settled ?? (fin ? settleCampaign(svc, this.level, fin) : null);
     } else if (this.start.kind === 'versus') {
       data = versusResult(this.setup, this.names, this.match, this.matchSeed);
     }

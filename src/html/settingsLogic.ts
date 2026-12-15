@@ -2,7 +2,9 @@
  * The state changes of the Settings dialog (DR-170, J34), without any DOM, so
  * node tests drive them.
  */
+
 import { dependencies } from '../../package.json';
+import { buildId as sharedBuildId } from '../game/build.ts';
 import type { ReducedMotion, SaveV1, Settings, TextSize } from '../save/schema.ts';
 import type { SaveService } from '../save/service.ts';
 import { setReducedMotion } from '../ui/motion.ts';
@@ -106,5 +108,5 @@ export const CREDITS: readonly CreditRow[] = [
 
 /** The build id stored with a match save: the commit in CI, else "dev". */
 export function buildId(): string {
-  return String(import.meta.env.VITE_BUILD_ID ?? 'dev');
+  return sharedBuildId();
 }

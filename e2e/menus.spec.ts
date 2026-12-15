@@ -213,8 +213,8 @@ test.describe('save and resume (DR-047, DR-171, OVR-029)', () => {
     await scene(page, 'title');
     await expect(page.locator('#splash')).toBeHidden();
     await page.keyboard.press('Enter');
-    await page.keyboard.press('Escape'); // closes the card: the same as Map
-    await page.waitForTimeout(0);
+    await tapId(page, 'modal-cancel', false); // the Map button
+    await scene(page, 'levelSelect');
     expect(await page.evaluate(() => localStorage.getItem('ants.match.v1'))).not.toBeNull();
   });
 });
@@ -356,5 +356,135 @@ test.describe('pseudo-locale (UI.md §6 check 4)', () => {
     await resultsLive(page);
     await noFitProblems('results');
     expect(errors).toEqual([]);
+  });
+});
+
+// ---- CP0 fixes (save and result flow). Written, not run by the fixer.
+
+async function reloadToTitle(page: Page): Promise<void> {
+  await page.reload();
+  await expect(page.locator('#gate')).toBeVisible({ timeout: 30_000 });
+  await page.locator('#gate').click();
+  await scene(page, 'title');
+  await expect(page.locator('#splash')).toBeHidden();
+}
+
+const slotTick = (page: Page): Promise<number | null> =>
+  page.evaluate(() => {
+    const raw = localStorage.getItem('ants.match.v1');
+    return raw ? (JSON.parse(raw).campaign?.tick ?? null) : null;
+  });
+
+test.describe('dismissing a resume card only closes it (CP0 fix 1)', () => {
+  test('Title "Resume your match?": Esc and B keep Title and the slot', async ({ page }) => {
+    await openMenus(page, false);
+    await toBattle(page);
+    await playToSlot(page);
+    const tick = await slotTick(page);
+    await reloadToTitle(page);
+    for (const key of ['Escape', 'b']) {
+      await page.keyboard.press('Enter'); // Play → the card
+      await page.keyboard.press(key);
+      await page.waitForTimeout(300);
+      expect(await page.evaluate(() => window.__menu?.scene)).toBe('title');
+      expect(await slotTick(page)).toBe(tick);
+    }
+  });
+
+  test('LevelSelect: Esc and a scrim tap keep the saved match; New match is an explicit button', async ({
+    page,
+  }) => {
+    await openMenus(page, false);
+    await toBattle(page);
+    await playToSlot(page);
+    const tick = await slotTick(page);
+    await reloadToTitle(page);
+    await page.keyboard.press('Enter'); // the card
+    await tapId(page, 'modal-cancel', false); // Map
+    await scene(page, 'levelSelect');
+    await page.keyboard.press('Enter'); // Play on the saved level → Resume card
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__menu?.scene)).toBe('levelSelect');
+    expect(await slotTick(page)).toBe(tick);
+    await page.keyboard.press('Enter'); // the card again
+    const p = await cssPoint(page, 20, 20, true); // the scrim, away from the card
+    await page.mouse.click(p.x, p.y);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.__menu?.scene)).toBe('levelSelect');
+    expect(await slotTick(page)).toBe(tick);
+    await page.keyboard.press('Enter');
+    await tapId(page, 'modal-cancel', false); // New match
+    await battleReady(page);
+    expect(await page.evaluate(() => window.__battle?.tick() ?? 0)).toBeLessThan(tick ?? 0);
+  });
+});
+
+test.describe('result saved at matchEnd (CP0 fix 2)', () => {
+  test('the progress save has the level before the end hold is over', async ({ page }) => {
+    await openMenus(page, false);
+    await toBattle(page);
+    await playToSlot(page);
+    await page.evaluate(() => window.__battle?.knockOut(1));
+    // Still in Battle (the end hold is 1.6 s): the result is already stored, the slot is gone.
+    expect(await page.evaluate(() => window.__menu?.scene ?? 'battle')).not.toBe('results');
+    const saved = await page.evaluate(() => ({
+      slot: localStorage.getItem('ants.match.v1'),
+      done: JSON.parse(localStorage.getItem('ants.save.v1') ?? '{}').progress?.['1']?.done,
+    }));
+    expect(saved.slot).toBeNull();
+    expect(saved.done).toBe(true);
+  });
+});
+
+test.describe('locked card and Erase (CP0 fixes 3 and 9)', () => {
+  test('"Go to Level N" on a locked node jumps to the level that unlocks it', async ({ page }) => {
+    await openMenus(page, false);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    await page.keyboard.press('Enter'); // Skip to Level 1 (nothing cleared: frontier 1)
+    await tapId(page, 'node5', false);
+    await tapId(page, 'goto', false);
+    await expect.poll(async () => (await facts(page)).selected).toBe(1);
+  });
+
+  test('Erase in Settings clears a saved match and Title drops Continue', async ({ page }) => {
+    await openMenus(page, false);
+    await toBattle(page);
+    await playToSlot(page);
+    await reloadToTitle(page);
+    await tapId(page, 'settings', false);
+    await page.getByRole('button', { name: /erase/i }).first().click();
+    await page
+      .getByRole('button', { name: /^erase/i })
+      .last()
+      .click(); // the confirm
+    await page.keyboard.press('Escape'); // close Settings
+    await expect.poll(async () => (await facts(page)).cont).toBe(false);
+    expect(await page.evaluate(() => localStorage.getItem('ants.match.v1'))).toBeNull();
+  });
+});
+
+test.describe('the "Saving is off" banner (CP0 fix 8)', () => {
+  test('a closed banner stays closed on the next screen, and Results never shows it', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new Error('blocked');
+        },
+      });
+    });
+    await openMenus(page, false);
+    await expect
+      .poll(async () => page.evaluate(() => window.__menu?.ids().includes('save-banner-close')))
+      .toBe(true);
+    await tapId(page, 'save-banner-close', false);
+    await page.keyboard.press('Enter');
+    await scene(page, 'levelSelect');
+    expect(await page.evaluate(() => window.__menu?.ids().includes('save-banner-close'))).toBe(
+      false,
+    );
   });
 });
