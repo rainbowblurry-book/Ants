@@ -139,12 +139,9 @@ describe('ai-cap: the DR-065 benchmark suite', () => {
   });
 
   // 9. Level 70 Preview (PLAN §10, DR-070): an AI-25 stand-in for a new player
-  // wins 35–60% of 200 seeds against the AI 70 Preview rivals; if not, tune the
-  // rival HP (50–70), never the bot. Not run in stage 6 (OVR-023): it needs the L64
-  // Porch level file and the Preview kit, which arrive in stage 8, where it
-  // becomes tests/preview-odds.test.ts with its own timeout, using
-  // `runBotMatch` (src/ai/botMatch.ts); 200 matches do not fit the 30 s budget.
-  it.todo('9. Level 70 Preview: an AI-25 stand-in wins 35–60% of 200 seeds (DR-070)');
+  // wins 35–60% of 200 seeds against the AI 70 Preview rivals. Stage 8 moved it to
+  // tests/preview-odds.test.ts (OVR-023), on the Preview level file, with its own
+  // timeout; see that file for its status.
 });
 
 describe('botParams: the DR-063 curve', () => {

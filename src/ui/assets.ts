@@ -14,6 +14,8 @@ import {
   fontLayerKey,
   RASTER,
 } from '../assets/manifest';
+import { LEVEL_KEYS, levelJsonPath, levelMaskPath } from '../levels/catalog';
+import { isLoaded, registerLevel } from '../levels/store';
 
 export function loadSharedAssets(
   scene: Phaser.Scene,
@@ -35,7 +37,49 @@ export function loadSharedAssets(
       load.bitmapFont(strokeKey, `${f.path}-stroke.png`, `${f.path}.xml`);
     }
   }
+  queueLevels(scene);
   if (load.list.size > queued) watchLoadErrors(load, onError);
+}
+
+/** Cache key prefixes of the level files (their JSON and mask). */
+const LEVEL_JSON = 'level-json:';
+const LEVEL_MASK = 'level-mask:';
+
+/**
+ * Stage 8: the level files (public/levels/, src/levels/catalog.ts) load with
+ * the shared assets, and once loaded go into the level store, which checks
+ * each mask against its checksum. A bad file is a load failure (DR-175).
+ */
+function queueLevels(scene: Phaser.Scene): void {
+  const load = scene.load;
+  let queued = false;
+  for (const key of LEVEL_KEYS) {
+    if (isLoaded(key)) continue;
+    if (!scene.cache.json.exists(LEVEL_JSON + key)) {
+      load.json(LEVEL_JSON + key, levelJsonPath(key));
+      queued = true;
+    }
+    if (!scene.cache.binary.exists(LEVEL_MASK + key)) {
+      load.binary(LEVEL_MASK + key, levelMaskPath(key), Uint8Array);
+      queued = true;
+    }
+  }
+  if (queued) load.once(Phaser.Loader.Events.COMPLETE, () => registerLevels(scene));
+  else registerLevels(scene);
+}
+
+function registerLevels(scene: Phaser.Scene): void {
+  for (const key of LEVEL_KEYS) {
+    if (isLoaded(key)) continue;
+    const json = scene.cache.json.get(LEVEL_JSON + key) as unknown;
+    const mask = scene.cache.binary.get(LEVEL_MASK + key) as Uint8Array | undefined;
+    if (json === undefined || !mask) continue;
+    try {
+      registerLevel(key, json, mask);
+    } catch (e) {
+      window.__antsFatal?.(e instanceof Error ? e.message : String(e));
+    }
+  }
 }
 
 /**

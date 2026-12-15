@@ -1,0 +1,32 @@
+{
+  "id": 1,
+  "biome": 1,
+  "slot": "teach",
+  "name": null,
+  "seed": 1,
+  "size": [960, 540],
+  "mask": "levels/001.mask",
+  "checksum": "b5d0ea59",
+  "terrain": {
+    "kit": "jungle",
+    "base": { "preset": "rolling", "baseY": 300, "amp": 20, "rough": 300 },
+    "stamps": [{ "id": "stump", "x": 480, "y": 228, "flip": false, "w": 72, "h": 110 }]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [{ "team": 0, "x": 110 }, { "team": 0, "x": 250 }, { "team": 1, "x": 830 }],
+  "rival": { "colony": "leafcutter-louts", "ai": 1 },
+  "wind": { "fields": [{ "type": "level", "max": 2, "step": 1, "every": 1 }] },
+  "zones": [],
+  "ammo": { "seed": "inf" },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 4,
+  "timer": 60,
+  "comic": null,
+  "kit": ["seed"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null
+}

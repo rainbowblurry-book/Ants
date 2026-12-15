@@ -1,0 +1,52 @@
+{
+  "id": 0,
+  "part": "practice",
+  "biome": 1,
+  "slot": "practice",
+  "name": "Practice",
+  "seed": 0,
+  "size": [960, 540],
+  "mask": "levels/000-practice.mask",
+  "checksum": "fa1fbd92",
+  "terrain": {
+    "kit": "jungle",
+    "base": { "preset": "flat", "baseY": 300, "amp": 12, "rough": 300 },
+    "stamps": [
+      { "id": "pit", "x": 420, "y": 330, "flip": false, "w": 96, "h": 80 },
+      { "id": "stump", "x": 560, "y": 226, "flip": false, "w": 72, "h": 110 },
+      { "id": "loamMound", "x": 860, "y": 220, "flip": false, "w": 320, "h": 80 }
+    ]
+  },
+  "bottom": "floor",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 100 },
+    { "team": 0, "x": 230 },
+    { "team": 1, "x": 650 },
+    { "team": 1, "x": 880 }
+  ],
+  "rival": { "colony": "leafcutter-louts", "ai": 0 },
+  "wind": { "fields": [{ "type": "script", "levels": [0, 2, 4], "thenAbs": 4 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": "inf", "pollen": "inf" },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": null,
+  "timer": null,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "practice": {
+    "rivalPopHp": 50,
+    "playerFloorHp": 1,
+    "nextAfterTurn": 3,
+    "sneakShots": { "grub": 1, "roller": 1, "plop": 1 },
+    "sneakUnlocks": { "grub": 14, "roller": 24, "plop": 34 }
+  },
+  "notes": [
+    "Level 0 Part 1 (DR-070). The rule hooks (sparring rivals pop back up at 50 HP, player ants stop at 1 HP, Next after turn 3, Sneak Shots) are data here; the Level 0 screens (DR-150 to DR-154) apply them."
+  ]
+}

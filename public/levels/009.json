@@ -1,0 +1,47 @@
+{
+  "id": 9,
+  "biome": 1,
+  "slot": "rest",
+  "name": null,
+  "seed": 9,
+  "size": [960, 540],
+  "mask": "levels/009.mask",
+  "checksum": "f94bfa63",
+  "terrain": {
+    "kit": "jungle",
+    "base": { "preset": "flat", "baseY": 300, "amp": 20, "rough": 300 },
+    "stamps": [
+      { "id": "loamMound", "x": 480, "y": 250, "flip": false, "w": 220, "h": 60 },
+      { "id": "stump", "x": 300, "y": 236, "flip": false, "w": 56, "h": 90 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 100 },
+    { "team": 0, "x": 200 },
+    { "team": 1, "x": 780 },
+    { "team": 1, "x": 880 }
+  ],
+  "rival": { "colony": "leafcutter-louts", "ai": 1 },
+  "wind": { "fields": [{ "type": "level", "max": 2, "step": 1, "every": 1 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 9 },
+  "pickups": [
+    { "kind": "seeds", "x": 330, "round": 3 },
+    { "kind": "seeds", "x": 480, "round": 6 },
+    { "kind": "seeds", "x": 640, "round": 9 }
+  ],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 6,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-051 rest gimmick \"coconut crates fall from the sky\": the 3 rest-level pickups (DR-048 Seed Bundles) are drops that fall in at the end of rounds 3, 6 and 9. Crate art is not in stage 8."
+  ]
+}

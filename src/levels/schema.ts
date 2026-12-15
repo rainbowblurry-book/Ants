@@ -1,0 +1,215 @@
+/**
+ * The level file (PLAN §8 merged schema; DR-020, DR-025, DR-026, DR-050,
+ * DR-052, DR-055, DR-056, DR-070, DR-072).
+ *
+ * One JSON file per level in `public/levels/` holds both the recipe (the
+ * `terrain` block, compiled at build time by `tools/mask-compiler.ts`) and the
+ * play data. The compiled RLE mask sits next to it (`mask`), and `checksum` is
+ * the FNV-1a of the mask bytes, written by the compiler and checked by the
+ * validator and at load.
+ *
+ * Builder additions to the PLAN §8 example, all optional or null-able:
+ * - `part`: Level 0 is two files, "practice" and "preview" (DR-070).
+ * - stamp `w` / `h`: a stamp's size (the docs give stamp ids and positions only).
+ * - `ammo` values may be "inf" (JSON has no Infinity; Level 0 practice).
+ * - `pickups[].round`: a pickup that falls in at the end of that round (the
+ *   DR-048 drop) instead of lying on the map from the start.
+ * - `suddenDeath`: per-level dew rounds (the Level 70 Preview, DR-070).
+ * - `practice`: the Level 0 Part 1 rule data (DR-070).
+ * - `notes`: authoring notes (stage hand-offs).
+ *
+ * Pure: no Phaser.
+ */
+import type { Bottom } from '../sim/terrain.ts';
+import type { WeaponId } from '../sim/weapons/types.ts';
+
+/** DR-020: every v1 level is one 960x540 screen. */
+export const LEVEL_SIZE = [960, 540] as const;
+
+export type LevelSlot = 'teach' | 'test' | 'twist' | 'rest' | 'boss' | 'practice' | 'preview';
+export type KitId = 'jungle' | 'porch-standin';
+export type Level0Part = 'practice' | 'preview';
+
+/** A stamp placed on the base terrain (DR-025). x, y, w, h in world px. */
+export interface StampPlacement {
+  id: string;
+  x: number;
+  y: number;
+  flip: boolean;
+  w?: number;
+  h?: number;
+}
+
+/** The integer heightfield base (DR-025). `rough` is per mille (0..1000): no floats in the compiler. */
+export interface BaseRecipe {
+  preset: string;
+  baseY: number;
+  amp: number;
+  rough: number;
+}
+
+export interface TerrainRecipe {
+  kit: KitId;
+  base: BaseRecipe;
+  stamps: StampPlacement[];
+}
+
+/** A spawn: x only, y comes from a ground scan (DR-025). Ants are added in file order. */
+export interface SpawnDef {
+  team: 0 | 1;
+  x: number;
+  /** The boss ant of a boss level (DR-053). */
+  boss?: boolean;
+}
+
+/**
+ * Wind fields (DR-032). `level` is the DR-031 Level field; `script` is the
+ * Level 0 practice wind (DR-070: 0 → 2 → 4 → ±4).
+ */
+export type WindFieldSpec =
+  | {
+      type: 'level';
+      max: number;
+      step: number;
+      every: number;
+      min?: number;
+      fixedSign?: 1 | -1;
+      start?: number;
+    }
+  | { type: 'script'; levels: number[]; thenAbs: number };
+
+export interface LevelWindSpec {
+  fields: WindFieldSpec[];
+}
+
+/** Ammo per team pool (DR-052, DR-072). Absent weapons are 0; "inf" is unlimited. */
+export type AmmoSpec = Partial<Record<WeaponId, number | 'inf'>>;
+
+export interface PickupSpec {
+  kind: 'honey' | 'seeds';
+  x: number;
+  /** Falls in at the end of this round (DR-048 drop). Without it the pickup lies on the map. */
+  round?: number;
+}
+
+export interface BossBlock {
+  hp: number;
+  phases: number;
+  /** The boss's own rounds, in order (DR-053, PLAN §7). */
+  loop: string[];
+  trick: { kind: string; wind: number; away: boolean; rounds: number };
+  cue: { visual: string; sound: string };
+  cluster: {
+    count: number;
+    dmg: number;
+    flavour: string;
+    r: number;
+    windFactor: number;
+    speedMul: number;
+  };
+  escorts: number;
+  /** True until stage 9 batch 1 builds the trick loop: the boss plays as a plain bot ant. */
+  trickBuilt: boolean;
+}
+
+/** Level 0 Part 1 rules (DR-070). Data only in stage 8; see the notes in the file. */
+export interface PracticeRules {
+  /** Sparring rivals pop back up with this HP at TurnEnd. */
+  rivalPopHp: number;
+  /** Player ants stop at this HP (can't lose). */
+  playerFloorHp: number;
+  /** "Next" shows after this player turn. */
+  nextAfterTurn: number;
+  /** Sneak Shot: one trial shot each, per ant (DR-070, DR-009). */
+  sneakShots: Partial<Record<WeaponId, number>>;
+  /** The greyed chips' unlock levels (DR-070 ruling: 14 / 24 / 34). */
+  sneakUnlocks: Partial<Record<WeaponId, number>>;
+}
+
+export interface LevelFile {
+  /** 1..100, or 0 for Level 0 (both parts). */
+  id: number;
+  part?: Level0Part;
+  biome: number;
+  slot: LevelSlot;
+  /** Only names the docs give; the stage 8 levels have none, so null. */
+  name: string | null;
+  seed: number;
+  size: [number, number];
+  /** Mask path, relative to `public/`. */
+  mask: string;
+  /** FNV-1a 32 of the mask bytes, 8 hex digits. */
+  checksum: string;
+  terrain: TerrainRecipe;
+  bottom: Bottom;
+  waterY: number | null;
+  spawns: SpawnDef[];
+  rival: { colony: string | null; ai: number };
+  wind: LevelWindSpec;
+  zones: unknown[];
+  ammo: AmmoSpec;
+  pickups: PickupSpec[];
+  objectives: { type: 'eliminate' }[];
+  par: number | null;
+  /** Move/Aim timer in seconds; null for no timer (Level 0 practice). */
+  timer: number | null;
+  comic: string | null;
+  kit: WeaponId[];
+  reward: string | null;
+  /** Per-team starting HP override (Level 0 only, DR-070): [team 0, team 1], null = 100. */
+  teamHp: [number | null, number | null] | null;
+  maxAttempts: number | null;
+  boss: BossBlock | null;
+  suddenDeath?: { warnRound: number; dewFromRound: number } | null;
+  practice?: PracticeRules | null;
+  notes?: string[];
+}
+
+const SLOTS: readonly LevelSlot[] = [
+  'teach',
+  'test',
+  'twist',
+  'rest',
+  'boss',
+  'practice',
+  'preview',
+];
+const BOTTOMS: readonly Bottom[] = ['void', 'water', 'floor'];
+
+/**
+ * Shape check of a parsed level file. Returns a list of problems (empty when
+ * it is fine). The rule checks (thickness, spawns, reachability) are the
+ * validator's (`tools/validate-levels.ts`).
+ */
+export function shapeErrors(raw: unknown): string[] {
+  const out: string[] = [];
+  if (typeof raw !== 'object' || raw === null) return ['not an object'];
+  const l = raw as Record<string, unknown>;
+  const int = (k: string) => {
+    if (!Number.isInteger(l[k])) out.push(`${k}: not an integer`);
+  };
+  int('id');
+  int('biome');
+  int('seed');
+  if (!SLOTS.includes(l.slot as LevelSlot)) out.push(`slot: ${String(l.slot)}`);
+  if (!BOTTOMS.includes(l.bottom as Bottom)) out.push(`bottom: ${String(l.bottom)}`);
+  if (typeof l.mask !== 'string') out.push('mask: not a string');
+  if (typeof l.checksum !== 'string' || !/^[0-9a-f]{8}$/.test(l.checksum))
+    out.push('checksum: not 8 hex digits');
+  const t = l.terrain as TerrainRecipe | undefined;
+  if (!t || typeof t !== 'object' || !t.base || !Array.isArray(t.stamps))
+    out.push('terrain: missing base or stamps');
+  else {
+    for (const k of ['baseY', 'amp', 'rough'] as const)
+      if (!Number.isInteger(t.base[k])) out.push(`terrain.base.${k}: not an integer`);
+    for (const s of t.stamps)
+      for (const k of ['x', 'y', 'w', 'h'] as const)
+        if (s[k] !== undefined && !Number.isInteger(s[k]))
+          out.push(`stamp ${s.id}.${k}: not an integer`);
+  }
+  if (!Array.isArray(l.spawns) || l.spawns.length === 0) out.push('spawns: empty');
+  if (!Array.isArray(l.kit) || l.kit.length === 0) out.push('kit: empty');
+  const w = l.wind as LevelWindSpec | undefined;
+  if (!w || !Array.isArray(w.fields)) out.push('wind: no fields');
+  return out;
+}

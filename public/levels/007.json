@@ -1,0 +1,44 @@
+{
+  "id": 7,
+  "biome": 1,
+  "slot": "twist",
+  "name": null,
+  "seed": 7,
+  "size": [960, 540],
+  "mask": "levels/007.mask",
+  "checksum": "ff193e81",
+  "terrain": {
+    "kit": "jungle",
+    "base": { "preset": "hills", "baseY": 300, "amp": 30, "rough": 300 },
+    "stamps": [
+      { "id": "stump", "x": 380, "y": 220, "flip": false, "w": 64, "h": 120 },
+      { "id": "pit", "x": 600, "y": 330, "flip": false, "w": 140, "h": 100 },
+      { "id": "leafBridge", "x": 600, "y": 300, "flip": false, "w": 180, "h": 8 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 210 },
+    { "team": 1, "x": 780 },
+    { "team": 1, "x": 890 }
+  ],
+  "rival": { "colony": "leafcutter-louts", "ai": 7 },
+  "wind": { "fields": [{ "type": "level", "max": 2, "step": 1, "every": 1 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 3 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 6,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-051 twist: \"one mid-level wind flip\" is not built. The wind DRs (DR-031, DR-032) define no flip field or timing; this level plays the plain Jungle Home wind."
+  ]
+}

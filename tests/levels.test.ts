@@ -1,0 +1,400 @@
+/**
+ * The `levels` test (PLAN §10; DR-025, DR-056, DR-058, DR-070, DR-072, J50).
+ *
+ * Every catalog level passes the validator (tools/validate-levels.ts: size,
+ * checksum and stale mask, 6 px features, 48 px tunnels, spawns, the J50 HUD
+ * rule, solver reachability), its data matches the PLAN §6 tables, the
+ * compiler is deterministic, and the match builder turns the file into the
+ * right match. The validator itself is mutation-tested: each broken level
+ * below must fail its rule. The Level 70 Preview odds (ai-cap assert 9) are
+ * tests/preview-odds.test.ts.
+ */
+import { describe, expect, it } from 'vitest';
+import { effectiveLevel } from '../src/ai/botParams.ts';
+import {
+  BUILT_LEVELS,
+  botMatchesIndex,
+  botOf,
+  campaignMatch,
+  level0Def,
+  level0Match,
+  level0PartOf,
+  levelDef,
+} from '../src/game/campaign.ts';
+import { configFromSlot } from '../src/game/resume.ts';
+import { LEVEL_KEYS, levelKey } from '../src/levels/catalog.ts';
+import { compileCells, compileMask, maskChecksum } from '../src/levels/compile.ts';
+import { groundY, levelGrid } from '../src/levels/match.ts';
+import type { LevelFile } from '../src/levels/schema.ts';
+import { type LoadedLevel, loadedLevel, registerLevel } from '../src/levels/store.ts';
+import { ScriptedWind } from '../src/levels/wind.ts';
+import { slotOf as matchSlotOf } from '../src/save/matchSlot.ts';
+import { Match } from '../src/sim/match.ts';
+import { Rng } from '../src/sim/rng.ts';
+import { decodeRle, encodeRle, Material } from '../src/sim/terrain.ts';
+import { TURN_START_TICKS_EARLY } from '../src/sim/turn.ts';
+import { catalogMismatch, readMask } from '../tools/levelFiles.ts';
+import {
+  checksumProblems,
+  hudProblems,
+  reachProblems,
+  spawnProblems,
+  thinProblems,
+  tunnelProblems,
+  validateLevel,
+} from '../tools/validate-levels.ts';
+
+const W = 960;
+const H = 540;
+
+function level(key: string): LoadedLevel {
+  return loadedLevel(key) as LoadedLevel;
+}
+
+/** A copy of a loaded level with its own file and cells, to break. */
+function copy(l: LoadedLevel, edit: (f: LevelFile) => void = () => {}): LoadedLevel {
+  const file = structuredClone(l.file);
+  edit(file);
+  return { key: `${l.key}-mutant`, file, cells: l.cells.slice() };
+}
+
+/** A copy whose cells are recompiled from an edited recipe. */
+function recompiled(l: LoadedLevel, edit: (f: LevelFile) => void): LoadedLevel {
+  const m = copy(l, edit);
+  return { ...m, cells: compileCells(m.file) };
+}
+
+describe('levels: every catalog level passes the validator', () => {
+  it('the catalog lists exactly the files in public/levels', () => {
+    expect(catalogMismatch()).toEqual([]);
+    expect(LEVEL_KEYS).toHaveLength(2 + BUILT_LEVELS);
+  });
+
+  for (const key of LEVEL_KEYS) {
+    it(`${key}: no rule breaks`, () => {
+      const l = level(key);
+      expect(l).toBeTruthy();
+      expect(validateLevel(l, readMask(key))).toEqual([]);
+    });
+  }
+});
+
+describe('levels: the compiler', () => {
+  it('is deterministic: the same recipe gives the same bytes and checksum', () => {
+    for (const key of LEVEL_KEYS) {
+      const f = level(key).file;
+      const a = compileMask(f);
+      const b = compileMask(structuredClone(f));
+      expect(a).toEqual(b);
+      expect(maskChecksum(a)).toBe(f.checksum);
+    }
+  });
+
+  it('masks round-trip through the RLE codec and stay small', () => {
+    for (const key of LEVEL_KEYS) {
+      const mask = readMask(key);
+      expect(encodeRle(decodeRle(mask, W * H))).toEqual(mask);
+      expect(mask.length).toBeLessThan(15_000);
+    }
+  });
+
+  it('a different seed changes a heightfield level', () => {
+    const f = level(levelKey(1)).file;
+    expect(maskChecksum(compileMask({ ...f, seed: f.seed + 1 }))).not.toBe(f.checksum);
+  });
+});
+
+/** PLAN §6 "All 100 levels", rows 1–10, and the slot table (timer 60 on teach, DR-043 ruling). */
+const TABLE: Record<
+  number,
+  { slot: string; you: number; rivals: number; ai: number; dew: number | null; par: number }
+> = {
+  1: { slot: 'teach', you: 2, rivals: 1, ai: 1, dew: null, par: 4 },
+  2: { slot: 'teach', you: 2, rivals: 1, ai: 2, dew: null, par: 4 },
+  3: { slot: 'teach', you: 2, rivals: 2, ai: 3, dew: null, par: 6 },
+  4: { slot: 'test', you: 2, rivals: 2, ai: 4, dew: 4, par: 6 },
+  5: { slot: 'test', you: 2, rivals: 2, ai: 5, dew: 4, par: 6 },
+  6: { slot: 'test', you: 2, rivals: 2, ai: 6, dew: 4, par: 6 },
+  7: { slot: 'twist', you: 2, rivals: 2, ai: 7, dew: 3, par: 6 },
+  8: { slot: 'twist', you: 2, rivals: 2, ai: 8, dew: 3, par: 6 },
+  9: { slot: 'rest', you: 2, rivals: 2, ai: 1, dew: 9, par: 6 },
+  10: { slot: 'boss', you: 2, rivals: 2, ai: 15, dew: 4, par: 14 },
+};
+
+describe('levels: Biome 1 data matches PLAN §6', () => {
+  for (let id = 1; id <= BUILT_LEVELS; id++) {
+    it(`L${id}`, () => {
+      const row = TABLE[id] as (typeof TABLE)[number];
+      const def = levelDef(id);
+      expect(def).not.toBeNull();
+      const d = def as NonNullable<typeof def>;
+      const f = level(levelKey(id)).file;
+      expect(f.id).toBe(id);
+      expect(f.biome).toBe(1);
+      expect(d.slot).toBe(row.slot);
+      expect([d.playerAnts, d.rivalAnts]).toEqual([row.you, row.rivals]);
+      expect(d.ai).toBe(row.ai);
+      expect(d.par).toBe(row.par);
+      expect(d.timer).toBe(row.slot === 'teach' ? 60 : 30);
+      // Kit by level number (DR-052, DR-072): Seed only to L3, Dewdrop from L4, Pollen from L11.
+      expect(f.kit).toEqual(id < 4 ? ['seed'] : ['seed', 'dewdrop']);
+      expect(f.ammo.dewdrop ?? null).toBe(row.dew);
+      expect(f.name).toBeNull();
+      expect(f.size).toEqual([W, H]);
+      // DR-050, DR-063: the bot plays at the level's AI index.
+      expect(botMatchesIndex(d)).toBe(true);
+      expect(effectiveLevel(botOf(d).level, botOf(d).boss)).toBe(row.ai);
+    });
+  }
+
+  it('L9 rest: 3 pickups fall in (DR-051 coconut crates, DR-048 drops)', () => {
+    const m = campaignMatch(levelDef(9) as NonNullable<ReturnType<typeof levelDef>>, false);
+    expect(m.rules?.drops).toHaveLength(3);
+    expect(m.rules?.drops?.every((d) => d.kind === 'seeds')).toBe(true);
+  });
+
+  it('L10 boss: Big Mama Leafy has 300 HP and 1 escort; a Seed Bundle every 3rd round', () => {
+    const f = level(levelKey(10)).file;
+    expect(f.boss?.hp).toBe(300);
+    expect(f.boss?.escorts).toBe(1);
+    expect(f.boss?.cluster).toMatchObject({ count: 5, dmg: 8 });
+    expect(f.boss?.trickBuilt).toBe(false);
+    const m = campaignMatch(levelDef(10) as NonNullable<ReturnType<typeof levelDef>>, false);
+    const rivals = m.ants.filter((a) => a.team === 1).map((a) => a.hp);
+    expect(rivals.sort((a, b) => a - b)).toEqual([100, 300]);
+    const drops = m.rules?.drops ?? [];
+    expect(drops.map((d) => d.round)).toEqual(drops.map((_, i) => 3 * (i + 1)));
+    expect(m.rules?.dewFromRound).toBe(30);
+  });
+});
+
+describe('levels: Level 0 data (DR-070)', () => {
+  it('Practice: 2 v 2 Louts at AI 0, Seed/Dew/Pollen unlimited, no timer, scripted wind', () => {
+    const d = level0Def('practice');
+    expect(d).not.toBeNull();
+    const p = d as NonNullable<typeof d>;
+    expect([p.playerAnts, p.rivalAnts, p.ai, p.timer]).toEqual([2, 2, 0, null]);
+    expect(p.file.practice).toMatchObject({ rivalPopHp: 50, playerFloorHp: 1, nextAfterTurn: 3 });
+    expect(p.file.practice?.sneakUnlocks).toEqual({ grub: 14, roller: 24, plop: 34 });
+    const m = level0Match('practice', false);
+    expect(m.rules?.turnTicks).toBeNull();
+    expect(m.terrain.bottom).toBe('floor');
+    const a = m.ammo?.[0];
+    expect(a).toMatchObject({ seed: Infinity, dewdrop: Infinity, pollen: Infinity });
+    expect(a).toMatchObject({ grub: 0, roller: 0, plop: 0 });
+    // A HARD stump, a slope and a gap (DR-009 judge ruling).
+    const g = m.terrain;
+    expect(g.cells.includes(Material.HARD)).toBe(true);
+    const ys = Array.from({ length: 200 }, (_, i) => groundY(g, 700 + i));
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(40);
+    const gap = level(levelKey(0, 'practice')).file.terrain.stamps.find((s) => s.id === 'pit');
+    expect(gap).toBeDefined();
+  });
+
+  it('Practice wind: 0 → 2 → 4, then ±4 per round', () => {
+    const w = new ScriptedWind([0, 2, 4], 4);
+    const rng = Rng.fromString('t');
+    const seen: number[] = [];
+    const told: (number | undefined)[] = [];
+    for (let t = 0; t < 12; t++) {
+      w.onTurnStart(t, rng);
+      seen.push(w.gauge().level);
+      told.push(w.gauge().next);
+    }
+    // The telegraph is exact: each turn's "next" is the following turn's wind.
+    expect(told.slice(0, -1)).toEqual(seen.slice(1));
+    expect(seen.slice(0, 6)).toEqual([0, 0, 2, 2, 4, 4]);
+    for (const v of seen.slice(6)) expect(Math.abs(v)).toBe(4);
+    expect(seen[6]).toBe(seen[7]);
+  });
+
+  it('Preview: 3 v 2 Porch Scouts at 60 HP, AI 70, all 6 weapons, 45 s, one attempt, dew round 10', () => {
+    const d = level0Def('preview') as NonNullable<ReturnType<typeof level0Def>>;
+    expect([d.playerAnts, d.rivalAnts, d.ai, d.timer, d.maxAttempts]).toEqual([3, 2, 70, 45, 1]);
+    const m = level0Match('preview', false);
+    expect(m.ants.filter((a) => a.team === 1).map((a) => a.hp)).toEqual([60, 60]);
+    expect(m.ants.filter((a) => a.team === 0).map((a) => a.hp)).toEqual([100, 100, 100]);
+    expect(m.ammo?.[0]).toEqual({
+      seed: Infinity,
+      dewdrop: 4,
+      pollen: 3,
+      grub: 3,
+      roller: 3,
+      plop: 4,
+    });
+    expect(m.ammo?.[1]).toEqual(m.ammo?.[0]);
+    expect(m.rules?.turnTicks).toBe(45 * 60);
+    expect([m.rules?.warnRound, m.rules?.dewFromRound]).toEqual([8, 10]);
+    expect(m.rules?.drops).toEqual([{ round: 4, kind: 'honey', x: 250 }]);
+    expect(level0PartOf(m.levelId)).toBe('preview');
+  });
+});
+
+describe('levels: the match from a level file', () => {
+  const L1 = levelDef(1) as NonNullable<ReturnType<typeof levelDef>>;
+
+  it('terrain is the mask, ants stand on the ground scan, the player first', () => {
+    const m = campaignMatch(L1, false);
+    expect(m.terrain.cells).toEqual(level(L1.key).cells);
+    expect(m.terrain.cells).not.toBe(level(L1.key).cells);
+    for (const a of m.ants) expect(a.y).toBe(groundY(m.terrain, a.x));
+    expect(m.ants.map((a) => a.team)).toEqual([0, 0, 1]);
+    expect(m.rules?.firstTeam).toBe(0);
+    expect(m.ammo?.[0]).toMatchObject({ seed: Infinity, dewdrop: 0, pollen: 0 });
+  });
+
+  it('timer: 60 on teach, 30 otherwise, Relaxed gives 60; L1–10 TurnStart 600 ms, skippable', () => {
+    expect(campaignMatch(L1, false).rules?.turnTicks).toBe(3600);
+    const L4 = levelDef(4) as NonNullable<ReturnType<typeof levelDef>>;
+    expect(campaignMatch(L4, false).rules?.turnTicks).toBe(1800);
+    expect(campaignMatch(L4, true).rules?.turnTicks).toBe(3600);
+    expect(campaignMatch(L4, false).rules?.turnStartTicks).toBe(TURN_START_TICKS_EARLY);
+    expect(campaignMatch(L4, false).rules?.skippableStart).toBe(true);
+  });
+
+  it('a saved match rebuilds the same match from its levelId and seed (DR-047)', () => {
+    for (const [cfg, levelId] of [
+      [campaignMatch(levelDef(3) as NonNullable<ReturnType<typeof levelDef>>, false), '3'],
+      [level0Match('preview', false), 'level-0-preview'],
+    ] as const) {
+      const m = new Match(cfg);
+      m.push({ kind: 'fire', weapon: 'seed', angleDeci: 450, powerMille: 600 });
+      for (let i = 0; i < 900; i++) m.step();
+      const slot = matchSlotOf(m, 'b1', { mode: 'campaign', levelId });
+      const again = configFromSlot(slot);
+      expect(again).not.toBeNull();
+      const r = new Match(again as NonNullable<typeof again>);
+      for (const c of m.log) {
+        while (r.tick + 1 < c.tick) r.step();
+        r.push(c);
+      }
+      while (r.tick < m.tick) r.step();
+      expect(r.stateHash()).toBe(m.stateHash());
+    }
+  });
+
+  it('the store refuses a mask whose checksum does not match', () => {
+    const f = structuredClone(level(L1.key).file);
+    const mask = readMask(L1.key);
+    expect(() => registerLevel('mutant', { ...f, checksum: 'deadbeef' }, mask)).toThrow(/checksum/);
+    expect(() => registerLevel('mutant', { ...f, size: [1920, 720] }, mask)).toThrow(/960x540/);
+  });
+});
+
+describe('levels: the validator catches broken levels (mutation checks)', () => {
+  const L1 = level(levelKey(1));
+  const L2 = level(levelKey(2));
+
+  it('a corrupted checksum and a stale mask', () => {
+    const bad = copy(L1, (f) => {
+      f.checksum = 'deadbeef';
+    });
+    expect(checksumProblems(bad, readMask(L1.key)).join()).toMatch(/checksum/);
+    const mask = readMask(L1.key).slice();
+    mask[0] = (mask[0] as number) === 0 ? 1 : 0;
+    expect(checksumProblems(L1, mask).length).toBe(2);
+    const edited = copy(L1, (f) => {
+      f.terrain.base.baseY += 4;
+    });
+    expect(checksumProblems(edited, readMask(L1.key)).join()).toMatch(/different bytes/);
+  });
+
+  it('a wrong size', () => {
+    const bad = copy(L1, (f) => {
+      f.size = [1920, 720];
+    });
+    expect(validateLevel(bad, readMask(L1.key), { reach: false }).map((p) => p.rule)).toContain(
+      'size',
+    );
+  });
+
+  it('a 4 px leaf bridge is a thin feature (6 px minimum)', () => {
+    const bad = recompiled(L2, (f) => {
+      const leaf = f.terrain.stamps.find((s) => s.id === 'leafBridge');
+      if (leaf) leaf.h = 4;
+    });
+    expect(thinProblems(levelGrid(bad)).length).toBeGreaterThan(0);
+    // The real 8 px bridge passes.
+    expect(thinProblems(levelGrid(L2))).toEqual([]);
+  });
+
+  it('a 4 px wall standing on the ground is a thin feature', () => {
+    const bad = copy(L1);
+    for (let y = 200; y < 300; y++) for (let x = 600; x < 604; x++) bad.cells[y * W + x] = 3;
+    expect(thinProblems(levelGrid(bad)).join()).toMatch(/near \(600/);
+  });
+
+  it('a tunnel under 48 px', () => {
+    const bad = copy(L1);
+    const top = groundY(levelGrid(L1), 400);
+    // An 8 px slab 20 px above the ground, spanning x 360..440.
+    for (let y = top - 28; y < top - 20; y++)
+      for (let x = 360; x < 440; x++) bad.cells[y * W + x] = 1;
+    expect(tunnelProblems(levelGrid(bad)).join()).toMatch(/tunnel/);
+    expect(tunnelProblems(levelGrid(L1))).toEqual([]);
+  });
+
+  it('a spawn embedded in solid, with no ground, or on a slope edge', () => {
+    const buried = copy(L1);
+    const x0 = L1.file.spawns[0]?.x as number;
+    const y0 = groundY(levelGrid(L1), x0);
+    // A 40 px slot between two walls: the ground scan still finds the floor, but the
+    // ant's body overlaps both walls.
+    for (let y = y0 - 60; y < y0; y++)
+      for (let x = x0 - 44; x < x0 + 44; x++)
+        if (Math.abs(x - x0) >= 20) buried.cells[y * W + x] = 3;
+    expect(spawnProblems(buried).join()).toMatch(/embedded/);
+    const air = copy(L1, (f) => {
+      (f.spawns[0] as { x: number }).x = 480;
+    });
+    for (let y = 0; y < H; y++) for (let x = 400; x < 560; x++) air.cells[y * W + x] = 0;
+    expect(spawnProblems(air).join()).toMatch(/no ground/);
+    const edge = copy(L1);
+    for (let y = y0 - 40; y < y0; y++)
+      for (let x = x0 + 8; x < x0 + 60; x++) edge.cells[y * W + x] = 1;
+    expect(spawnProblems(edge).length).toBeGreaterThan(0);
+    const close = copy(L1, (f) => {
+      (f.spawns[1] as { x: number }).x = x0 + 30;
+    });
+    expect(spawnProblems(close).join()).toMatch(/apart/);
+  });
+
+  it('J50: spawn feet under a HUD control (moved down into the left pad)', () => {
+    // Lower the whole terrain by 120 px: the left ants' feet land in Hop/Flip (y ≥ 372).
+    const low = copy(L1);
+    low.cells.fill(0);
+    for (let y = 120; y < H; y++)
+      low.cells.set(L1.cells.subarray((y - 120) * W, (y - 119) * W), y * W);
+    const p = hudProblems(low);
+    expect(p.join()).toMatch(/under the HUD/);
+    expect(p.join()).toMatch(/right-handed/);
+    // A spawn moved under FIRE on the right side, feet at the same lowered ground.
+    const fire = copy(low, (f) => {
+      (f.spawns[2] as { x: number }).x = 880;
+    });
+    expect(hudProblems(fire).join()).toMatch(/fire \(right-handed/);
+    // Left-handed only: the mirrored pad covers x 792..944.
+    const left = copy(low, (f) => {
+      (f.spawns[2] as { x: number }).x = 820;
+    });
+    expect(hudProblems(left).join()).toMatch(/left-handed/);
+    expect(hudProblems(L1)).toEqual([]);
+  });
+
+  it('a rival boxed in under a roof cannot be reached by the solver', () => {
+    // The ground scan stands an ant on the topmost solid in its own column, so the
+    // HARD box keeps a 2 px slit there; the walls and the 30 px roof stop every shot.
+    const box = copy(L1);
+    const rx = L1.file.spawns[2]?.x as number;
+    const ry = groundY(levelGrid(L1), rx);
+    for (let y = ry - 110; y < ry; y++)
+      for (let x = rx - 70; x < rx + 70; x++) {
+        const wall = x < rx - 58 || x >= rx + 58 || y < ry - 80;
+        if (wall && Math.abs(x - rx) > 1) box.cells[y * W + x] = 3;
+      }
+    expect(groundY(levelGrid(box), rx)).toBe(ry);
+    expect(spawnProblems(box)).toEqual([]);
+    expect(reachProblems(box).join()).toMatch(/rival at x 830 cannot be reached/);
+    expect(reachProblems(L1)).toEqual([]);
+  });
+});
