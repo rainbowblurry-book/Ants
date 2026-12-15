@@ -163,7 +163,21 @@ export class RewardRow {
     private readonly o: RewardRowOptions,
   ) {
     this.zone = scene.add.zone(ROW.x, ROW.y, ROW.w, ROW.h).setOrigin(0, 0).setInteractive();
-    this.zone.on('pointerdown', () => this.settle());
+    // Tap the row to settle it (DR-141). Phaser gives a press to one object only, and this zone is
+    // older than the chip on top of it, so a press on the chip comes here: hand it to the chip.
+    this.zone.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      const c = this.chip;
+      if (c) {
+        const h = c.hitRect;
+        const x = p.worldX;
+        const y = p.worldY;
+        if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) {
+          c.activate();
+          return;
+        }
+      }
+      this.settle();
+    });
     scene.events.once('shutdown', () => this.dispose());
   }
 
@@ -411,6 +425,8 @@ export class RewardRow {
     this.chip?.destroy();
     this.chip = null;
     this.state = 'settled';
+    // Settled: the row no longer takes taps, so nothing sits over the settled chip (CP1 CI find).
+    this.zone.disableInteractive();
     if (this.layerOn) {
       this.o.nav?.removeLayer('reward');
       this.layerOn = false;

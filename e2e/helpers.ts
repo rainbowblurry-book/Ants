@@ -175,8 +175,16 @@ export async function explained(
                     const list = (sc.input as unknown as { _list: Phaser.GameObjects.GameObject[] })
                       ._list;
                     const hit = sc.input.manager.hitTest(p, list, sc.cameras.main);
+                    // The DOM element at that point: anything above the canvas takes the press.
+                    const cv = game.canvas.getBoundingClientRect();
+                    const ex = cv.left + (p.x * cv.width) / game.scale.width;
+                    const ey = cv.top + (p.y * cv.height) / game.scale.height;
+                    const el = document.elementFromPoint(ex, ey);
+                    const fade = document.getElementById('screen-fade');
                     return {
                       key: sc.scene.key,
+                      dom: el ? `${el.tagName}#${el.id}.${el.className}` : null,
+                      fade: fade ? getComputedStyle(fade).pointerEvents : null,
                       at: [Math.round(p.x), Math.round(p.y)],
                       down: p.isDown,
                       hit: hit.map((o) => {
