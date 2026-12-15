@@ -138,9 +138,35 @@ export function settlePreview(save: SaveV1, won: boolean): PreviewOutcome {
   if (save.level0.previewResult !== '') return { won, replay: true, rewards: [] };
   const rewards = grantForPreview(won, save);
   save.level0.previewResult = won ? 'win' : 'lose';
+  save.level0.previewStarted = true;
   applyGrants(save, rewards);
   autoEquip(save, rewards);
   return { won, replay: false, rewards };
+}
+
+/**
+ * DR-070 "One attempt" (CP1 review A6): the attempt started but its match is gone (the slot was
+ * replaced by another level, the match was restarted from the resume card, or the game closed
+ * before its first save). It counts as played and lost (DR-044: anything but a win is a loss),
+ * with the lose reward, so the next Preview is a replay. Returns true if it settled one.
+ */
+export function settleAbandonedPreview(save: SaveV1, previewSaved: boolean): boolean {
+  const l0 = save.level0;
+  if (previewSaved || !l0.previewStarted || l0.previewResult !== '') return false;
+  settlePreview(save, false);
+  return true;
+}
+
+/**
+ * A fresh (not resumed) Preview match starts. The first one is the one attempt: the started
+ * marker is saved now, so leaving it any way but Quit and Resume does not give a fresh attempt.
+ * Any later fresh start is a replay (an abandoned attempt is settled as a loss first).
+ */
+export function startPreview(save: SaveV1): 'attempt' | 'replay' {
+  settleAbandonedPreview(save, false);
+  if (save.level0.previewResult !== '') return 'replay';
+  save.level0.previewStarted = true;
+  return 'attempt';
 }
 
 /** DR-150: Level 0 opens by itself only on a brand-new save. */
@@ -148,7 +174,8 @@ export function level0AutoOpen(save: SaveV1): boolean {
   return (
     Object.keys(save.progress).length === 0 &&
     !save.level0.p1Done &&
-    save.level0.previewResult === ''
+    save.level0.previewResult === '' &&
+    !save.level0.previewStarted
   );
 }
 
@@ -209,7 +236,7 @@ export interface Level0PanelState {
 export function level0Panel(save: SaveV1, previewSaved: boolean): Level0PanelState {
   return {
     practice: save.level0.p1Done ? 'replay' : 'play',
-    preview: previewSaved ? 'resume' : save.level0.previewResult !== '' ? 'replay' : 'play',
+    preview: previewSaved ? 'resume' : previewPlayed(save) ? 'replay' : 'play',
     skip: Object.keys(save.progress).length === 0,
   };
 }
@@ -222,7 +249,14 @@ export interface PreviewIntroState {
 }
 
 export function previewIntro(save: SaveV1, previewSaved: boolean): PreviewIntroState {
-  return { resume: previewSaved, replay: save.level0.previewResult !== '' };
+  // A saved match of the attempt itself resumes as the attempt (no "(replay)").
+  const replay = previewSaved ? save.level0.previewResult !== '' : previewPlayed(save);
+  return { resume: previewSaved, replay };
+}
+
+/** The one attempt is spent or under way (a result, or the started marker). */
+function previewPlayed(save: SaveV1): boolean {
+  return save.level0.previewResult !== '' || save.level0.previewStarted;
 }
 
 /** The campaign slot's level id while a Preview match is saved (DR-070: Quit and Resume). */

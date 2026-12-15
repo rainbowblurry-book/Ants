@@ -3083,14 +3083,14 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Reason:** the docs fix the pipeline, the rules and the per-level numbers, not the shapes, positions or every schema field.
 - **Change:**
   - **Jungle materials:** leaves SOFT (leaf bridges 8 px), stumps and roots HARD (roots banked with SOIL), mounds SOIL; pebbles unused in Biome 1. Stamps: stump, root, leafBridge, loamMound, pit (carve), leafFort (HARD shell, SOFT core). Stamp shapes, sizes (optional `w`/`h` stamp fields), heightfield preset constants and spawn x are authoring.
-  - **Porch stand-in (Level 70 Preview only, until the Porch kit in CP4):** SOIL plank deck at y 300, HARD pot (trapezoid), SOFT mat, three 16x56 plank gaps, void bottom. Preview wind is calm (the docs give no door-gust schedule). Seeds: campaign = level id, Practice 0, Preview 64.
+  - **Porch stand-in (Level 70 Preview only, until the Porch kit in CP4):** SOIL plank deck at y 300, HARD pot (trapezoid), SOFT mat, three 16x56 plank gaps, void bottom. Preview wind was calm (the docs give no door-gust schedule); now a door gust, see OVR-043. Seeds: campaign = level id, Practice 0, Preview 64.
   - **Practice:** wind 0 → 2 → 4 → ±4 read as one step per round; solid floor bottom; infinite ammo for the 3-weapon kit; no timer.
   - **Drops:** L9 drops Seed Bundles (DR-048) on rounds 3/6/9 at x 330/480/640 for the coconut crates; L10 drops every 3 rounds at x 300/480/620; L10 Dewdrop sudden death at round 30.
   - **Boss L10 until stage 9:** plays as a plain 300 HP boss plus 1 escort; boss and escort share one bot config with the boss's parameters (AI L+5). The trick loop is marked `trickBuilt: false`.
   - **Schema fields added:** `ammo` value `'inf'`, `pickups[].round`, `suddenDeath`, a `practice` block, `teamHp [null, 60]`; colony ids `leafcutter-louts`, `porch-scouts`; names null (the docs give none).
   - **Validator thresholds:** reach = the solver's best Seed shot deals ≥ 10 damage both ways at ±max wind (other ants, movement and terrain changes ignored); a thin feature is a leftover group of ≥ 12 cells after a 6x6 opening; spawn slope ≤ 12 px; spawns ≥ 60 px apart and still within 1 px after 120 ticks; J50 checked for both hands at every even width 960–1260.
   - **Turn rules:** the 600 ms skippable TurnStart (DR-071) applies to L1–L10.
-  - **Not built:** the L7–L8 mid-level wind flip (no wind DR defines it).
+  - **Not built:** the L7–L8 mid-level wind flip (no wind DR defines it). Built since: see OVR-043.
 - **Impact:** `src/levels/*`, `public/levels/*`, `tools/mask-compiler.ts`, `tools/validate-levels.ts`, `tests/levels.test.ts`.
 - **Tier:** T.
 - **Status:** applied 2026-12-15.
@@ -3159,3 +3159,19 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-15.
 - **Revert plan:** constants and rules in the files above.
+
+## OVR-043 · CP1 review fixes: J50 envelope, wind flip, door gust, one Preview try
+- **Overrides:** OVR-037's calm Preview wind and unbuilt L7–L8 flip; the Biome 1 "0–2" wind range on L7–L8; J50's single-margin HUD check.
+- **Reason:** CP1 review A2, A5, A6, A7/C2, DR-048 (L9 had no Honey Drops).
+- **Change:**
+  - **J50 envelope:** the HUD rule checks every even W 960–1260 with side margins 16–80 (left = right) and bottom 16–48 in steps of 8, top 16, plus the notch phone (844x390, insets 47/47/21) through `computeMargins`; both hands; feet at x −16, 0, +16.
+  - **Terrain lift:** to clear the narrow power slider, the whole terrain (base and stamps) moved up: Practice 4 px, Preview 2, L2 4, L3 16, L4 4, L6 30, L7 26, L9 4. Spawns unchanged in x.
+  - **L7/L8 flip:** from round 4 (par 6) the wind blows the other way. Before it the wind has a fixed sign with |wind| 1–2 (L7 right, L8 left), so the flip is always visible. The wind changes only at turn start and the gauge shows it a turn ahead.
+  - **Preview door gust:** Level 0 wind plus a ±3 gust on 35% of turns (DR-032's Picnic Park figure), rolled a turn ahead; `gauge.gust` marks it. Assert 9 after the change: 98 of 200 (0.490).
+  - **L9 Honey Drops:** at the end of rounds 2, 5, 8, at x 400, 560, 480, falling in like the crates.
+  - **One Preview try:** `level0.previewStarted` is written at a fresh start and the Preview slot is saved at tick 0. An abandoned attempt (slot gone or replaced) settles as a loss and grants Brave Scout (DR-044).
+  - **Odds sentinel:** the always-on test plays the first 24 assert-9 seeds and needs 0.25–0.70; a pin (mask checksum plus play-data hash) says when to re-run `PREVIEW_ODDS=1`.
+- **Impact:** `tools/validate-levels.ts`, `public/levels/*`, `src/levels/{wind,schema,store,match}.ts`, `src/game/level0.ts`, `src/save/schema.ts`, `src/scenes/{Battle,LevelSelect}.ts`, `tests/{levels,preview-odds,bot-match}.test.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-15.
+- **Revert plan:** level JSON and the constants above; re-run assert 9 after any Preview change.

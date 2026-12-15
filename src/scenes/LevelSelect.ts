@@ -21,6 +21,7 @@ import {
   previewIntro,
   previewNumbers,
   SIGN_PLATE,
+  settleAbandonedPreview,
   signPlateWidth,
 } from '../game/level0';
 import {
@@ -89,6 +90,10 @@ export class LevelSelect extends MenuScene {
     this.dataIn = (data as LevelSelectData | undefined) ?? {};
     this.storyBtn = null;
     this.signTweens = [];
+    // DR-070 one attempt (CP1 A6): a started Preview whose match is gone counts as played (a loss).
+    const l0 = this.svc.save.level0;
+    if (l0.previewStarted && l0.previewResult === '' && !previewSaved(this.svc.store))
+      this.svc.update((sv) => settleAbandonedPreview(sv, false));
     const save = this.svc.save;
     this.host.arrive('levelSelect', 'set');
     const front = frontierLevel(save, BUILT_LEVELS);

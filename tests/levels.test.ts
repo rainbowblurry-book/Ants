@@ -27,15 +27,18 @@ import { compileCells, compileMask, maskChecksum } from '../src/levels/compile.t
 import { groundY, levelGrid } from '../src/levels/match.ts';
 import type { LevelFile } from '../src/levels/schema.ts';
 import { type LoadedLevel, loadedLevel, registerLevel } from '../src/levels/store.ts';
-import { ScriptedWind } from '../src/levels/wind.ts';
+import { maxWindAbs, ScriptedWind } from '../src/levels/wind.ts';
 import { slotOf as matchSlotOf } from '../src/save/matchSlot.ts';
 import { Match } from '../src/sim/match.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { decodeRle, encodeRle, Material } from '../src/sim/terrain.ts';
-import { TURN_START_TICKS_EARLY } from '../src/sim/turn.ts';
+import { dropLandingY, roundOfTurn, TURN_START_TICKS_EARLY } from '../src/sim/turn.ts';
 import { catalogMismatch, readMask } from '../tools/levelFiles.ts';
 import {
   checksumProblems,
+  HUD_BOTTOM_MARGINS,
+  HUD_SIDE_MARGINS,
+  hudEnvelope,
   hudProblems,
   reachProblems,
   spawnProblems,
@@ -51,17 +54,31 @@ function level(key: string): LoadedLevel {
   return loadedLevel(key) as LoadedLevel;
 }
 
+type Mutant = LoadedLevel & { cells: Uint8Array };
+
+/** A level whose cells can be edited in place: its mask is the RLE of the cells as they are now. */
+function mutant(key: string, file: LevelFile, cells: Uint8Array): Mutant {
+  return {
+    key,
+    file,
+    cells,
+    get mask() {
+      return encodeRle(this.cells);
+    },
+  };
+}
+
 /** A copy of a loaded level with its own file and cells, to break. */
-function copy(l: LoadedLevel, edit: (f: LevelFile) => void = () => {}): LoadedLevel {
+function copy(l: LoadedLevel, edit: (f: LevelFile) => void = () => {}): Mutant {
   const file = structuredClone(l.file);
   edit(file);
-  return { key: `${l.key}-mutant`, file, cells: l.cells.slice() };
+  return mutant(`${l.key}-mutant`, file, levelGrid(l).cells);
 }
 
 /** A copy whose cells are recompiled from an edited recipe. */
-function recompiled(l: LoadedLevel, edit: (f: LevelFile) => void): LoadedLevel {
+function recompiled(l: LoadedLevel, edit: (f: LevelFile) => void): Mutant {
   const m = copy(l, edit);
-  return { ...m, cells: compileCells(m.file) };
+  return mutant(m.key, m.file, compileCells(m.file));
 }
 
 describe('levels: every catalog level passes the validator', () => {
@@ -96,6 +113,24 @@ describe('levels: the compiler', () => {
       expect(encodeRle(decodeRle(mask, W * H))).toEqual(mask);
       expect(mask.length).toBeLessThan(15_000);
     }
+  });
+
+  it('the store keeps only the RLE bytes; every levelGrid() is a fresh, exact decode (C5)', () => {
+    let kept = 0;
+    for (const key of LEVEL_KEYS) {
+      const l = level(key);
+      // No decoded 518 kB cell array per level: only the key, the file and the mask bytes.
+      expect(Object.keys(l).sort()).toEqual(['file', 'key', 'mask']);
+      expect(l.mask).toEqual(readMask(key));
+      kept += l.mask.length;
+      const want = Buffer.from(compileCells(l.file));
+      const a = levelGrid(l);
+      expect(Buffer.from(a.cells).equals(want)).toBe(true);
+      // A match may dig its grid; the next grid is still the level as compiled.
+      a.cells.fill(Material.EMPTY);
+      expect(Buffer.from(levelGrid(l).cells).equals(want)).toBe(true);
+    }
+    expect(kept).toBeLessThan(LEVEL_KEYS.length * 15_000);
   });
 
   it('a different seed changes a heightfield level', () => {
@@ -147,10 +182,42 @@ describe('levels: Biome 1 data matches PLAN §6', () => {
     });
   }
 
-  it('L9 rest: 3 pickups fall in (DR-051 coconut crates, DR-048 drops)', () => {
+  for (const [id, first] of [
+    [7, 1],
+    [8, -1],
+  ] as const) {
+    it(`L${id} twist: the wind flips once, at the start of round 4 (DR-051, A5)`, () => {
+      const m = campaignMatch(levelDef(id) as NonNullable<ReturnType<typeof levelDef>>, false);
+      const w = m.wind;
+      const rng = Rng.fromString(`flip${id}`);
+      const seen: number[] = [];
+      const told: (number | undefined)[] = [];
+      for (let t = 0; t < 30; t++) {
+        w.onTurnStart(t, rng);
+        seen.push(w.gauge().level);
+        told.push(w.gauge().next);
+        expect(w.accel(100, 100, 0).x).toBe(w.accel(800, 300, 500).x);
+      }
+      // Rounds 1–3 (turns 0–5) blow one way, every later round the other; never calm.
+      for (const [t, v] of seen.entries()) {
+        expect(Math.abs(v)).toBeGreaterThanOrEqual(1);
+        expect(Math.abs(v)).toBeLessThanOrEqual(2);
+        expect(Math.sign(v)).toBe(roundOfTurn(t) < 4 ? first : -first);
+      }
+      // The gauge shows the flip a turn ahead.
+      expect(told.slice(0, -1)).toEqual(seen.slice(1));
+      expect(Math.sign(told[5] as number)).toBe(-first);
+    });
+  }
+
+  it('L9 rest: 3 Seed Bundles (DR-051 coconut crates) and 3 Honey Drops (DR-048) fall in', () => {
     const m = campaignMatch(levelDef(9) as NonNullable<ReturnType<typeof levelDef>>, false);
-    expect(m.rules?.drops).toHaveLength(3);
-    expect(m.rules?.drops?.every((d) => d.kind === 'seeds')).toBe(true);
+    const drops = m.rules?.drops ?? [];
+    expect(drops.filter((d) => d.kind === 'seeds')).toHaveLength(3);
+    // DR-048: "L9 rest levels get 3" Honey Drops.
+    expect(drops.filter((d) => d.kind === 'honey').map((d) => d.round)).toEqual([2, 5, 8]);
+    // Each lands on dry ground (none is lost on the way down).
+    for (const d of drops) expect(dropLandingY(m.terrain, d.x)).not.toBeNull();
   });
 
   it('L10 boss: Big Mama Leafy has 300 HP and 1 escort; a Seed Bundle every 3rd round', () => {
@@ -208,6 +275,44 @@ describe('levels: Level 0 data (DR-070)', () => {
     expect(seen[6]).toBe(seen[7]);
   });
 
+  it('Practice: the match wind is the file ScriptedWind, 0 → 2 → 4 then ±4 (C4)', () => {
+    const w = level0Match('practice', false).wind;
+    expect(w).toBeInstanceOf(ScriptedWind);
+    const sw = w as ScriptedWind;
+    expect([sw.levels, sw.thenAbs]).toEqual([[0, 2, 4], 4]);
+    const rng = Rng.fromString('c4');
+    const seen: number[] = [];
+    for (let t = 0; t < 10; t++) {
+      w.onTurnStart(t, rng);
+      seen.push(w.gauge().level);
+    }
+    expect(seen.slice(0, 6)).toEqual([0, 0, 2, 2, 4, 4]);
+    for (const v of seen.slice(6)) expect(Math.abs(v)).toBe(4);
+  });
+
+  it('Preview wind: Level 0 + a door-gust turn of ±3 on 35% of turns, telegraphed (A5, DR-070 cap)', () => {
+    const w = level0Match('preview', false).wind;
+    const rng = Rng.fromString('gust');
+    const seen: number[] = [];
+    const told: (number | undefined)[] = [];
+    const TURNS = 2000;
+    for (let t = 0; t < TURNS; t++) {
+      w.onTurnStart(t, rng);
+      const g = w.gauge();
+      seen.push(g.level);
+      told.push(g.next);
+      expect(g.gust).toBe(g.level !== 0);
+      // Constant within the turn: the bot's plan holds whenever it fires (OVR-021).
+      expect(w.accel(300, 200, 0).x).toBe(w.accel(700, 100, 999).x);
+    }
+    expect(told.slice(0, -1)).toEqual(seen.slice(1));
+    expect(new Set(seen)).toEqual(new Set([-3, 0, 3]));
+    const gusts = seen.filter((v) => v !== 0).length / TURNS;
+    expect(gusts).toBeGreaterThan(0.31);
+    expect(gusts).toBeLessThan(0.39);
+    expect(maxWindAbs(level(levelKey(0, 'preview')).file.wind)).toBe(3);
+  });
+
   it('Preview: 3 v 2 Porch Scouts at 60 HP, AI 70, all 6 weapons, 45 s, one attempt, dew round 10', () => {
     const d = level0Def('preview') as NonNullable<ReturnType<typeof level0Def>>;
     expect([d.playerAnts, d.rivalAnts, d.ai, d.timer, d.maxAttempts]).toEqual([3, 2, 70, 45, 1]);
@@ -230,13 +335,51 @@ describe('levels: Level 0 data (DR-070)', () => {
   });
 });
 
+/**
+ * Assert 9 pin (CP1 review A7/C2). The 200-seed Level 70 Preview odds (tests/preview-odds.test.ts)
+ * are too slow for the default suite, so the Preview data they were measured on is pinned here.
+ * Re-run PREVIEW_ODDS=1 when this changes:
+ *   PREVIEW_ODDS=1 npx vitest run tests/preview-odds.test.ts
+ * then update the numbers in that file's header and these two values.
+ */
+const PREVIEW_PIN = { mask: 'adf38cbe', play: '00beb59f' };
+
+/** FNV-1a of the Preview fields the odds depend on (terrain recipe, ants, bot, wind, kit, rules). */
+function previewPlayHash(f: LevelFile): string {
+  const play = {
+    terrain: f.terrain,
+    seed: f.seed,
+    bottom: f.bottom,
+    waterY: f.waterY,
+    spawns: f.spawns,
+    rival: f.rival,
+    wind: f.wind,
+    ammo: f.ammo,
+    pickups: f.pickups,
+    timer: f.timer,
+    kit: f.kit,
+    teamHp: f.teamHp,
+    suddenDeath: f.suddenDeath,
+  };
+  return maskChecksum(new TextEncoder().encode(JSON.stringify(play)));
+}
+
+describe('levels: the Level 70 Preview data is pinned for assert 9 (A7/C2)', () => {
+  it('re-run PREVIEW_ODDS=1 when this changes', () => {
+    const f = level(levelKey(0, 'preview')).file;
+    expect(f.checksum).toBe(PREVIEW_PIN.mask);
+    expect(previewPlayHash(f)).toBe(PREVIEW_PIN.play);
+  });
+});
+
 describe('levels: the match from a level file', () => {
   const L1 = levelDef(1) as NonNullable<ReturnType<typeof levelDef>>;
 
   it('terrain is the mask, ants stand on the ground scan, the player first', () => {
     const m = campaignMatch(L1, false);
-    expect(m.terrain.cells).toEqual(level(L1.key).cells);
-    expect(m.terrain.cells).not.toBe(level(L1.key).cells);
+    const mask = Buffer.from(decodeRle(level(L1.key).mask, W * H));
+    expect(Buffer.from(m.terrain.cells).equals(mask)).toBe(true);
+    expect(m.terrain.cells).not.toBe(campaignMatch(L1, false).terrain.cells);
     for (const a of m.ants) expect(a.y).toBe(groundY(m.terrain, a.x));
     expect(m.ants.map((a) => a.team)).toEqual([0, 0, 1]);
     expect(m.rules?.firstTeam).toBe(0);
@@ -364,7 +507,7 @@ describe('levels: the validator catches broken levels (mutation checks)', () => 
     const low = copy(L1);
     low.cells.fill(0);
     for (let y = 120; y < H; y++)
-      low.cells.set(L1.cells.subarray((y - 120) * W, (y - 119) * W), y * W);
+      low.cells.set(levelGrid(L1).cells.subarray((y - 120) * W, (y - 119) * W), y * W);
     const p = hudProblems(low);
     expect(p.join()).toMatch(/under the HUD/);
     expect(p.join()).toMatch(/right-handed/);
@@ -379,6 +522,58 @@ describe('levels: the validator catches broken levels (mutation checks)', () => 
     });
     expect(hudProblems(left).join()).toMatch(/left-handed/);
     expect(hudProblems(L1)).toEqual([]);
+  });
+
+  /** L1 on flat SOIL with its top at y `top`, rival moved to `rivalX` (the player ants stay). */
+  function flatL1(top: number, rivalX: number) {
+    const m = copy(L1, (f) => {
+      (f.spawns[2] as { x: number }).x = rivalX;
+    });
+    m.cells.fill(Material.EMPTY);
+    m.cells.fill(Material.SOIL, top * W);
+    return m;
+  }
+  const rivalHit = (m: LoadedLevel, x: number) =>
+    hudProblems(m).find((p) => p.startsWith(`spawn team 1 x ${x},`)) ?? '';
+
+  it('J50 envelope (CP1 A2): the DR-085 margins, the notch phone, and all three feet', () => {
+    // The envelope: every side margin 16..80 and bottom 16..48, plus the real notch maths.
+    const env = hudEnvelope();
+    expect(env.some((e) => e.m.left === 80 && e.m.bottom === 48 && e.W === 1260)).toBe(true);
+    const notch = env.find((e) => e.label.startsWith('notch')) as (typeof env)[number];
+    expect(notch.W).toBe(1168);
+    expect(notch.m.left).toBeCloseTo(72.8, 1);
+    expect(notch.m.right).toBeCloseTo(72.8, 1);
+    expect(notch.m.bottom).toBeCloseTo(37.1, 1);
+    expect(HUD_SIDE_MARGINS.at(-1)).toBe(80);
+    expect(HUD_BOTTOM_MARGINS.at(-1)).toBe(48);
+    // Ground at y 304: only a 48 bottom margin lifts the narrow power slider (y 332 at M 16) to it.
+    expect(rivalHit(flatL1(304, 700), 700)).toMatch(
+      /under the HUD power \(right-handed, .*bottom 48\)/,
+    );
+    // x 600: the slider reaches it only with a side margin of 48 or more.
+    expect(rivalHit(flatL1(310, 600), 600)).toMatch(/power .*margins side (4[89]|[5-8]\d)/);
+    // x 820: the ant's centre is right of every slider position (its right edge is at most
+    // world x 807); its left foot (804) is not.
+    expect(rivalHit(flatL1(310, 820), 820)).toMatch(/foot x 804 under the HUD power/);
+    // The same ground 12 px higher is clear.
+    expect(rivalHit(flatL1(298, 820), 820)).toBe('');
+  });
+
+  it('J50 envelope: the spawns the CP1 review found fail before the lift (A2)', () => {
+    const lowered = (key: string, d: number) =>
+      recompiled(level(key), (f) => {
+        f.terrain.base.baseY += d;
+        for (const st of f.terrain.stamps) st.y += d;
+      });
+    const l7 = hudProblems(lowered(levelKey(7), 26)).join('\n');
+    expect(l7).toMatch(/team 0 x 210,.*left-handed/);
+    expect(l7).toMatch(/team 1 x 780,.*right-handed/);
+    expect(hudProblems(lowered(levelKey(6), 30)).join()).toMatch(/team 1 x 760,.*right-handed/);
+    expect(hudProblems(lowered(levelKey(3), 16)).join()).toMatch(/team 0 x 210,.*left-handed/);
+    for (const key of [levelKey(0, 'practice'), levelKey(2), levelKey(9)])
+      expect(hudProblems(lowered(key, 4)).join()).toMatch(/bottom 48/);
+    for (const key of LEVEL_KEYS) expect(hudProblems(level(key))).toEqual([]);
   });
 
   it('a rival boxed in under a roof cannot be reached by the solver', () => {

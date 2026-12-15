@@ -6,13 +6,13 @@
   "seed": 9,
   "size": [960, 540],
   "mask": "levels/009.mask",
-  "checksum": "f94bfa63",
+  "checksum": "2a48db3b",
   "terrain": {
     "kit": "jungle",
-    "base": { "preset": "flat", "baseY": 300, "amp": 20, "rough": 300 },
+    "base": { "preset": "flat", "baseY": 296, "amp": 20, "rough": 300 },
     "stamps": [
-      { "id": "loamMound", "x": 480, "y": 250, "flip": false, "w": 220, "h": 60 },
-      { "id": "stump", "x": 300, "y": 236, "flip": false, "w": 56, "h": 90 }
+      { "id": "loamMound", "x": 480, "y": 246, "flip": false, "w": 220, "h": 60 },
+      { "id": "stump", "x": 300, "y": 232, "flip": false, "w": 56, "h": 90 }
     ]
   },
   "bottom": "void",
@@ -28,8 +28,11 @@
   "zones": [],
   "ammo": { "seed": "inf", "dewdrop": 9 },
   "pickups": [
+    { "kind": "honey", "x": 400, "round": 2 },
     { "kind": "seeds", "x": 330, "round": 3 },
+    { "kind": "honey", "x": 560, "round": 5 },
     { "kind": "seeds", "x": 480, "round": 6 },
+    { "kind": "honey", "x": 480, "round": 8 },
     { "kind": "seeds", "x": 640, "round": 9 }
   ],
   "objectives": [{ "type": "eliminate" }],
@@ -42,6 +45,8 @@
   "maxAttempts": null,
   "boss": null,
   "notes": [
-    "DR-051 rest gimmick \"coconut crates fall from the sky\": the 3 rest-level pickups (DR-048 Seed Bundles) are drops that fall in at the end of rounds 3, 6 and 9. Crate art is not in stage 8."
+    "DR-051 rest gimmick \"coconut crates fall from the sky\": the 3 rest-level pickups (DR-048 Seed Bundles) are drops that fall in at the end of rounds 3, 6 and 9. Crate art is not in stage 8.",
+    "J50 (CP1 review A2): the whole terrain (base and stamps) is 4 px higher than first authored, so no spawn foot is under a HUD control over the DR-085 safe-area margin envelope (sides to 80, bottom to 48, the notch phone).",
+    "DR-048 \"L9 rest levels get 3\" Honey Drops: they fall in like the coconut crates, at the end of rounds 2, 5 and 8 at x 400, 560 and 480 (CP1 review; positions and rounds are authoring), between the Seed Bundle drops of rounds 3, 6 and 9."
   ]
 }
