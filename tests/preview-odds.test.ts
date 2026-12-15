@@ -7,8 +7,8 @@
  * (public/levels/000-preview.json), 200 seeds. The player side must win 35–60%
  * of them; if not, DR-070 tunes the rival HP (50–70), never the bot.
  *
- * STATUS (stage 8, measured with this file): the stand-in wins 154 of 200 at
- * 60 HP (0.77) and 154 of 200 at 70 HP (0.77), so assert 9 is OUT OF RANGE
+ * STATUS (stage 8, measured with this file): the stand-in wins 156 of 200 at
+ * 60 HP (0.78); a scratch run at 70 HP gave 154 of 200 (0.77), so assert 9 is OUT OF RANGE
  * at every HP DR-070 allows on the stand-in Porch layout (calm wind: the
  * door gust has no schedule in the docs). Layout and wind variants measured
  * 0.60–0.88 on 40 seeds. This needs an owner decision (an OVR), so the
