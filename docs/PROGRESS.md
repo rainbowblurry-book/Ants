@@ -484,4 +484,4 @@ These are AI-generated (Gemini) images, used **as reference only**. They are nev
 - **GitHub Pages:** done by the user (Settings → Pages → Source: "GitHub Actions").
 
 ## Next step
-**Stage 8 (CP1), the M2 campaign slice:** the level mask compiler and validator (J50 spawn rule) with the `levels` test, Level 0 practice and the L70 Preview (ai-cap assert 9, OVR-023), the Jungle kit and L1–L10, rewards (album, Wardrobe, nicknames) and the Comic scene, the Q-01..03 sim changes (OVR-031..033) with new replay fixtures, and the OVR-021 late-solve fix. The owner's stage 7 checklist (C-07) is non-blocking.
+**Stage 9 (CP2), batch 1 review:** stage 8 is on `main` (881750b, CI green, 2026-12-15) and its checklist C-08 is published. On `build/stage-09-biomes` (Biomes 2–3, L11–L30, the boss loop): fix the two CI time-outs on the `test` job (the ai-cap suite measured 31.3 s against its 30 s budget while the new boss tests ran beside it; one boss test passed its 5 s limit), run the full e2e, save a screenshot of each boss fight, 2-reviewer review, then ff-merge to main. Then integrate `audio/stage-10` at the CP2 boundary.

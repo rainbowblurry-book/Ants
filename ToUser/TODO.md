@@ -1,6 +1,6 @@
 # To do for you (owner)
 
-Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
+Updated: 2026-12-15, stage 8 (CP1) on main; stage 9 (CP2) in review. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
 
 **Your stage 6 answers are in** (D13 A, D14 A, D15 A, D16 redraw). The stage 6 test marks (T16–T21, T09, T13, T14) were not saved on the page, so they move to the stage 7 checklist. The ant redraw plan is R-09 below.
 
@@ -11,6 +11,7 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 | Q-18 | Seed Bundle on Levels 9–10: give Pollen or not? | pick | stage 9 |
 | Q-19 | Level 30 boss smoke: how strong? | pick | stage 9 review |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
+| C-08 | Stage 8 checklist: Levels 0–10, rewards, album, comic | test | end of stage 9 |
 | R-09 | Ant redraw: pick a side-pose sketch | pick | final ant art |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | R-02 | Phone speed check (ms) | check | stage 13 |
@@ -35,6 +36,10 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 ### C-07 · Stage 7 checklist (menus)
 - **Status:** open. **Page:** https://claude.ai/artifact/66hrqfr9oVHp71oZpgS8Kd (page source `checklists/stage-07.html`). **Needed before:** the end of stage 8, but nothing waits on it.
 - **What it is:** play through the new menus (Title, Level Select, Two-player Setup, Results, Settings, Pause) on your phone and mark each test. It also carries the stage 6 tests that didn't save (T09, T14, T16–T20) and two small picks (D17 team name presets, D18 Results capitals). Your marks save on the page; if saving fails, use **Copy my answers** and paste them in the chat.
+
+### C-08 · Stage 8 checklist (Levels 1–10, M2)
+- **Status:** open. **Page:** https://claude.ai/artifact/2piUkvfAjBce7TecpxWayV (page source `checklists/stage-08.html`). **Needed before:** the end of stage 9, but nothing waits on it.
+- **What it is:** play Level 0 training, the Level 70 Preview and Levels 1–10 on your phone at https://rainbowblurry-book.github.io/Ants/ (landscape), check rewards, the sticker album, the wardrobe and the first comic, and mark each test. It also has one small pick. Your marks save on the page; if saving fails, use **Copy my answers** and paste them in the chat.
 
 ### R-09 · Ant redraw (your D16 answer)
 - **Status:** open, **the sketches are ready**: https://claude.ai/artifact/Q7eeHo6cicRPTy5VtAB69G (page source `checklists/r09-ant-sketches.html`). Pick A, B, C or a mix, and say whether ants lean with the ground. **Needed before:** the final ant art. The game keeps working with the current ants meanwhile.
