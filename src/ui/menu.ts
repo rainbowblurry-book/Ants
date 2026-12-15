@@ -12,6 +12,7 @@ import { asset } from '../assets/manifest';
 import { applyScreenCamera, REG_RENDER_SCALE } from '../boot/config';
 import type { RenderScale } from '../boot/renderScale';
 import { REG_SAVE, type SaveService } from '../save/service';
+import { modalSettled } from './ConfirmModal';
 import {
   Button,
   type ButtonVariant,
@@ -34,6 +35,8 @@ export interface MenuHook {
   rect(id: string): Rect | null;
   ids(): string[];
   focused(): string | null;
+  /** No confirm card is open, or the open one has finished popping in (taps land where drawn). */
+  modalSettled(): boolean;
   /** Scene facts for tests: texts, states, counts. */
   facts(): Record<string, unknown>;
 }
@@ -118,6 +121,7 @@ export abstract class MenuScene extends Phaser.Scene {
       rect: (id) => this.hit[id] ?? this.focus.rectOf(id),
       ids: () => [...new Set([...Object.keys(this.hit), ...this.focus.allIds()])],
       focused: () => this.focus.current?.id ?? null,
+      modalSettled,
       facts: () => ({ ...this.facts }),
     };
   }

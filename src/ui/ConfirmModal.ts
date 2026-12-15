@@ -64,6 +64,11 @@ export function modalOpen(): boolean {
   return openModal !== null;
 }
 
+/** No modal, or the open one has finished its pop-in (its buttons sit where they are drawn). */
+export function modalSettled(): boolean {
+  return openModal === null || openModal.settled;
+}
+
 export class ConfirmModal extends Phaser.GameObjects.Container {
   readonly card: Panel;
   readonly cancelButton: Button;
@@ -71,6 +76,8 @@ export class ConfirmModal extends Phaser.GameObjects.Container {
   readonly cardRect: { x: number; y: number; w: number; h: number };
   private ring: FocusRing;
   private closed = false;
+  /** The open animation has finished. */
+  settled = false;
   private keyB: ((e: KeyboardEvent) => void) | null = null;
 
   static open(scene: Phaser.Scene, o: ConfirmOptions): ConfirmModal | null {
@@ -193,7 +200,14 @@ export class ConfirmModal extends Phaser.GameObjects.Container {
     const cardParts = [this.card, title, body, this.cancelButton, this.confirmButton];
     if (reduced) {
       for (const p of cardParts) p.setAlpha(0);
-      scene.tweens.add({ targets: cardParts, alpha: 1, duration: REDUCED_FADE_MS });
+      scene.tweens.add({
+        targets: cardParts,
+        alpha: 1,
+        duration: REDUCED_FADE_MS,
+        onComplete: () => {
+          this.settled = true;
+        },
+      });
     } else {
       const cx = M.x + M.w / 2;
       const cy = y + h / 2;
@@ -208,6 +222,9 @@ export class ConfirmModal extends Phaser.GameObjects.Container {
           y: sy,
           duration: motionMs(CARD_POP_MS),
           ease: tokens.motion.panelOpen.ease,
+          onComplete: () => {
+            this.settled = true;
+          },
         });
       }
     }

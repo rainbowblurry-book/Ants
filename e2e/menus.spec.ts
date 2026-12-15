@@ -19,8 +19,50 @@ declare global {
 
 type Facts = Record<string, unknown>;
 
+/** The page errors of each test's page, for the failure message of a wait that times out. */
+const pageErrors = new WeakMap<Page, string[]>();
+
+/** Run a wait; on a timeout, say what the page was doing (CI-only failures have no trace). */
+async function explained(page: Page, what: string, wait: () => Promise<unknown>): Promise<void> {
+  try {
+    await wait();
+  } catch (e) {
+    const state = await page
+      .evaluate(
+        () =>
+          new Promise((done) => {
+            const hook = window.__menu;
+            const t = setTimeout(() => done({ frames: false }), 1000);
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => {
+                clearTimeout(t);
+                done({
+                  frames: true,
+                  scene: hook?.scene,
+                  ready: hook?.ready,
+                  facts: hook?.facts(),
+                  focused: hook?.focused(),
+                  ids: hook?.ids(),
+                });
+              }),
+            );
+          }),
+      )
+      .catch((x: Error) => ({ evaluate: x.message }));
+    throw new Error(
+      `${what}: ${(e as Error).message}\nstate: ${JSON.stringify(state)}\nerrors: ${JSON.stringify(pageErrors.get(page) ?? [])}`,
+    );
+  }
+}
+
 async function openMenus(page: Page, touch: boolean, query = ''): Promise<string[]> {
   const errors: string[] = [];
+  pageErrors.set(page, errors);
+  if (process.env.E2E_THROTTLE) {
+    // Local only: slow the CPU like a CI runner (e.g. E2E_THROTTLE=6).
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.E2E_THROTTLE) });
+  }
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
@@ -36,9 +78,11 @@ async function openMenus(page: Page, touch: boolean, query = ''): Promise<string
 }
 
 async function scene(page: Page, key: string): Promise<void> {
-  await page.waitForFunction((k) => window.__menu?.scene === k && window.__menu.ready, key, {
-    timeout: 20_000,
-  });
+  await explained(page, `scene ${key}`, () =>
+    page.waitForFunction((k) => window.__menu?.scene === k && window.__menu.ready, key, {
+      timeout: 20_000,
+    }),
+  );
   // Taps during the ink transition fall on the cover: wait for it to lift.
   await page.waitForFunction(
     () =>
@@ -49,6 +93,10 @@ async function scene(page: Page, key: string): Promise<void> {
 const facts = (page: Page): Promise<Facts> => page.evaluate(() => window.__menu?.facts() ?? {});
 
 async function tapId(page: Page, id: string, touch: boolean): Promise<void> {
+  // A confirm card pops in from 0.9 scale: a tap before it settles can land on the scrim,
+  // which only closes the card (seen on slow CI runners).
+  await page.waitForFunction((i) => window.__menu?.ids().includes(i) === true, id);
+  await page.waitForFunction(() => window.__menu?.modalSettled() === true);
   const r = await page.evaluate((i) => window.__menu?.rect(i) ?? null, id);
   if (!r) throw new Error(`no rect ${id}`);
   const p = await cssPoint(page, r.x + r.w / 2, r.y + r.h / 2, true);
@@ -72,12 +120,12 @@ async function battleReady(page: Page): Promise<void> {
 
 /** The Results card has finished its reveal and takes buttons. */
 async function resultsLive(page: Page): Promise<void> {
-  await page.waitForFunction(
-    () => window.__menu?.scene === 'results' && window.__menu.facts().live === true,
-    null,
-    {
-      timeout: 20_000,
-    },
+  await explained(page, 'results live', () =>
+    page.waitForFunction(
+      () => window.__menu?.scene === 'results' && window.__menu.facts().live === true,
+      null,
+      { timeout: 20_000 },
+    ),
   );
 }
 
