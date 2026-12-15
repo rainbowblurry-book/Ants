@@ -10,6 +10,26 @@
 
 ## Build log
 
+### Stage 7 · Menus and system screens (ROUTINE) — built and reviewed 2026-12-15
+Branch `build/stage-07-menus`. Infrastructure by a subagent (a3c8a81, committed unchecked before a usage limit), then two Sonnet builders in parallel (scenes and wiring; Settings, PWA and licences), a 2-reviewer focused review (Opus: logic against the docs; UI, accessibility and overlays) and two fix batches.
+
+**Built**
+- **Screens:** Boot (splash and audio gate, DR-091/092), Preload (feeds the bar; error panel and reload, OVR-030), Title (DR-093/095: Play/Continue with "Lv N", 2 Players, Settings, sound, fullscreen or the iPhone install sheet, "Resume your match?"), LevelSelect (DR-100..105: pager with swipe and Q/E/PgUp/PgDn, 10-node path, info card with kit, goals and wind, locked cards and fogged biomes, Level 0 panel, skip sticky note with a thwap, J41), TwoPlayerSetup (DR-180..183: team cards, 12 preset names, map picker, kit strip, Ants stepper, turn chips, toggles, Resume pill), Results (DR-140..145: acorn and goal reveal per J48, defeat card with tip or skip offer per J17, versus card, Rematch with a new seed).
+- **Flow:** one Nav for Back, Esc and browser back (DR-090), including Forward ignored, layers for Pause, confirms, the name picker and the HTML overlays; finished matches replace their history entry. Battle/Hud/Pause take `init(BattleStart)`, the campaign and versus match slots (OVR-029), resume from Title, the map and Setup, and the result saved at matchEnd.
+- **HTML:** Settings (DR-170: sound, play, display with reduced motion, text size, performance mode, fullscreen, install, language; About with credits "Made by BlurryRainbow" and the licence texts; Reset progress), the iPhone install sheet, the rotate gate (DR-094; a match lands on Pause on return, OVR-035), one counted input lock shared by overlays and the rotate gate, the save-status disc and "Saving is off" banner (DR-173).
+- **PWA and licences:** generated manifest and icons from `theme.json` and the ant face (`tools/gen-pwa.ts`), `public/licenses/` (Phaser MIT, Lilita One and Nunito OFL) and a generated `THIRD_PARTY.txt` with the runtime packages' licence texts (DR-096, DR-174). No service worker yet (stage 13).
+- **i18n:** every new string in `en.json`; `?lang=en-XA` walks every menu with no overflow at the 3 viewports (UI.md §6 check 4).
+- **Logged:** OVR-028 (stand-ins, disabled buttons, builder copy), OVR-029 (match slots), OVR-030 (splash retry), OVR-035 (portrait return lands on Pause), OVR-036 (Settings choices); the owner's answers Q-01..03 and Q-17 as OVR-031..034.
+
+**Review and fixes (2 Opus reviewers, 24 findings, all fixed)**
+- **Logic:** dismissing a "Resume?" card started a new match and overwrote the saved one; HTML overlays were not nav layers (Android back resumed the match behind Settings); browser Forward acted as Back; a win was unsaved for 1.6 s after the slot was cleared; Restart confirm and name picker not nav layers; "Go to Level N" pointed at another locked level; a skip offer on a cleared level; the dev entry wrote the real versus slot; failed-resume wording; the skip thwap.
+- **UI:** Settings could not scroll by touch (a document-wide touchmove block); taps went through overlays to the canvas; rotate re-enabled input under Settings; page keys under a modal lost the keyboard focus; the "Saving is off" banner returned on every screen; Erase kept the match slot and Title kept "Continue"; Credits focus; reduced motion in HTML; local manifest scope; MIT notices; duplicated `buildId()`.
+- **Found by me:** the merged WIP failed lint and two unit tests (a `#fade` id read as a colour, the new `muted` setting); a CI-only race on Results (live before the default focus) failed the desktop keyboard Rematch walk.
+- **Mutation checks:** every new unit test was shown to fail under a mutation (builders' lists, plus mine for the nav and slot tests).
+
+**Deferred, with reasons**
+- Level 0 Practice and Preview, Wardrobe, Stickers, Story, the Comic scene, rewards and the turn-1 Dot hint (stage 8, OVR-028). The 10 arenas (stage 9). The slider preview blip (audio, stage 10). Manifest screenshots and the service worker (stage 13). The Title seed-arc animation.
+
 ### Stage 6 · Bot AI (HARD) and the ant art — built and reviewed 2026-12-10
 Branch `build/stage-06-bot-ai`. Built by three parallel subagents (error model and cap test; solver and turn planner; Battle integration) plus an ant art subagent, then a six-reviewer review of the whole codebase, three fix batches, a test-gap pass and a second, independent verification review.
 
@@ -434,7 +454,7 @@ These are AI-generated (Gemini) images, used **as reference only**. They are nev
 **When the art is drawn:** add a Decision Record (DR-007b) that marks DR-007a's placeholders as replaced. Re-run the preview screenshots, and check the side pose reads clearly at 88x63 and at 667x375.
 
 ## Open items
-- **Questions and checks for the owner:** all in `ToUser/TODO.md` (open: C-06, Q-01 to Q-03, Q-17, R-02, R-07). Answered items move to `ToUser/archive/ANSWERED.md`.
+- **Questions and checks for the owner:** all in `ToUser/TODO.md` (open: R-09, R-07, R-02). Answered items move to `ToUser/archive/ANSWERED.md`.
 - **Real-device checks** (UI.md §7, PLAN §12), for later stages: safe-area `env()` values in landscape, Hop-row thumb reach, device memory and blast ms, the bot's think time on a real phone (OVR-021).
 - **Placeholders still in the manifest:** the weapon and pickup art and the terrain palette; the ant art until D16 approves it. `trinketAnchor` is `null` on the ant frames until final art (DR-162, stage 12).
 - **Before stage 9:** a full code review of the whole repo (owner's request).

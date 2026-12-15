@@ -1,0 +1,288 @@
+<title>ANTS! Stage 7 Checklist</title>
+<meta name="claude:search" content="A checklist page for stage 7 of the ANTS! phone game: the menus, the campaign map, two-player setup, results, saving and settings. The owner answers two small decisions and marks phone tests as Pass, Problem or Not tried with comments. Cards in one column with a progress bar, in the game's purple and butter colours.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800&display=swap">
+<style>
+/* Same page family as the stage 5b checklist: one narrow column of item cards, a sticky progress bar, two sections (Decide, Test). Game tokens. */
+:root {
+  --ink: #2E1A47; --ink-soft: #4A2F6B; --paper: #FFF7E3; --card: #FFFFFF; --butter: #FFD978;
+  --rasp: #EE6083; --teal: #1FA38A; --line: #E6D9F2; --muted: #6E5C86; --ok: #22662C; --warn: #B52A4C;
+  --chip: #F3ECFA; --chip-on: #2E1A47; --chip-on-text: #FFF1D0;
+  --display: "Lilita One", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
+  --body: "Nunito", ui-rounded, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ink: #FFF1D0; --ink-soft: #E9DDF6; --paper: #1E1230; --card: #2A1B40; --butter: #F7B932;
+  --rasp: #F27E9B; --teal: #3CC2A6; --line: #45305F; --muted: #B9A8CF; --ok: #7CCB3E; --warn: #F27E9B;
+  --chip: #3A2754; --chip-on: #FFD978; --chip-on-text: #2E1A47; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --ink: #FFF1D0; --ink-soft: #E9DDF6; --paper: #1E1230; --card: #2A1B40; --butter: #F7B932;
+  --rasp: #F27E9B; --teal: #3CC2A6; --line: #45305F; --muted: #B9A8CF; --ok: #7CCB3E; --warn: #F27E9B;
+  --chip: #3A2754; --chip-on: #FFD978; --chip-on-text: #2E1A47; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--paper); color: var(--ink); font: 600 16px/1.5 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper) }
+main { max-width: 720px; margin: 0 auto }
+header.top { padding-block: 28px 8px }
+h1 { font: 400 clamp(30px, 6vw, 42px)/1.05 var(--display); margin: 0; letter-spacing: .5px; text-wrap: balance }
+.lede { margin: 10px 0 0; color: var(--ink-soft); max-width: 60ch }
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper);
+  padding-block: 10px; display: flex; gap: 12px; align-items: center; border-bottom: 2px solid var(--line) }
+.track { flex: 1; height: 12px; border-radius: 999px; background: var(--chip); overflow: hidden }
+.fill { height: 100%; width: 0; background: var(--teal); transition: width .3s }
+.count { font: 800 14px var(--body); font-variant-numeric: tabular-nums; white-space: nowrap }
+.status { font-size: 13px; color: var(--muted); min-height: 1.5em; margin-top: 6px }
+h2 { font: 400 26px/1.1 var(--display); margin: 32px 0 4px; letter-spacing: .4px }
+.sec-note { margin: 0 0 14px; color: var(--muted) }
+.list { display: flex; flex-direction: column; gap: 14px }
+.item { background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 10px; min-width: 0 }
+.item.done { border-color: var(--teal) }
+.head { display: flex; gap: 10px; align-items: baseline }
+.id { font: 800 13px var(--body); color: var(--chip-on-text); background: var(--chip-on); border-radius: 8px; padding: 2px 8px; flex: none }
+.title { font: 400 21px/1.15 var(--display); letter-spacing: .3px; margin: 0 }
+.tag { font: 800 12px var(--body); color: var(--warn); border: 2px solid currentColor; border-radius: 8px; padding: 0 6px; margin-left: auto; flex: none }
+.why { margin: 0; color: var(--ink-soft) }
+.why b { color: var(--ink) }
+.choices { display: grid; gap: 8px }
+.choice { display: flex; gap: 10px; align-items: flex-start; background: var(--chip); border: 2px solid transparent; border-radius: 12px; padding: 10px 12px; cursor: pointer }
+.choice input { margin-top: 4px; accent-color: var(--rasp); width: 18px; height: 18px; flex: none }
+.choice:has(input:checked) { border-color: var(--rasp) }
+.choice:focus-within { outline: 3px solid var(--teal); outline-offset: 2px }
+.letter { font: 800 15px var(--body); flex: none; width: 1.3em }
+.rec { font: 800 12px var(--body); color: var(--teal); margin-left: 6px; white-space: nowrap }
+.pills { display: flex; flex-wrap: wrap; gap: 8px }
+.pill { font: 800 15px var(--body); border-radius: 999px; padding: 8px 16px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer }
+.pill[aria-pressed="true"].pass { background: var(--ok); border-color: var(--ok); color: var(--card) }
+.pill[aria-pressed="true"].problem { background: var(--warn); border-color: var(--warn); color: var(--card) }
+.pill[aria-pressed="true"].skip { background: var(--chip-on); border-color: var(--chip-on); color: var(--chip-on-text) }
+.pill:focus-visible, textarea:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px }
+.steps { margin: 0; padding-left: 1.2em; color: var(--ink-soft) }
+label.c { font: 800 13px var(--body); color: var(--muted) }
+textarea { width: 100%; min-height: 64px; resize: vertical; font: 600 16px/1.4 var(--body); color: var(--ink);
+  background: var(--paper); border: 2px solid var(--line); border-radius: 12px; padding: 10px }
+.saved { font-size: 12px; color: var(--muted); min-height: 1.2em }
+.mock { display: grid; gap: 6px; margin: 0 }
+.mock figcaption { font: 800 15px var(--body) }
+.mock .cap { font-weight: 600; color: var(--ink-soft) }
+.rules { margin: 0; padding-left: 1.2em; color: var(--ink-soft) }
+.rules li + li { margin-top: 4px }
+.art { margin: 0; display: grid; gap: 6px }
+.art img { width: 100%; height: auto; display: block; border-radius: 14px; border: 2px solid var(--line); background: #FFF1D0 }
+.art figcaption { font-size: 14px; color: var(--muted) }
+code { font: 700 14px ui-monospace, monospace; background: var(--chip); border-radius: 6px; padding: 1px 5px; overflow-wrap: anywhere }
+footer { margin-top: 32px; color: var(--muted); font-size: 14px }
+@media (prefers-reduced-motion: reduce) { .fill { transition: none } }
+</style>
+<main>
+  <header class="top">
+    <h1>Stage 7: menus, map and saving</h1>
+    <p class="lede">The game now starts like a real game: a title screen, the campaign map, two-player setup, a results screen, saving and Settings. <b>Part 1: two small decisions.</b> <b>Part 2: test on your phone</b> at <a href="https://rainbowblurry-book.github.io/Ants/">rainbowblurry-book.github.io/Ants</a> in landscape. Your answers save as you go. Nothing waits for this page: the builder carries on with stage 8 and folds your notes in when they come.</p>
+  </header>
+  <div class="bar" role="status" aria-live="polite">
+    <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
+    <span class="count" id="count">0 / 0</span>
+  </div>
+  <p class="status" id="status">Loading your saved answers…</p>
+
+  <h2>Part 1 · Decide</h2>
+  <p class="sec-note">"Needs your OK" means it changes a rule in the design docs. The builder’s pick is already built where marked, and can be undone in one step.</p>
+  <div class="list" id="decide"></div>
+
+  <h2>Part 2 · Test on your phone</h2>
+  <p class="sec-note">Open the game link above on your phone, in landscape, with the bit in <code>code</code> added at the end of the link. Mark each step Pass, Problem or Not tried, and write what happened. If the old version shows, reload the page once.</p>
+  <div class="list" id="test"></div>
+
+  <p><button type="button" class="pill" id="copy">Copy my answers</button> <span class="status" id="copied"></span></p>
+  <footer>If saving does not work in your view, press Copy and paste the text into the chat. Questions that stay open are also listed in ToUser/TODO.md.</footer>
+</main>
+<script>
+const DECIDE = [
+  { id: "D17", title: "Team names for two players",
+    why: "<b>Fact:</b> for safety there is no typing (J43). Each team picks a name from a list. The design gives the defaults (Blue Caps, Amber Caps) but no list, so the builder wrote 12: <b>Crumb, Peanut, Waffle, Biscuit, Noodle, Pickle, Sprout, Button, Mochi, Pebble, Doodle, Zippy</b>.",
+    choices: [
+      ["A", "Keep these 12 names.", true],
+      ["B", "Change some (write them in the comment)."] ] },
+  { id: "D18", title: "Big Results words in capitals",
+    why: "<b>Fact:</b> the big words on the Results screen (VICTORY!, DIZZY!) are in capitals, because the big bitmap font only holds capital letters, digits and a few marks. Normal case needs a bigger font file (about 30 KB more to load).",
+    choices: [
+      ["A", "Keep capitals for the big Results words.", true],
+      ["B", "Use normal case (the builder adds the lower-case letters to the big font)."] ] },
+];
+
+const TEST = [
+  { id: "T22", title: "First start", steps: ["Open the link (no extra bit). A dark screen with ANTS! and a filling bar, then a <b>Tap to play</b> button.", "Tap it: the title screen comes with two ants and Play, 2 Players and Settings."] },
+  { id: "T23", title: "The campaign walk", steps: ["Tap Play. The map opens with Level 0 Training on the left (Practice and Preview are greyed out until stage 8). Tap <b>Skip to Level 1</b>.", "Tap Level 1, read the card (goals, wind), tap Play and win or lose the match.", "Results show the acorns you earned. Tap Map: Level 1 shows its acorns and Level 2 is open."] },
+  { id: "T24", title: "Leave and come back", steps: ["Start a level and play two or three turns.", "Close the browser (or swipe the app away), then open the link again and tap Play.", "“Resume your match?” appears. Resume puts the match back where you left it, same turn."] },
+  { id: "T25", title: "Two players", steps: ["On the title screen tap 2 Players. Pick a name for each team, a map, the number of ants and the turn time, then START.", "Play with a second person. Finish the match: Results show the winner. Tap Rematch: a new match with the same setup."] },
+  { id: "T09", title: "Pass the phone (from stage 5b)", steps: ["In a two-player match: does the “Tap to start” gate at each turn work for passing the phone?", "Anything annoying about it?"] },
+  { id: "T26", title: "The back button", steps: ["Use your phone’s back gesture or button on each screen.", "Map → back to the title. In a match → Pause opens. In Pause → back resumes. Results → back to the map (or to Setup after two players). Back never leaves the game by surprise, except on the title screen."] },
+  { id: "T27", title: "Turning the phone", steps: ["In a match, turn the phone upright: “Turn your phone sideways” covers the game and the timer stops.", "Turn it back: the match comes back on the Pause screen, so you never lose your turn."] },
+  { id: "T28", title: "Settings", steps: ["Open Settings from the title screen and from Pause. Scroll all the way down with your finger.", "Try Text size Large, and Left-handed HUD (this replaces T13: FIRE, the dial and the power move to the left in a match).", "Open Credits: it says “Made by BlurryRainbow”. Close Settings: the game behind it did not move."] },
+  { id: "T29", title: "Install to the home screen", steps: ["Android: Settings → Install. iPhone: the corner button on the title screen shows how to add it.", "The ANTS! icon is on your home screen and the game opens full screen from it."] },
+  { id: "T30", title: "The small ▲ ▼ (your D15)", steps: ["In a match, tap the small ▲ ▼ next to the dial and next to the power: one degree or 1% a tap, hold to repeat.", "Are they easy to hit with a thumb? Do they help set the power finely (your R-07 note)?"] },
+  { id: "T16", title: "Play against the bot (from stage 6)", steps: ["The campaign levels now have a bot rival. Play Level 1 or 2.", "On the bot’s turn: it thinks, may walk, then its crosshair wobbles and a power bar fills. Does it look like a player taking a turn?"] },
+  { id: "T17", title: "Easy and hard bots (from stage 6)", steps: ["Add <code>?scene=battle&amp;bot=5</code>: it should miss often.", "Then <code>?scene=battle&amp;bot=95</code>: it should hit most shots, not every one. Does the difference feel right?"] },
+  { id: "T18", title: "A boss bot (from stage 6)", steps: ["Add <code>?scene=battle&amp;bot=90&amp;boss=1</code>. Does it feel like a boss?"] },
+  { id: "T19", title: "Bot think time on your phone (from stage 6)", steps: ["With <code>?scene=battle&amp;bot=95</code>, count roughly how long the bot thinks before it moves or aims.", "Write the seconds here."] },
+  { id: "T20", title: "Pause during the bot’s turn (from stage 6)", steps: ["While the bot walks or aims, tap pause, wait, then Resume. It carries on normally."] },
+  { id: "T14", title: "Phone speed (from stage 5b)", steps: ["Add <code>?scene=battle&amp;mem</code>.", "Write the ms number from the bottom-left corner here."] },
+];
+
+const state = {};  // id -> {choice, status, comment}
+let db = null;
+const total = DECIDE.length + TEST.length;
+const $ = (s, el = document) => el.querySelector(s);
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "html") e.innerHTML = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k) e.append(k);
+  return e;
+}
+
+function progress() {
+  let n = 0;
+  for (const it of DECIDE) if (state[it.id]?.choice) n++;
+  for (const it of TEST) if (state[it.id]?.status) n++;
+  $("#count").textContent = `${n} / ${total} answered`;
+  $("#fill").style.width = `${(100 * n) / total}%`;
+  for (const card of document.querySelectorAll(".item")) {
+    const s = state[card.dataset.id] || {};
+    card.classList.toggle("done", !!(s.choice || s.status));
+  }
+}
+
+const pending = new Map();
+async function save(id, patch, note) {
+  state[id] = { ...(state[id] || {}), ...patch };
+  progress();
+  if (!db) { note.textContent = "Not saved: this view cannot save. Open the page signed in."; return; }
+  const run = async () => {
+    note.textContent = "Saving…";
+    try {
+      await db.collection("answers").doc(id).set({ ...state[id], at: new Date().toISOString() });
+      note.textContent = "Saved";
+    } catch (e) {
+      note.textContent = e && e.code === "permission_denied" ? "Not saved: you can only read this page." : "Not saved. Check your connection and change the answer again.";
+    }
+  };
+  // One write at a time per item; the latest state wins.
+  const prev = pending.get(id) || Promise.resolve();
+  const next = prev.then(run);
+  pending.set(id, next);
+}
+
+function commentBox(it, note) {
+  const id = `c-${it.id}`;
+  const t = el("textarea", { id, placeholder: "Your comment (optional)" });
+  let timer = 0;
+  t.addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => save(it.id, { comment: t.value }, note), 700);
+  });
+  return [el("label", { class: "c", for: id, text: "Comment" }), t];
+}
+
+function renderDecide(list = DECIDE, sel = "#decide") {
+  const root = $(sel);
+  for (const it of list) {
+    const note = el("div", { class: "saved" });
+    const choices = el("div", { class: "choices", role: "radiogroup", "aria-label": it.title });
+    for (const [letter, text, rec] of it.choices) {
+      const inputId = `r-${it.id}-${letter}`;
+      const input = el("input", { type: "radio", name: `r-${it.id}`, id: inputId, value: letter });
+      input.addEventListener("change", () => save(it.id, { choice: letter }, note));
+      const lab = el("label", { class: "choice", for: inputId }, input, el("span", { class: "letter", text: letter }),
+        el("span", {}, document.createTextNode(text), rec ? el("span", { class: "rec", text: "Builder’s pick" }) : null));
+      choices.append(lab);
+    }
+    const head = el("div", { class: "head" }, el("span", { class: "id", text: it.id }), el("h3", { class: "title", text: it.title }),
+      it.ok ? el("span", { class: "tag", text: "Needs your OK" }) : null);
+    const [lab, ta] = commentBox(it, note);
+    root.append(el("section", { class: "item", "data-id": it.id }, head, el("div", { class: "why", html: it.why }), choices, lab, ta, note));
+  }
+}
+
+function renderTest() {
+  const root = $("#test");
+  for (const it of TEST) {
+    const note = el("div", { class: "saved" });
+    const pills = el("div", { class: "pills", role: "group", "aria-label": `${it.title} result` });
+    for (const [key, label] of [["pass", "Pass"], ["problem", "Problem"], ["skip", "Not tried"]]) {
+      const b = el("button", { type: "button", class: `pill ${key}`, "aria-pressed": "false", "data-k": key, text: label });
+      b.addEventListener("click", () => {
+        for (const o of pills.children) o.setAttribute("aria-pressed", String(o === b));
+        save(it.id, { status: key }, note);
+      });
+      pills.append(b);
+    }
+    const steps = el("ol", { class: "steps" });
+    for (const s of it.steps) steps.append(el("li", { html: s }));
+    const head = el("div", { class: "head" }, el("span", { class: "id", text: it.id }), el("h3", { class: "title", text: it.title }));
+    const [lab, ta] = commentBox(it, note);
+    root.append(el("section", { class: "item", "data-id": it.id }, head, steps, pills, lab, ta, note));
+  }
+}
+
+function applyState() {
+  for (const [id, s] of Object.entries(state)) {
+    if (s.choice) { const r = document.getElementById(`r-${id}-${s.choice}`); if (r) r.checked = true; }
+    if (s.status) {
+      const card = document.querySelector(`.item[data-id="${id}"]`);
+      for (const b of card ? card.querySelectorAll(".pill") : []) b.setAttribute("aria-pressed", String(b.dataset.k === s.status));
+    }
+    const t = document.getElementById(`c-${id}`);
+    if (t && typeof s.comment === "string" && document.activeElement !== t) t.value = s.comment;
+  }
+  progress();
+}
+
+renderDecide();
+renderTest();
+progress();
+
+(async () => {
+  const status = $("#status");
+  const giveUp = setTimeout(() => { status.textContent = "Saved answers did not load. You can still fill in the page; it saves once the connection is back."; }, 10000);
+  try {
+    db = window.claude ? await window.claude.use("db") : null;
+  } catch { db = null; }
+  if (!db) {
+    clearTimeout(giveUp);
+    status.textContent = "This view cannot save answers. Open the page from Claude while signed in.";
+    return;
+  }
+  let first = true;
+  db.collection("answers").onSnapshot((snap) => {
+    clearTimeout(giveUp);
+    for (const d of snap.docs) {
+      const v = d.data() || {};
+      state[d.id] = { choice: v.choice, status: v.status, comment: v.comment };
+    }
+    applyState();
+    if (first) { status.textContent = snap.empty ? "No answers yet. Start with D17." : "Your saved answers are loaded."; first = false; }
+  }, () => {
+    clearTimeout(giveUp);
+    status.textContent = "Saved answers could not load. Reload the page to try again.";
+  });
+})();
+document.getElementById("copy").addEventListener("click", async () => {
+  const out = document.getElementById("copied");
+  const lines = [...DECIDE, ...TEST].map((it) => {
+    const v = state[it.id] || {};
+    const mark = v.choice || v.status || "-";
+    return `${it.id} ${it.title}: ${mark}${v.comment ? ` | ${v.comment}` : ""}`;
+  });
+  const text = `Stage 7 checklist\n${lines.join("\n")}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    out.textContent = "Copied. Paste it into the chat.";
+  } catch {
+    out.textContent = "Copy was blocked here. Select the answers above and copy them by hand.";
+  }
+});
+</script>
