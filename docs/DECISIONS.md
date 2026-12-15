@@ -3120,3 +3120,12 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** G (changes a judged rule). Asked as Q-18 in `ToUser/TODO.md`; the build keeps this reading until the owner answers.
 - **Status:** applied 2026-12-15, waiting for the owner (non-blocking).
 - **Revert plan:** drop the kit filter in `applyPickup`.
+
+## OVR-040 · Phaser game time follows real time on slow frames
+- **Overrides:** Phaser's default time step (`fps.min` 5, `fps.panicMax` 120), which DR-013's config left unset.
+- **Reason:** CI measured the game at 3–4 fps with Phaser's delta pinned at 17 ms: a frame over 200 ms, and every frame for 120 frames after start or focus, counts as 16.7 ms. UI timers and tweens then ran at about 6% of real time, so the Results reveal (1.5 s) took over 20 s and e2e taps landed mid-animation. A slow phone would see the same slow motion in menus.
+- **Change:** `fps: { min: 1, panicMax: 0 }` in `buildGameConfig`: game time follows real time down to 1 fps, with Phaser's 10-frame smoothing kept. The battle sim is unchanged: it clamps its own step (DR-010: 250 ms, at most 5 steps a frame), so rules and replays are unaffected.
+- **Impact:** `src/boot/config.ts`; UI tweens and scene timers on slow devices; e2e timing on CI.
+- **Tier:** T.
+- **Status:** applied 2026-12-15.
+- **Revert plan:** remove the `fps` block.

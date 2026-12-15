@@ -37,6 +37,11 @@ export function buildGameConfig(
       touch: { capture: true },
       activePointers: 3,
     },
+    // OVR-040: game time follows real time. Phaser's defaults (min 5 fps, panicMax 120) count a
+    // frame over 200 ms, and every frame for 120 frames after start or focus, as 16.7 ms, so UI
+    // timers and tweens crawl on a slow device (measured 3-4 fps on CI: ~6% speed). The sim
+    // clamps its own step (DR-010: 250 ms, at most 5 steps a frame), so only UI time changes.
+    fps: { min: 1, panicMax: 0 },
     disableContextMenu: true,
     banner: false,
     scene: scenes,
