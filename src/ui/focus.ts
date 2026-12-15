@@ -124,6 +124,20 @@ export class FocusManager {
     this.scope.items.push(item);
   }
 
+  /** The rect of a registered item in any scope (test hooks: modal and banner buttons). */
+  rectOf(id: string): FocusRect | null {
+    for (let i = this.scopes.length - 1; i >= 0; i--) {
+      const it = this.scopes[i]?.items.find((x) => x.id === id);
+      if (it) return it.rect();
+    }
+    return null;
+  }
+
+  /** Every registered id, top scope first. */
+  allIds(): string[] {
+    return [...this.scopes].reverse().flatMap((s) => s.items.map((i) => i.id));
+  }
+
   unregister(id: string): void {
     for (const s of this.scopes) {
       s.items = s.items.filter((i) => i.id !== id);

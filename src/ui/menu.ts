@@ -115,8 +115,8 @@ export abstract class MenuScene extends Phaser.Scene {
     window.__menu = {
       scene: this.scene.key,
       ready: true,
-      rect: (id) => this.hit[id] ?? null,
-      ids: () => Object.keys(this.hit),
+      rect: (id) => this.hit[id] ?? this.focus.rectOf(id),
+      ids: () => [...new Set([...Object.keys(this.hit), ...this.focus.allIds()])],
       focused: () => this.focus.current?.id ?? null,
       facts: () => ({ ...this.facts }),
     };

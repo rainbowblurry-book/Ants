@@ -402,18 +402,29 @@ test.describe('dismissing a resume card only closes it (CP0 fix 1)', () => {
     await page.keyboard.press('Enter'); // the card
     await tapId(page, 'modal-cancel', false); // Map
     await scene(page, 'levelSelect');
-    await page.keyboard.press('Enter'); // Play on the saved level → Resume card
+    await tapId(page, 'node1', false); // the saved level's card
+    await expect.poll(async () => (await facts(page)).selected).toBe(1);
+    await tapId(page, 'play', false); // Play on the saved level → Resume card
+    await expect
+      .poll(async () => page.evaluate(() => window.__menu?.ids().includes('modal-cancel')))
+      .toBe(true);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => window.__menu?.scene)).toBe('levelSelect');
     expect(await slotTick(page)).toBe(tick);
-    await page.keyboard.press('Enter'); // the card again
+    await tapId(page, 'play', false); // the card again
+    await expect
+      .poll(async () => page.evaluate(() => window.__menu?.ids().includes('modal-cancel')))
+      .toBe(true);
     const p = await cssPoint(page, 20, 20, true); // the scrim, away from the card
     await page.mouse.click(p.x, p.y);
     await page.waitForTimeout(300);
     expect(await page.evaluate(() => window.__menu?.scene)).toBe('levelSelect');
     expect(await slotTick(page)).toBe(tick);
-    await page.keyboard.press('Enter');
+    await tapId(page, 'play', false);
+    await expect
+      .poll(async () => page.evaluate(() => window.__menu?.ids().includes('modal-cancel')))
+      .toBe(true);
     await tapId(page, 'modal-cancel', false); // New match
     await battleReady(page);
     expect(await page.evaluate(() => window.__battle?.tick() ?? 0)).toBeLessThan(tick ?? 0);
@@ -454,7 +465,7 @@ test.describe('locked card and Erase (CP0 fixes 3 and 9)', () => {
     await playToSlot(page);
     await reloadToTitle(page);
     await tapId(page, 'settings', false);
-    await page.getByRole('button', { name: /erase/i }).first().click();
+    await page.getByRole('button', { name: /reset progress/i }).click();
     await page
       .getByRole('button', { name: /^erase/i })
       .last()
@@ -519,8 +530,8 @@ test.describe('CP0 overlay and back fixes', () => {
   test('browser back with Settings open from Pause closes Settings only; the match stays paused', async ({
     page,
   }) => {
-    await page.goto('/?scene=battle');
-    await page.waitForFunction(() => !!window.__ants);
+    await page.goto('./?scene=battle');
+    await battleReady(page);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !!window.__pause?.ready);
     await page.keyboard.press('ArrowDown');
