@@ -677,6 +677,8 @@ export class Hud extends Phaser.Scene {
         return 'hop';
       case 'dewdrop':
       case 'pollen':
+      case 'grub':
+      case 'roller':
       case 'sneak':
       case 'hint':
         return 'weapon';
@@ -1094,7 +1096,7 @@ export class Hud extends Phaser.Scene {
     this.startTimer();
     this.link.weapon[this.team] = w;
     if (this.team === L0_PLAYER) this.clearNew(w);
-    if (w === 'dewdrop' || w === 'pollen') this.tipInput(w);
+    if (w === 'dewdrop' || w === 'pollen' || w === 'grub' || w === 'roller') this.tipInput(w);
   }
 
   /** The Sneak Shot chip state of a weapon for the player in Practice, or null. */

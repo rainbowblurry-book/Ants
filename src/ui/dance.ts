@@ -54,6 +54,41 @@ export function playDance(
     });
     return 3 * 2 * 250; // 1500 ms
   }
+  if (id === 'dance.shuffle') {
+    // Shuffle: six quick squashes on the spot (stand-in clip, 6 x 2 x 125 = 1500 ms).
+    const sy = hero.scaleY;
+    scene.tweens.add({
+      targets: hero,
+      scaleY: { from: sy, to: sy * 0.86 },
+      duration: motionMs(125),
+      repeat: 5,
+      yoyo: true,
+      onComplete: () => {
+        if (hero.scene) hero.setScale(hero.scaleX, sy);
+        restore();
+      },
+    });
+    return 6 * 2 * 125; // 1500 ms
+  }
+  if (id === 'dance.bounce') {
+    // Bounce: three hops from the spot it was first played on (3 x 2 x 250 = 1500 ms).
+    const home = (hero.getData('danceHomeY') as number | undefined) ?? hero.y;
+    hero.setData('danceHomeY', home);
+    hero.y = home;
+    scene.tweens.add({
+      targets: hero,
+      y: { from: home, to: home - 18 },
+      duration: motionMs(250),
+      ease: 'Quad.easeOut',
+      repeat: 2,
+      yoyo: true,
+      onComplete: () => {
+        if (hero.scene) hero.y = home;
+        restore();
+      },
+    });
+    return 3 * 2 * 250; // 1500 ms
+  }
   // Wiggle (and any later dance until it has its own clip).
   scene.tweens.add({
     targets: hero,

@@ -260,7 +260,7 @@ const AFTER_L9 = {
 };
 
 test.describe('the Pollen card on Level 10 Results (DR-142)', () => {
-  test('R is ignored while the card is open; Later only with no Level 11; Battle back still pauses', async ({
+  test('R is ignored while the card is open; Try it and Later with Level 11 built; Battle back still pauses', async ({
     page,
   }, info) => {
     const touch = !!info.project.use.hasTouch;
@@ -273,10 +273,10 @@ test.describe('the Pollen card on Level 10 Results (DR-142)', () => {
     await scene(page, 'results');
     await resultsLive(page);
     await expect.poll(async () => (await facts(page)).weaponCard).toBe(true);
-    // Level 11 is not built yet: "Try it" would go nowhere, so the card offers Later only.
-    expect((await facts(page)).weaponTry).toBe(false);
+    // Level 11 is built (stage 9): the card offers "Try it" (through the Biome 2 comic) and Later.
+    expect((await facts(page)).weaponTry).toBe(true);
     expect(await ids(page)).toContain('wcard-later');
-    expect(await ids(page)).not.toContain('wcard-try');
+    expect(await ids(page)).toContain('wcard-try');
     // R (Retry) belongs to the card's screen, not to the card: nothing happens.
     await page.keyboard.press('r');
     await page.waitForTimeout(400);

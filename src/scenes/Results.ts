@@ -37,7 +37,8 @@ const PV = { x: 128, y: 60, w: 704, h: 420 };
 const PV_HERO = { x: PV.x + 24 + 120, y: PV.y + 24 + 300, w: 240, h: 300 };
 const PREVIEW_ANCHOR = heroAnchor(PV_HERO.x, PV_HERO.y, PV_HERO.w, PV_HERO.h);
 
-import { BUILT_LEVELS, level0Def, levelDef } from '../game/campaign';
+import { BUILT_LEVELS, LEVELS_PER_BIOME, level0Def, levelDef } from '../game/campaign';
+import { needsComic } from '../game/comic';
 import {
   type CampaignResult,
   type PreviewResultData,
@@ -52,6 +53,7 @@ import { newMatchSeed } from '../game/setupRules';
 import { htmlOverlayOpen } from '../html/overlayState';
 import { t } from '../i18n';
 import { Goal, recordSkip } from '../save/schema';
+import type { WeaponId } from '../sim/weapons/types';
 import { image } from '../ui/assets';
 import { modalOpen } from '../ui/ConfirmModal';
 import { JellyBox, Panel } from '../ui/components';
@@ -208,9 +210,7 @@ export class Results extends MenuScene {
       () => this.retry(r),
     );
     this.addButton('next', { x: 548, y: 392, w: 248, h: 72 }, t('results.next'), 'primary', () =>
-      next === null
-        ? this.toMap()
-        : this.goTo(SCENE.battle, { kind: 'campaign', level: next }, 'replace'),
+      next === null ? this.toMap() : this.playNext(next),
     );
   }
 
@@ -300,7 +300,24 @@ export class Results extends MenuScene {
     if (this.res.kind !== 'campaign') return;
     const next = nextLevel(this.res.level, BUILT_LEVELS);
     if (next === null) return;
-    this.goTo(SCENE.battle, { kind: 'campaign', level: next, weapon: w }, 'replace');
+    this.playNext(next, w);
+  }
+
+  /**
+   * Next (or "Try it") into a level: a new biome's first level plays its comic first, once
+   * (UI.md §3, DR-110; the L10 → L11 step, DR-144's "Next stop" opening the comic), then the Battle.
+   */
+  private playNext(level: number, weapon?: WeaponId): void {
+    if (needsComic(this.svc.save.comicsSeen, level)) {
+      const biome = Math.floor((level - 1) / LEVELS_PER_BIOME) + 1;
+      this.goTo(
+        SCENE.comic,
+        { biome, mode: 'first', level, ...(weapon ? { weapon } : {}) },
+        'replace',
+      );
+      return;
+    }
+    this.goTo(SCENE.battle, { kind: 'campaign', level, ...(weapon ? { weapon } : {}) }, 'replace');
   }
 
   private defeat(r: CampaignResult, offer: 'none' | 'tip' | 'offer'): void {
