@@ -129,6 +129,18 @@ async function resultsLive(page: Page): Promise<void> {
   );
 }
 
+/**
+ * A won campaign level plays its reward row once the card is live (stage 8, DR-141). Back closes
+ * the row first (DR-090), so a test that means "back to the map" settles the row before it.
+ */
+async function settleRewards(page: Page): Promise<void> {
+  await expect
+    .poll(async () => (await facts(page)).rewardState)
+    .toMatch(/^(none|playing|settled)$/);
+  if ((await facts(page)).rewardState === 'playing') await page.keyboard.press('Escape');
+  await expect.poll(async () => (await facts(page)).rewardState).toMatch(/^(none|settled)$/);
+}
+
 const saveOf = (page: Page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem('ants.save.v1') ?? 'null'));
 
@@ -148,6 +160,7 @@ test.describe('walks', () => {
     await scene(page, 'results');
     await resultsLive(page);
     expect((await facts(page)).won).toBe(true);
+    await settleRewards(page);
     await page.keyboard.press('Escape'); // Map
     await scene(page, 'levelSelect');
     const save = await saveOf(page);
@@ -322,6 +335,7 @@ test.describe('back (DR-090)', () => {
     await page.evaluate(() => window.__battle?.knockOut(1));
     await scene(page, 'results');
     await resultsLive(page);
+    await settleRewards(page);
     // Battle replaced, Results replaced: depth stays at the LevelSelect + 1.
     expect(await navLevel(page)).toBe(2);
     await page.evaluate(() => history.back());
