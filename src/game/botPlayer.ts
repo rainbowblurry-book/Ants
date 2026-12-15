@@ -202,9 +202,10 @@ export class BotPlayer {
   private startScript(m: Match): BotScript | null {
     const job = this.job;
     if (!job?.done || !job.plan) return null;
-    const plan = job.plan;
     // Move/Aim ticks already gone (the solver can run past the think time).
     const late = m.turns.phaseTick;
+    // OVR-021: a late shot is re-aimed for the tick it really leaves.
+    const plan = job.reaim(late);
     const script = new BotScript(plan, late);
     this.plan = plan;
     this.script = script;

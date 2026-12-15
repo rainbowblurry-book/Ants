@@ -378,6 +378,34 @@ describe('Seed, Dewdrop and Pollen behaviour (DR-034)', () => {
     expect(body.p.x).toBeGreaterThan(x1 + 20);
   });
 
+  it('Dewdrop rebounds at 0.85 on BOUNCY ground and 0.55 elsewhere (OVR-033)', () => {
+    const normalOut = (mat: number) => {
+      const g = flat();
+      g.fillRect(0, 400, 960, 140, mat);
+      const w = world(g);
+      const body: Body = {
+        kind: 'dewdrop',
+        p: { x: 200, y: 300, vx: 150, vy: 0, ringR: 8 },
+        ignore: -1,
+        age: 0,
+        bounces: 0,
+        resting: false,
+      };
+      const shot = shotOf('dewdrop', body);
+      let vyIn = 0;
+      while (shot.events.length === 0) {
+        vyIn = body.p.vy;
+        w.tick++;
+        stepShot(w, shot);
+      }
+      expect(body.p.vx).toBeCloseTo(150 * 0.85, 9); // tangential keep is unchanged
+      return -body.p.vy / (vyIn + 600 / 60);
+    };
+    expect(normalOut(M.BOUNCY)).toBeCloseTo(0.85, 9);
+    expect(normalOut(M.SOIL)).toBeCloseTo(0.55, 9);
+    expect(normalOut(M.SOFT)).toBeCloseTo(0.55, 9);
+  });
+
   it('Dewdrop pops at once on an ant', () => {
     const g = flat();
     const ant = createAnt(0, 1, 300, 400, -1);
@@ -433,7 +461,7 @@ describe('Seed, Dewdrop and Pollen behaviour (DR-034)', () => {
     expect(burst && burst.kind === 'burst' ? burst.y : 0).toBeGreaterThan(390);
   });
 
-  it('water fizzles every projectile except Dewdrop, which skips', () => {
+  it('water fizzles every projectile except Dewdrop (skips) and Mound Plop (fills, OVR-032)', () => {
     const g = new TerrainGrid(960, 540, 'water');
     g.fillRect(0, 400, 960, 140, M.WATER);
     const seed = shotOf('seed', {
@@ -444,15 +472,6 @@ describe('Seed, Dewdrop and Pollen behaviour (DR-034)', () => {
     });
     run(world(g), seed);
     expect(seed.events[0]?.kind).toBe('fizzle');
-    // PLAN §4: Mound Plop fizzles on water too (see PROGRESS stage 2, open question).
-    const plop = shotOf('plop', {
-      kind: 'plop',
-      p: { x: 100, y: 300, vx: 0, vy: 200, ringR: 4 },
-      ignore: -1,
-      age: 0,
-    });
-    run(world(g), plop);
-    expect(plop.events[0]?.kind).toBe('fizzle');
     const dew = shotOf('dewdrop', {
       kind: 'dewdrop',
       p: { x: 100, y: 300, vx: 100, vy: 300, ringR: 8 },
@@ -464,6 +483,34 @@ describe('Seed, Dewdrop and Pollen behaviour (DR-034)', () => {
     run(world(g), dew);
     expect(dew.events.some((e) => e.kind === 'bounce')).toBe(true);
     expect(dew.events.at(-1)?.kind).toBe('blast');
+  });
+
+  it('Mound Plop landing on water fills it as on land and does not fizzle (OVR-032)', () => {
+    const g = new TerrainGrid(960, 540, 'water');
+    g.fillRect(0, 400, 960, 140, M.WATER);
+    const plop = shotOf('plop', {
+      kind: 'plop',
+      p: { x: 300, y: 300, vx: 0, vy: 200, ringR: 4 },
+      ignore: -1,
+      age: 0,
+    });
+    run(world(g), plop);
+    expect(plop.events.some((e) => e.kind === 'fizzle')).toBe(false);
+    const b = blasts(plop)[0];
+    expect(b?.blast.fill).toBe(true);
+    let soil = 0;
+    for (let y = 380; y < 440; y++)
+      for (let x = 260; x < 340; x++) if (g.materialAt(x, y) === M.SOIL) soil++;
+    expect(soil).toBeGreaterThan(300);
+    // A Plop that leaves the world still fizzles.
+    const out = shotOf('plop', {
+      kind: 'plop',
+      p: { x: 900, y: 300, vx: 1500, vy: -100, ringR: 4 },
+      ignore: -1,
+      age: 0,
+    });
+    run(world(g), out);
+    expect(out.events[0]?.kind).toBe('fizzle');
   });
 
   it('a shot fired from an ant does not hit its own shooter', () => {

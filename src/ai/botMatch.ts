@@ -205,7 +205,7 @@ export function runBotMatch(opts: BotMatchOptions): BotMatchResult {
       }
       if (!job.done) job.step(per);
       if (job.done && !driver && job.plan) {
-        const plan = job.plan;
+        const plan = job.reaim(aimTicks);
         sims.push(job.simsUsed);
         driver = new BotDriver(plan, aimTicks);
         const me = match.world.ants[t.ant] as Ant;

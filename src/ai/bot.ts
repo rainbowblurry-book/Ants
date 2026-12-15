@@ -26,7 +26,14 @@ import type { TerrainGrid } from '../sim/terrain.ts';
 import { FIRE_LOCK_TICKS } from '../sim/turn.ts';
 import type { World } from '../sim/weapons/index.ts';
 import { drawErrors, fireValues, perceivedWind, pickCandidate, type ShotErrors } from './error.ts';
-import { type BotMove, type SolverJob, type SolverResult, startSolver } from './solver.ts';
+import {
+  type BotMove,
+  reaimPower,
+  type SolverInput,
+  type SolverJob,
+  type SolverResult,
+  startSolver,
+} from './solver.ts';
 import type { BotJob, BotMemory, BotParams, BotTurnPlan, Candidate, MovePlan } from './types.ts';
 
 export interface BotTurnInput {
@@ -73,6 +80,15 @@ export interface BotPlan extends BotTurnPlan {
 
 export interface BotPlanJob extends BotJob {
   readonly plan: BotPlan | null;
+  /**
+   * OVR-021: the plan for a script that starts `lateBy` Move/Aim ticks in (the
+   * `lateBy` given to `BotDriver`). When the solve ran past the think time the
+   * shot leaves later than planned, so a tick-dependent wind would blow it off;
+   * the chosen candidate's power is searched again at the real fire tick (a few
+   * sims) and the fired power moves by the same amount. Returns the plan itself
+   * when it is not late.
+   */
+  reaim(lateBy: number): BotPlan;
 }
 
 /** Recommended sims per `step` call (one call a frame): see tests/solver.test.ts. */
@@ -210,7 +226,7 @@ export function startBotTurn(input: BotTurnInput): BotPlanJob {
   const timing = botTiming(input.params);
   const ammo = match.ammo[me.team];
   if (!ammo) throw new RangeError('startBotTurn: no ammo pool for the team');
-  const solver: SolverJob = startSolver({
+  const solverInput: SolverInput = {
     world,
     shooter: input.ant,
     ammo,
@@ -221,13 +237,27 @@ export function startBotTurn(input: BotTurnInput): BotPlanJob {
     allowMove: input.allowMove,
     dewY: match.turns.dewY,
     scratch: grids?.scratch ?? undefined,
-  });
+  };
+  const solver: SolverJob = startSolver(solverInput);
   let plan: BotPlan | null = null;
   return {
     step(maxSims: number) {
       if (plan) return;
       solver.step(maxSims);
       if (solver.done && solver.result) plan = buildPlan(input, errors, solver.result, timing);
+    },
+    reaim(lateBy: number) {
+      if (!plan) throw new RangeError('reaim: the plan is not ready');
+      const shift = Math.max(0, lateBy - plan.thinkTicks);
+      const c = plan.chosen;
+      if (shift === 0 || !c) return plan;
+      const re = reaimPower(solverInput, plan.move, c, shift);
+      if (re.powerMille === c.powerMille) return plan;
+      return {
+        ...plan,
+        powerMille: clampInt(plan.powerMille + (re.powerMille - c.powerMille), 0, POWER_MAX_MILLE),
+        chosen: { ...c, powerMille: re.powerMille },
+      };
     },
     get done() {
       return plan !== null;

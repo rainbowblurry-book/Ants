@@ -1,5 +1,5 @@
 /**
- * Mound Plop (DR-009, J25, PLAN §5): sticks on first contact and fills EMPTY
+ * Mound Plop (DR-009, J25, PLAN §5): sticks on first contact (water included, OVR-032) and fills EMPTY
  * and WATER within 34 px with SOIL. Cells within 18 px of any ant's body
  * stay empty. No crater. 6 damage (7 direct).
  */
@@ -23,7 +23,9 @@ export const PLOP_KEEP_OUT = 18;
 export function stepPlop(b: PlopBody, ctx: StepCtx): boolean {
   const r = flyStep(b, ctx, PLOP.windFactor);
   if (r.kind === 'flying') return true;
-  if (r.kind === 'terrain') ctx.explode(b, PLOP.damage, PLOP.blastR, -1, true);
+  // OVR-032: a Plop that lands on water fills as on land (it never fizzles there).
+  if (r.kind === 'terrain' || r.kind === 'water')
+    ctx.explode(b, PLOP.damage, PLOP.blastR, -1, true);
   else if (r.kind === 'ant') ctx.explode(b, PLOP.damage, PLOP.blastR, r.ant, true);
   else ctx.fizzle(b, r.kind);
   return false;

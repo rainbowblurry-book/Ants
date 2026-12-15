@@ -83,6 +83,9 @@ function fakeJob(p: BotPlan, steps: number): BotPlanJob {
       n++;
       sims += max;
     },
+    reaim() {
+      return p;
+    },
     get done() {
       return n >= steps;
     },
@@ -487,7 +490,13 @@ describe('BotPlayer review fixes (L-3, L-4)', () => {
       chosen: null,
       ranked: [],
     } as unknown as BotPlan;
-    const job = { step() {}, done: true, plan, simsUsed: 0 } as unknown as BotPlanJob;
+    const job = {
+      step() {},
+      done: true,
+      plan,
+      simsUsed: 0,
+      reaim: () => plan,
+    } as unknown as BotPlanJob;
     const bot = new BotPlayer({ team: 1, level: 50, boss: false }, { start: () => job });
     let aim = 0;
     let fireX: number | null = null;

@@ -592,6 +592,7 @@ class Search {
     target: number,
     angleDeci: number,
     k: number,
+    startPower?: number,
   ): Generator<void, Eval | null, void> {
     const me = stand.ants[this.shooter] as Ant;
     const tgt = stand.ants[target] as Ant;
@@ -605,7 +606,7 @@ class Search {
     let hi = 1001;
     let fLo = 0;
     let fHi = 0;
-    let p = guessPower(angleDeci, aimDist, h, wMul);
+    let p = startPower ?? guessPower(angleDeci, aimDist, h, wMul);
     let best: Eval | null = null;
     for (let n = 0; n < k && this.left > 0; n++) {
       yield;
@@ -878,6 +879,60 @@ export function searchPowerAt(
     if (!it.done) continue;
     const e = it.value;
     return e ? { powerMille: e.powerMille, past: e.past, sims: search.sims } : null;
+  }
+}
+
+/**
+ * OVR-021 (known limit): the plan was solved for fire tick T, but a late solve
+ * makes `BotDriver` shift the script, so the shot really leaves `extraDelay`
+ * ticks later. With a tick-dependent wind the landing then moves. This re-runs
+ * the chosen candidate at the real fire tick: one sim at the planned tick and
+ * one at the real tick (same stand, same power); if the landing moved by no
+ * more than LAND_TOL_PX (always so in a constant wind) the power is kept,
+ * otherwise the power search runs again at the same angle, seeded with the
+ * planned power, in at most `k` sims. `input.fireDelay` is the planned delay;
+ * `move` is the walk the plan makes first (the stand it ends on).
+ */
+export function reaimPower(
+  input: SolverInput,
+  move: BotMove | null,
+  c: Candidate,
+  extraDelay: number,
+  k: number = SIMS_PER_ANGLE,
+): { powerMille: number; sims: number } {
+  if (extraDelay <= 0) return { powerMille: c.powerMille, sims: 0 };
+  const planned = new Search(input);
+  const me = input.world.ants[input.shooter] as Ant;
+  let stand: Stand = { ants: input.world.ants, delay: 0, penalty: 0 };
+  if (move) {
+    const ants = input.world.ants.slice();
+    ants[input.shooter] = {
+      ...me,
+      x: move.x,
+      y: move.y,
+      vx: 0,
+      vy: 0,
+      state: 'ground',
+      apexY: move.y,
+    };
+    stand = { ants, delay: move.ticks + move.restTicks, penalty: 0 };
+  }
+  stand = planned.facingStand(stand, c.target);
+  const before = planned.shoot(stand, c.weapon, c.target, c.angleDeci, c.powerMille);
+  const real = new Search({ ...input, fireDelay: (input.fireDelay ?? 0) + extraDelay });
+  const after = real.shoot(stand, c.weapon, c.target, c.angleDeci, c.powerMille);
+  const moved = after.past - before.past;
+  if ((moved < 0 ? -moved : moved) <= LAND_TOL_PX) {
+    return { powerMille: c.powerMille, sims: planned.sims + real.sims };
+  }
+  const gen = real.powerSearch(stand, c.weapon, c.target, c.angleDeci, k, c.powerMille);
+  for (;;) {
+    const it = gen.next();
+    if (!it.done) continue;
+    return {
+      powerMille: it.value ? it.value.powerMille : c.powerMille,
+      sims: planned.sims + real.sims,
+    };
   }
 }
 

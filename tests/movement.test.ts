@@ -148,11 +148,79 @@ describe('hop and back-flip (DR-036)', () => {
     const f = flight(a, g);
     expect(Math.abs(400 - f.apex - 147)).toBeLessThan(4);
     expect(Math.abs(500 - a.x - 154)).toBeLessThan(5);
-    // DR-026 counts the drop from the apex as free fall, so a flip on flat
-    // ground costs fall damage: ceil((h − 90) / 9) for h ≈ 145 (PROGRESS stage 2).
-    const h = (f.landed?.fall ?? 0) as number;
-    expect(h).toBeGreaterThan(140);
-    expect(a.hp).toBe(100 - Math.ceil((h - 90) / 9));
+    // The drop is still measured (about 145 px) but OVR-031: no damage from the own flip.
+    expect(f.landed?.fall ?? 0).toBeGreaterThan(140);
+    expect(f.landed?.dmg).toBe(0);
+    expect(a.hp).toBe(100);
+  });
+
+  describe('no fall damage from the own hop or back-flip (OVR-031)', () => {
+    it('hop and back-flip on flat ground cost no HP and clear the own-jump flag on landing', () => {
+      for (const act of [hop, backflip]) {
+        const a = createAnt(0, 0, 500, 400, 1);
+        expect(act(a)).toBe(true);
+        expect(a.ownJump).toBe(true);
+        const f = flight(a, flat());
+        expect(f.landed?.dmg).toBe(0);
+        expect(a.hp).toBe(100);
+        expect(a.state).toBe('ground');
+        expect(a.ownJump).toBe(false);
+      }
+    });
+
+    it('a hop off a high ledge still does no damage (the fall began with the hop)', () => {
+      const g = new TerrainGrid(960, 540);
+      g.fillRect(0, 200, 400, 340, M.SOIL);
+      g.fillRect(400, 450, 560, 90, M.SOIL);
+      const a = createAnt(0, 0, 330, 200, 1);
+      expect(hop(a)).toBe(true);
+      const f = flight(a, g);
+      expect(a.y).toBe(450);
+      expect(f.landed?.fall).toBeGreaterThan(240);
+      expect(a.hp).toBe(100);
+    });
+
+    it('a walk-off after an own hop still hurts (the flag cleared on landing)', () => {
+      const g = new TerrainGrid(960, 540);
+      g.fillRect(0, 300, 400, 240, M.SOIL);
+      g.fillRect(400, 450, 560, 90, M.SOIL);
+      const a = createAnt(0, 0, 100, 300, 1);
+      hop(a);
+      flight(a, g);
+      expect(a.ownJump).toBe(false);
+      a.x = 370;
+      for (let i = 0; i < 60 && a.state === 'ground'; i++) walkStep(a, g, 1);
+      expect(a.state).toBe('air');
+      flight(a, g);
+      expect(a.hp).toBe(100 - Math.ceil((150 - 90) / 9));
+    });
+
+    it('a knockback launch (also in the middle of a hop) keeps fall damage', () => {
+      const g = flat();
+      const a = createAnt(0, 0, 500, 400, 1);
+      launchAnt(a, 100, -420);
+      expect(a.ownJump).toBe(false);
+      flight(a, g);
+      expect(a.hp).toBeLessThan(100);
+      const b = createAnt(0, 0, 500, 400, 1);
+      hop(b);
+      for (let i = 0; i < 10; i++) stepAnt(b, g);
+      launchAnt(b, 50, -420); // a blast hits the hopping ant
+      expect(b.ownJump).toBe(false);
+      flight(b, g);
+      expect(b.hp).toBeLessThan(100);
+    });
+
+    it('terrain dug away under a standing ant keeps fall damage', () => {
+      const g = flat(200);
+      const a = createAnt(0, 0, 300, 200, 1);
+      stepAnt(a, g);
+      g.erase(300, 200, 200); // a crater about 200 px deep under the ant
+      stepAnt(a, g);
+      expect(a.state).toBe('air');
+      flight(a, g);
+      expect(a.hp).toBeLessThan(100);
+    });
   });
 
   it('needs enough budget and solid ground', () => {

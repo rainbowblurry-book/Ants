@@ -12,6 +12,7 @@ import { simulateShot } from '../src/ai/shotSim.ts';
 import {
   MANY_WEAPONS,
   rankCandidates,
+  reaimPower,
   SIMS_PER_ANGLE,
   SIMS_PER_PAIR,
   SIMS_PER_PAIR_MANY,
@@ -33,7 +34,7 @@ import type { Ammo } from '../src/sim/pickups.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { Material, TerrainGrid } from '../src/sim/terrain.ts';
 import type { WeaponId, World } from '../src/sim/weapons/index.ts';
-import { CALM } from '../src/sim/wind.ts';
+import { CALM, type WindField } from '../src/sim/wind.ts';
 import { buildScenarios } from './helpers/aiCapSuite.ts';
 
 const GROUND = 400;
@@ -507,5 +508,73 @@ describe('bot turn (DR-061, DR-066)', () => {
       powerMille: b2.powerMille,
     });
     expect(s2.damage[1]).toBe(0);
+  });
+});
+
+describe('late solve: re-aim at the real fire tick (OVR-021 known limit)', () => {
+  /** A wind that grows with the sim tick, so the tick a shot leaves at matters. */
+  const RAMP: WindField = {
+    onTurnStart() {},
+    accel: (_x, _y, tick) => ({ x: 0.5 * tick, y: 0 }),
+    gauge: () => ({ level: 0 }) as ReturnType<WindField['gauge']>,
+  };
+  const LATE = 120;
+
+  function setup(wind: WindField) {
+    const ants = [createAnt(0, 0, 100, GROUND, 1), createAnt(1, 1, 500, GROUND, -1)];
+    const world: World = { ...worldOf(flatGrid(), ants), wind };
+    const input = { world, shooter: 0, ammo: ONLY('seed'), wind, fireDelay: 0, allowMove: false };
+    const best = solve(input).ranked[0] as Candidate;
+    const missAt = (delay: number, powerMille: number) => {
+      const shooter = { ...(ants[0] as Ant), facing: best.facing };
+      const sim = simulateShot({
+        world: { ...world, ants: [shooter, ants[1] as Ant], tick: delay },
+        shooter: 0,
+        weapon: 'seed',
+        angleDeci: best.angleDeci,
+        powerMille,
+        wind,
+      });
+      return Math.abs((sim.impact?.x ?? 1e9) - 500);
+    };
+    return { input, best, missAt };
+  }
+
+  it('a tick-dependent wind makes the planned shot miss when it leaves late', () => {
+    const { best, missAt } = setup(RAMP);
+    expect(missAt(0, best.powerMille)).toBeLessThan(6);
+    expect(missAt(LATE, best.powerMille)).toBeGreaterThan(12);
+  });
+
+  it('reaimPower finds a power that hits at the real fire tick, in a few sims', () => {
+    const { input, best, missAt } = setup(RAMP);
+    const re = reaimPower(input, null, best, LATE);
+    expect(re.powerMille).not.toBe(best.powerMille);
+    expect(missAt(LATE, re.powerMille)).toBeLessThan(6);
+    expect(re.sims).toBeLessThanOrEqual(2 + SIMS_PER_ANGLE);
+  });
+
+  it('with a wind that does not depend on the tick it keeps the power (two sims)', () => {
+    const { input, best } = setup(CALM);
+    const re = reaimPower(input, null, best, LATE);
+    expect(re.powerMille).toBe(best.powerMille);
+    expect(re.sims).toBe(2);
+    expect(reaimPower(input, null, best, 0)).toEqual({ powerMille: best.powerMille, sims: 0 });
+  });
+
+  it('BotPlanJob.reaim: on time it is the same plan, late it moves the fired power with the shot', () => {
+    const m = arenaMatch(3);
+    m.world.wind = RAMP;
+    const params = botParams(100, { boss: true, rattled: false });
+    const job = startBotTurn({ match: m, ant: 0, params, memory: freshMemory(), allowMove: false });
+    while (!job.done) job.step(BOT_SIMS_PER_FRAME);
+    const plan = job.plan as NonNullable<typeof job.plan>;
+    expect(plan.chosen).not.toBeNull();
+    expect(job.reaim(plan.thinkTicks)).toBe(plan);
+    const late = job.reaim(plan.thinkTicks + LATE);
+    expect(late.chosen?.powerMille).not.toBe(plan.chosen?.powerMille);
+    const dp = (late.chosen?.powerMille ?? 0) - (plan.chosen?.powerMille ?? 0);
+    expect(late.powerMille - plan.powerMille).toBe(dp);
+    expect(late.angleDeci).toBe(plan.angleDeci);
   });
 });

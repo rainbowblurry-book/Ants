@@ -66,6 +66,11 @@ export interface Ant {
   apexY: number;
   /** True after one BOUNCY rebound in this fall. */
   bounced: boolean;
+  /**
+   * True while the current fall began with the ant's own hop or back-flip
+   * (OVR-031): that fall does no damage. Any other launch clears it.
+   */
+  ownJump: boolean;
   waterTicks: number;
   /** Set when the ant swam back from water: it loses its next turn (DR-026). */
   skipNextTurn: boolean;
@@ -92,6 +97,7 @@ export function createAnt(id: number, team: number, x: number, y: number, facing
     budget: WALK_BUDGET,
     apexY: y,
     bounced: false,
+    ownJump: false,
     waterTicks: 0,
     skipNextTurn: false,
   };
@@ -179,6 +185,7 @@ export function launchAnt(ant: Ant, vx: number, vy: number): void {
   ant.vy = vy;
   ant.apexY = ant.y;
   ant.bounced = false;
+  ant.ownJump = false;
 }
 
 /** Hop forward: v (150, −300) toward facing, costs 50 (DR-036). */
@@ -186,6 +193,7 @@ export function hop(ant: Ant): boolean {
   if (ant.state !== 'ground' || ant.budget < HOP_COST) return false;
   ant.budget -= HOP_COST;
   launchAnt(ant, ant.facing * HOP_V.x, HOP_V.y);
+  ant.ownJump = true;
   return true;
 }
 
@@ -194,6 +202,7 @@ export function backflip(ant: Ant): boolean {
   if (ant.state !== 'ground' || ant.budget < FLIP_COST) return false;
   ant.budget -= FLIP_COST;
   launchAnt(ant, ant.facing * FLIP_V.x, FLIP_V.y);
+  ant.ownJump = true;
   return true;
 }
 
@@ -416,13 +425,14 @@ function land(ant: Ant, grid: TerrainGrid, y: number, ev: AntStepEvents): void {
     return;
   }
   const fall = ant.y - ant.apexY;
-  const dmg = fallDamage(fall, mat);
+  const dmg = ant.ownJump ? 0 : fallDamage(fall, mat);
   if (dmg > 0) ant.hp = nonLethal(ant.hp, dmg);
   ev.landed = { fall, dmg, material: mat };
   ant.state = 'ground';
   ant.vy = 0;
   if (mat !== Material.SLICK) ant.vx = 0;
   ant.bounced = false;
+  ant.ownJump = false;
 }
 
 function hazards(ant: Ant, grid: TerrainGrid, ev: AntStepEvents): void {
@@ -449,6 +459,7 @@ function hazards(ant: Ant, grid: TerrainGrid, ev: AntStepEvents): void {
     ant.x = spot.x;
     ant.y = spot.y;
     ant.state = 'ground';
+    ant.ownJump = false;
   } else {
     // No dry ground anywhere on the map (OVR-011).
     ant.state = 'ko';

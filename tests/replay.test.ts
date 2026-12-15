@@ -244,6 +244,7 @@ describe('stateHash sensitivity (DR-011, OVR-004; review T-8)', () => {
     ['ant state', (m) => (ant(m).state = 'air')],
     ['ant koBy', (m) => (ant(m).koBy = 'dew')],
     ['ant bounced', (m) => (ant(m).bounced = true)],
+    ['ant ownJump', (m) => (ant(m).ownJump = true)],
     ['ant skipNextTurn', (m) => (ant(m).skipNextTurn = true)],
   ];
 

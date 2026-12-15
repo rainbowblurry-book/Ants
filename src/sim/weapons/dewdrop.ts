@@ -1,9 +1,10 @@
 /**
- * Dewdrop Bounce (DR-034, PLAN §5): 180-tick fuse, restitution 0.55,
+ * Dewdrop Bounce (DR-034, PLAN §5): 180-tick fuse, restitution 0.55 (0.85 on BOUNCY, OVR-033),
  * tangential ×0.85 per bounce, at most 3 bounces, rests below 60 px/s normal
  * speed, pops at fuse end or on ant contact. Skips on water at e 0.5 (DR-026).
  */
 import { circleHitsCapsule, RING_R_DEW, ringSolid } from '../physics.ts';
+import { Material } from '../terrain.ts';
 import { flyStep } from './fly.ts';
 import type { DewBody, StepCtx, WeaponDef } from './types.ts';
 
@@ -19,6 +20,8 @@ export const DEWDROP: WeaponDef = {
 };
 export const DEW_FUSE_TICKS = 180;
 export const DEW_RESTITUTION = 0.55;
+/** Normal restitution on BOUNCY ground (OVR-033): the material's own e (DR-022). */
+export const DEW_BOUNCY_RESTITUTION = 0.85;
 export const DEW_TANGENT_KEEP = 0.85;
 export const DEW_MAX_BOUNCES = 3;
 export const DEW_REST_SPEED = 60;
@@ -61,10 +64,11 @@ export function stepDewdrop(b: DewBody, ctx: StepCtx): boolean {
         b.resting = true;
         return true;
       }
+      const e = r.material === Material.BOUNCY ? DEW_BOUNCY_RESTITUTION : DEW_RESTITUTION;
       const tx = b.p.vx - vn * n.x;
       const ty = b.p.vy - vn * n.y;
-      b.p.vx = tx * DEW_TANGENT_KEEP - DEW_RESTITUTION * vn * n.x;
-      b.p.vy = ty * DEW_TANGENT_KEEP - DEW_RESTITUTION * vn * n.y;
+      b.p.vx = tx * DEW_TANGENT_KEEP - e * vn * n.x;
+      b.p.vy = ty * DEW_TANGENT_KEEP - e * vn * n.y;
       b.bounces++;
       ctx.event({ tick: ctx.world.tick, kind: 'bounce', weapon: 'dewdrop', x: b.p.x, y: b.p.y });
       return true;

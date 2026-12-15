@@ -183,6 +183,7 @@ export class Match {
       mixS(a.state);
       mixS(a.koBy ?? '');
       mixB(a.bounced);
+      mixB(a.ownJump);
       mixB(a.skipNextTurn);
     }
 

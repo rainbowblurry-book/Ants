@@ -609,6 +609,7 @@ export class TurnMachine {
         a.y = ground;
         a.state = 'ground';
         a.bounced = false;
+        a.ownJump = false;
       }
     }
     this.noteKnockOuts(host);
