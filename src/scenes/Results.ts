@@ -348,18 +348,20 @@ export class Results extends MenuScene {
   private goLive(): void {
     if (this.live) return;
     this.live = true;
-    this.facts.live = true;
     for (let i = 0; i < this.reveal.length; i++) this.showRow(i);
     for (const b of this.buttons) {
       (b as unknown as { setVisible(v: boolean): void }).setVisible(true);
       b.setAlpha(1);
     }
     // After a beat: the Enter that skipped the reveal must not also press Next.
-    this.time.delayedCall(0, () =>
+    // The test hook says "live" only once the default button holds the focus (a race seen
+    // in CI: an Enter in that frame fell on no button).
+    this.time.delayedCall(0, () => {
       this.focus.focus(
         this.hit.next ? 'next' : this.hit.rematch ? 'rematch' : this.hit.retry ? 'retry' : 'map',
-      ),
-    );
+      );
+      this.facts.live = true;
+    });
   }
 
   private skipReveal(): void {
