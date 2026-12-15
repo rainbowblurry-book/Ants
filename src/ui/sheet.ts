@@ -27,6 +27,8 @@ export interface SheetOptions {
   onDismiss: () => void;
   /** A scrim tap dismisses (default true). */
   scrimDismiss?: boolean;
+  /** Esc, B and back call `onDismiss` but leave the sheet open (DR-153: Esc focuses Skip). */
+  keepOpen?: boolean;
 }
 
 export class Sheet {
@@ -79,6 +81,13 @@ export class Sheet {
   /** Esc, B, back or a scrim tap. */
   dismiss(): void {
     if (this.closed) return;
+    if (this.o.keepOpen) {
+      // The back layer may have been used up by this back: keep one while the sheet is open.
+      this.o.nav?.removeLayer('sheet');
+      this.o.nav?.pushLayer('sheet', () => this.dismiss());
+      this.o.onDismiss();
+      return;
+    }
     this.close();
     this.o.onDismiss();
   }

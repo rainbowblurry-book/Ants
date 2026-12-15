@@ -8,6 +8,7 @@
  */
 
 import type { AimMemory } from '../input/aim';
+import type { Level0Part, PracticeRules } from '../levels/schema';
 import type { CameraDirector, CamView } from '../render/camera';
 import type { CommandBody } from '../sim/commands';
 import type { Match } from '../sim/match';
@@ -32,10 +33,27 @@ export interface BotView {
   aim: { angleDeci: number; powerMille: number } | null;
 }
 
+/** Level 0 (DR-070, DR-151, DR-152): what the HUD needs for Part 1 and the Preview. */
+export interface Level0View {
+  part: Level0Part;
+  /** The Practice rules (Next after turn 3, the Sneak Shots), or null in the Preview. */
+  practice: PracticeRules | null;
+  /** "Next": Part 1 ends (the Ready card follows). */
+  next(): void;
+}
+
 export interface BattleLink {
   match: Match;
   /** Team names (J45). */
   names: [string, string];
+  /** Per team, the full length of its HP bar: the team's starting HP (DR-128). */
+  teamMax: [number, number];
+  /** Level 0, or null. */
+  level0: Level0View | null;
+  /** The Level 70 Preview: one attempt, no Restart (DR-153). */
+  oneTry: boolean;
+  /** Pause's caption for a match with no level number (Level 0), or null. */
+  caption: ((round: number) => string) | null;
   /** Two-player hot seat: gate, team frame, coin-flip pop (DR-183). */
   versus: boolean;
   handed: Handed;

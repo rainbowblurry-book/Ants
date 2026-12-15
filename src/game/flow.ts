@@ -2,6 +2,7 @@
  * What the screens hand each other (DR-012 flow): the data that starts a
  * Battle and the data a Results screen shows. Plain data, no Phaser.
  */
+import type { Level0Part } from '../levels/schema.ts';
 import type { TwoPlayerSetup } from '../save/schema.ts';
 import type { Match } from '../sim/match.ts';
 import type { WeaponId } from '../sim/weapons/types.ts';
@@ -49,7 +50,19 @@ export interface BattleVersus {
   resumed?: { match: Match };
 }
 
-export type BattleStart = BattleCampaign | BattleVersus;
+/** Level 0 (DR-070, DR-150): Part 1 Practice or Part 2 the Level 70 Preview. */
+export interface BattleLevel0 {
+  kind: 'level0';
+  part: Level0Part;
+  /** A Preview match rebuilt from its slot (DR-070: Quit and Resume keep the same match). */
+  resumed?: {
+    match: Match;
+    botMemory?: Record<string, number | boolean>;
+    relaxed?: boolean;
+  };
+}
+
+export type BattleStart = BattleCampaign | BattleVersus | BattleLevel0;
 
 export interface CampaignResult {
   kind: 'campaign';
@@ -103,4 +116,19 @@ export interface VersusResult {
   matchSeed: number;
 }
 
-export type ResultData = CampaignResult | VersusResult;
+/** Level 0 Part 1 is over (Next, or every Sneak Shot tried): the Ready card (DR-153). */
+export interface PracticeResult {
+  kind: 'practice';
+}
+
+/** The Level 70 Preview card (DR-154). */
+export interface PreviewResultData {
+  kind: 'preview';
+  won: boolean;
+  /** A result was already saved: "Already collected", Back to map / Play again; nothing saved. */
+  replay: boolean;
+  /** The reward newly earned (empty on a replay). */
+  rewards: Grant[];
+}
+
+export type ResultData = CampaignResult | VersusResult | PracticeResult | PreviewResultData;

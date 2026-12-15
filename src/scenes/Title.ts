@@ -9,6 +9,7 @@
 import { buildId } from '../game/build';
 import { BUILT_LEVELS } from '../game/campaign';
 import { SCENE } from '../game/flow';
+import { level0AutoOpen } from '../game/level0';
 import { frontierLevel, hasProgress } from '../game/progress';
 import { slotLevel } from '../game/resume';
 import { isStandalone, needsInstallHint, openInstallSheet } from '../html/installSheet';
@@ -243,6 +244,7 @@ export class Title extends MenuScene {
   }
 
   private toMap(): void {
-    this.goTo(SCENE.levelSelect, { open0: !hasProgress(this.svc.save) });
+    // DR-150: Level 0 opens by itself only while progress, p1Done and previewResult are empty.
+    this.goTo(SCENE.levelSelect, { open0: level0AutoOpen(this.svc.save) });
   }
 }

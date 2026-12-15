@@ -11,6 +11,7 @@ import type { LevelFile, PracticeRules } from '../levels/schema.ts';
 import type { PreviewResult, SaveV1 } from '../save/schema.ts';
 import type { Match } from '../sim/match.ts';
 import type { WeaponId } from '../sim/weapons/types.ts';
+import { needsComic } from './comic.ts';
 import { applyGrants, autoEquip, type Grant, grantForPreview } from './rewards.ts';
 
 /** The player's team in Level 0 (DR-041: the player moves first). */
@@ -170,4 +171,30 @@ export interface PreviewIntroState {
 
 export function previewIntro(save: SaveV1, previewSaved: boolean): PreviewIntroState {
   return { resume: previewSaved, replay: save.level0.previewResult !== '' };
+}
+
+/** The campaign slot's level id while a Preview match is saved (DR-070: Quit and Resume). */
+export const PREVIEW_SLOT_ID = 'level-0-preview';
+
+/** Is the campaign slot a saved Preview match? */
+export function isPreviewSlot(slot: { levelId?: string } | undefined | null): boolean {
+  return slot?.levelId === PREVIEW_SLOT_ID;
+}
+
+/** The first screen of the Level 1 flow (DR-153: Skip, Not now and Let's go lead there). */
+export type LevelOneStep =
+  | { scene: 'comic'; data: { biome: 1; mode: 'first'; level: 1 } }
+  | { scene: 'battle'; data: { kind: 'campaign'; level: 1 } };
+
+/** DR-152 conflicts: Skip goes to the comic if it is unseen, then Battle. */
+export function levelOneStep(save: SaveV1): LevelOneStep {
+  return needsComic(save.comicsSeen, 1)
+    ? { scene: 'comic', data: { biome: 1, mode: 'first', level: 1 } }
+    : { scene: 'battle', data: { kind: 'campaign', level: 1 } };
+}
+
+/** The numbers in the intro card's second row, from the Preview file (DR-153: "They have 60 HP"). */
+export function previewNumbers(file: LevelFile): { ants: number; rivals: number; hp: number } {
+  const count = (team: number) => file.spawns.filter((s) => s.team === team).length;
+  return { ants: count(0), rivals: count(1), hp: file.teamHp?.[1] ?? 100 };
 }

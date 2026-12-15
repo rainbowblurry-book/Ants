@@ -5,15 +5,19 @@
  * finished Part 1 or Preview writes (rewards via grantForPreview, nothing on a replay).
  */
 import { describe, expect, it } from 'vitest';
-import { level0Def, level0Match } from '../src/game/campaign.ts';
+import { LEVEL0_PREFIX, level0Def, level0Match } from '../src/game/campaign.ts';
 import {
   canRestart,
+  isPreviewSlot,
   level0AutoOpen,
+  levelOneStep,
   level0Panel,
   level0Sign,
   nextShown,
   playerTurnsDone,
+  PREVIEW_SLOT_ID,
   previewIntro,
+  previewNumbers,
   settlePractice,
   settlePreview,
   sneakChip,
@@ -231,5 +235,28 @@ describe('Level 0 Preview: one try, the cards and the rewards (DR-070, DR-153, D
     expect(previewIntro(save, false)).toEqual({ resume: false, replay: true });
     save.progress['1'] = { done: true, goals: 1, skipped: false, losses: 0 };
     expect(level0Panel(save, false).skip).toBe(false);
+  });
+
+  it('the Preview slot is the campaign slot under level-0-preview (Quit and Resume, DR-070)', () => {
+    expect(PREVIEW_SLOT_ID).toBe(`${LEVEL0_PREFIX}preview`);
+    expect(isPreviewSlot({ levelId: PREVIEW_SLOT_ID })).toBe(true);
+    expect(isPreviewSlot({ levelId: 'level-3' })).toBe(false);
+    expect(isPreviewSlot(undefined)).toBe(false);
+  });
+
+  it('Skip, Not now and Let\'s go lead to the Level 1 flow: the comic first if unseen (DR-153)', () => {
+    const save = freshSave();
+    expect(levelOneStep(save)).toEqual({
+      scene: 'comic',
+      data: { biome: 1, mode: 'first', level: 1 },
+    });
+    save.comicsSeen.push('1');
+    expect(levelOneStep(save)).toEqual({ scene: 'battle', data: { kind: 'campaign', level: 1 } });
+  });
+
+  it('the intro card row 2 reads the Preview file: 3 ants vs 2 Porch Scouts at 60 HP', () => {
+    const file = level0Def('preview')?.file;
+    if (!file) throw new Error('no preview');
+    expect(previewNumbers(file)).toEqual({ ants: 3, rivals: 2, hp: 60 });
   });
 });
