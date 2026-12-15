@@ -32,6 +32,11 @@ const AFTER_L1 = {
 
 async function openMenus(page: Page, touch: boolean, seed?: object): Promise<string[]> {
   const errors: string[] = [];
+  if (process.env.E2E_THROTTLE) {
+    // Local only: slow the CPU like a CI runner (e.g. E2E_THROTTLE=6).
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.E2E_THROTTLE) });
+  }
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
