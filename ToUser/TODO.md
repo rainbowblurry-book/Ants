@@ -1,6 +1,6 @@
 # To do for you (owner)
 
-Updated: 2026-12-14, stage 7 (CP0) in progress. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
+Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
 
 **Your stage 6 answers are in** (D13 A, D14 A, D15 A, D16 redraw). The stage 6 test marks (T16–T21, T09, T13, T14) were not saved on the page, so they move to the stage 7 checklist. The ant redraw plan is R-09 below.
 
@@ -8,6 +8,7 @@ Updated: 2026-12-14, stage 7 (CP0) in progress. How to use this file: see `READM
 
 | ID | Short name | Type | Needed before |
 |---|---|---|---|
+| C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
 | R-09 | Ant redraw: pick a side-pose sketch | pick | final ant art |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | R-02 | Phone speed check (ms) | check | stage 13 |
@@ -15,6 +16,10 @@ Updated: 2026-12-14, stage 7 (CP0) in progress. How to use this file: see `READM
 ---
 
 ## Checklist
+
+### C-07 · Stage 7 checklist (menus)
+- **Status:** open. **Page:** https://claude.ai/artifact/66hrqfr9oVHp71oZpgS8Kd (page source `checklists/stage-07.html`). **Needed before:** the end of stage 8, but nothing waits on it.
+- **What it is:** play through the new menus (Title, Level Select, Two-player Setup, Results, Settings, Pause) on your phone and mark each test. It also carries the stage 6 tests that didn't save (T09, T14, T16–T20) and two small picks (D17 team name presets, D18 Results capitals). Your marks save on the page; if saving fails, use **Copy my answers** and paste them in the chat.
 
 ### R-09 · Ant redraw (your D16 answer)
 - **Status:** open, **the sketches are ready**: https://claude.ai/artifact/Q7eeHo6cicRPTy5VtAB69G (page source `checklists/r09-ant-sketches.html`). Pick A, B, C or a mix, and say whether ants lean with the ground. **Needed before:** the final ant art. The game keeps working with the current ants meanwhile.
