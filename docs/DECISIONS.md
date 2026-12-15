@@ -3129,3 +3129,16 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-15.
 - **Revert plan:** remove the `fps` block.
+
+## OVR-041 · CP1 review fixes: screen layout changes
+- **Overrides:** UI.md / DR-160..DR-164 layout numbers, DR-160's album total.
+- **Reason:** CP1 review B (contrast, text fit, overlapping hit rects) and A8/B9 (an album that can never be completed).
+- **Change:**
+  - **Album:** total 73, not 78: page 0 (the Porch bonus) has one earnable slot, Brave Scout, and draws only that slot. Locked pages show one central "Clear Level N" tag in the gutter. Slot cards and pills are rounded.
+  - **Pills and ribbons:** NEW and "Gold!" pills are `action` fill with ink text (J29), sized to their text; "Gold!" sits beside the reward title. The weapon card's "NEW WEAPON!" is ink text on an `action` band. Wardrobe "In battle" is panel text on an ink tag (ink on `move-fill` is 4.35).
+  - **Sizes:** Wardrobe tab widths fit their labels (no longer 104 each); dance rows are 224 wide with the 64 px replay button 8 px to the right (no nested hit rect); the reward chip grows from 160 up to 232 to fit its label.
+  - **Trinket anchor:** a point at (16, 32) in the 120x150 hero art, beside the cap (J26), used on the Preview card and the victory hero.
+- **Impact:** `src/scenes/{Album,Wardrobe,Results}.ts`, `src/ui/{RewardRow,WeaponCard}.ts`, `src/game/rewards.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-15.
+- **Revert plan:** constants in the files above.
