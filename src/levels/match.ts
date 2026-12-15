@@ -13,7 +13,7 @@ import type { MatchConfig } from '../sim/match.ts';
 import { type Ant, createAnt } from '../sim/movement.ts';
 import { ANT_CAPSULE } from '../sim/physics.ts';
 import type { Ammo, Pickup } from '../sim/pickups.ts';
-import { TerrainGrid } from '../sim/terrain.ts';
+import { decodeRle, TerrainGrid } from '../sim/terrain.ts';
 import {
   type Drop,
   dropLandingY,
@@ -30,10 +30,10 @@ import { levelWind } from './wind.ts';
 /** DR-071: TurnStart is 600 ms and skippable through L10. */
 export const FAST_START_LAST_LEVEL = 10;
 
-/** A fresh grid with the level's mask (the stored cells are never mutated). */
+/** A fresh grid decoded from the level's RLE mask (the store keeps only the RLE bytes). */
 export function levelGrid(level: LoadedLevel): TerrainGrid {
   const [w, h] = LEVEL_SIZE;
-  return new TerrainGrid(w, h, level.file.bottom, level.cells.slice());
+  return new TerrainGrid(w, h, level.file.bottom, decodeRle(level.mask, w * h));
 }
 
 /** DR-025 ground scan: the first solid cell from the top at x (the feet line), or the grid height. */

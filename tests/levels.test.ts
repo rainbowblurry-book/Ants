@@ -51,17 +51,31 @@ function level(key: string): LoadedLevel {
   return loadedLevel(key) as LoadedLevel;
 }
 
+type Mutant = LoadedLevel & { cells: Uint8Array };
+
+/** A level whose cells can be edited in place: its mask is the RLE of the cells as they are now. */
+function mutant(key: string, file: LevelFile, cells: Uint8Array): Mutant {
+  return {
+    key,
+    file,
+    cells,
+    get mask() {
+      return encodeRle(this.cells);
+    },
+  };
+}
+
 /** A copy of a loaded level with its own file and cells, to break. */
-function copy(l: LoadedLevel, edit: (f: LevelFile) => void = () => {}): LoadedLevel {
+function copy(l: LoadedLevel, edit: (f: LevelFile) => void = () => {}): Mutant {
   const file = structuredClone(l.file);
   edit(file);
-  return { key: `${l.key}-mutant`, file, cells: l.cells.slice() };
+  return mutant(`${l.key}-mutant`, file, levelGrid(l).cells);
 }
 
 /** A copy whose cells are recompiled from an edited recipe. */
-function recompiled(l: LoadedLevel, edit: (f: LevelFile) => void): LoadedLevel {
+function recompiled(l: LoadedLevel, edit: (f: LevelFile) => void): Mutant {
   const m = copy(l, edit);
-  return { ...m, cells: compileCells(m.file) };
+  return mutant(m.key, m.file, compileCells(m.file));
 }
 
 describe('levels: every catalog level passes the validator', () => {
@@ -96,6 +110,24 @@ describe('levels: the compiler', () => {
       expect(encodeRle(decodeRle(mask, W * H))).toEqual(mask);
       expect(mask.length).toBeLessThan(15_000);
     }
+  });
+
+  it('the store keeps only the RLE bytes; every levelGrid() is a fresh, exact decode (C5)', () => {
+    let kept = 0;
+    for (const key of LEVEL_KEYS) {
+      const l = level(key);
+      // No decoded 518 kB cell array per level: only the key, the file and the mask bytes.
+      expect(Object.keys(l).sort()).toEqual(['file', 'key', 'mask']);
+      expect(l.mask).toEqual(readMask(key));
+      kept += l.mask.length;
+      const want = Buffer.from(compileCells(l.file));
+      const a = levelGrid(l);
+      expect(Buffer.from(a.cells).equals(want)).toBe(true);
+      // A match may dig its grid; the next grid is still the level as compiled.
+      a.cells.fill(Material.EMPTY);
+      expect(Buffer.from(levelGrid(l).cells).equals(want)).toBe(true);
+    }
+    expect(kept).toBeLessThan(LEVEL_KEYS.length * 15_000);
   });
 
   it('a different seed changes a heightfield level', () => {
@@ -235,8 +267,8 @@ describe('levels: the match from a level file', () => {
 
   it('terrain is the mask, ants stand on the ground scan, the player first', () => {
     const m = campaignMatch(L1, false);
-    expect(m.terrain.cells).toEqual(level(L1.key).cells);
-    expect(m.terrain.cells).not.toBe(level(L1.key).cells);
+    expect(m.terrain.cells).toEqual(decodeRle(level(L1.key).mask, W * H));
+    expect(m.terrain.cells).not.toBe(campaignMatch(L1, false).terrain.cells);
     for (const a of m.ants) expect(a.y).toBe(groundY(m.terrain, a.x));
     expect(m.ants.map((a) => a.team)).toEqual([0, 0, 1]);
     expect(m.rules?.firstTeam).toBe(0);
@@ -364,7 +396,7 @@ describe('levels: the validator catches broken levels (mutation checks)', () => 
     const low = copy(L1);
     low.cells.fill(0);
     for (let y = 120; y < H; y++)
-      low.cells.set(L1.cells.subarray((y - 120) * W, (y - 119) * W), y * W);
+      low.cells.set(levelGrid(L1).cells.subarray((y - 120) * W, (y - 119) * W), y * W);
     const p = hudProblems(low);
     expect(p.join()).toMatch(/under the HUD/);
     expect(p.join()).toMatch(/right-handed/);
