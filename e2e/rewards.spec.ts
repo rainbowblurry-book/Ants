@@ -123,10 +123,12 @@ test.describe('rewards', () => {
     expect((await saveOf(page)).unlocks).toContain('trinket.leaf-feather');
     await page.keyboard.press('Escape'); // Map
     await scene(page, 'levelSelect');
-    // The Wardrobe shows it, worn by ant 1 (the first trinket goes on at once).
+    // A knock-out on turn 1 is a 3-acorn clear, which also earns the gold variant (DR-071).
+    expect((await saveOf(page)).unlocks).toContain('gold.trinket.leaf-feather');
+    // The Wardrobe shows it, worn by ant 1 (the first trinket goes on at once, gold if earned).
     await tapId(page, 'wardrobe', touch);
     await scene(page, 'wardrobe');
-    expect((await facts(page)).trinket).toBe('trinket.leaf-feather');
+    expect((await facts(page)).trinket).toBe('gold.trinket.leaf-feather');
     expect(await ids(page)).toContain('trinket-leaf-feather');
     expect(errors).toEqual([]);
   });
@@ -164,7 +166,11 @@ test.describe('rewards', () => {
 
   test('a replay of Level 1 gives nothing new', async ({ page }, info) => {
     const touch = !!info.project.use.hasTouch;
-    const errors = await openMenus(page, touch, AFTER_L1);
+    // Leaf Feather and its gold variant are owned: even a 3-acorn replay adds nothing.
+    const errors = await openMenus(page, touch, {
+      ...AFTER_L1,
+      unlocks: ['trinket.leaf-feather', 'gold.trinket.leaf-feather'],
+    });
     await page.keyboard.press('Enter'); // Continue → map on Level 2
     await scene(page, 'levelSelect');
     await tapId(page, 'node1', touch);

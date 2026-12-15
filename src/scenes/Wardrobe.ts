@@ -96,7 +96,10 @@ export class Wardrobe extends MenuScene {
   /** Rebuilds the parts that change, keeping the focus on the same control. */
   private refresh(): void {
     const had = this.focus.current?.id ?? null;
-    for (const o of this.dyn) o.destroy();
+    for (const o of this.dyn) {
+      this.tweens.killTweensOf(o);
+      o.destroy();
+    }
     this.dyn = [];
     this.hero = null;
     this.side = null;

@@ -28,6 +28,8 @@ export function playDance(
   const rest = asset(keys.rest);
   const peak = asset(keys.peak);
   const restore = (): void => {
+    // The screen may have rebuilt (and destroyed) the hero while the clip played.
+    if (!hero.scene) return;
     hero.setAngle(0).setScale(baseScaleX < 0 ? baseScaleX : Math.abs(baseScaleX), hero.scaleY);
     hero.setTexture(rest.atlas, rest.frame);
   };
@@ -37,9 +39,7 @@ export function playDance(
     scene.time.delayedCall(REDUCED_DANCE_STEPS[1], () => {
       if (hero.scene) hero.setTexture(peak.atlas, peak.frame);
     });
-    scene.time.delayedCall(REDUCED_DANCE_STEPS[2], () => {
-      if (hero.scene) restore();
-    });
+    scene.time.delayedCall(REDUCED_DANCE_STEPS[2], restore);
     return REDUCED_DANCE_MS;
   }
   const sx = Math.abs(baseScaleX);
