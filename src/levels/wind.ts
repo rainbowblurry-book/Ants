@@ -1,11 +1,16 @@
 /**
  * Wind fields from level data (DR-031, DR-032), plus the Level 0 practice
- * script (DR-070: "wind 0 → 2 → 4 → ±4").
+ * script (DR-070: "wind 0 → 2 → 4 → ±4"), the gust turn (DR-032: Porch
+ * "Level 0 + gust turn ±5", capped at 3 in the Level 70 Preview, DR-070) and
+ * the twist levels' one mid-level wind flip (DR-051, PLAN §6 rows 7–8).
  *
  * Builder's reading of the script: one value per round (a round is one turn
  * each, DR-044), so round 1 has wind 0, round 2 has 2, round 3 has 4; from
  * round 4 on each round is +4 or −4, the sign drawn on the `wind` stream when
  * the round is first needed (one turn ahead, so the telegraph is exact).
+ *
+ * Every field here is constant within a turn (set at turn start, not by the
+ * tick), so the bot's plan is exact whenever it fires (OVR-021).
  *
  * Pure: no Phaser, no clock.
  */
@@ -17,7 +22,9 @@ import {
   type Vec2,
   type WindField,
   type WindGauge,
+  WIND_MAX_LEVEL,
 } from '../sim/wind.ts';
+import { roundOfTurn } from '../sim/turn.ts';
 import type { LevelWindSpec, WindFieldSpec } from './schema.ts';
 
 export class ScriptedWind implements WindField {
@@ -61,8 +68,92 @@ export class ScriptedWind implements WindField {
   }
 }
 
+/**
+ * A gust turn (DR-032, "gust turn" fields): each turn is a gust turn with a chance of
+ * `chancePct`%, blowing ±`abs` (the sign drawn too) for that whole turn; other turns add 0.
+ * Rolled one turn ahead on the `wind` stream, so the gauge's `next` telegraphs it (the Porch
+ * door creak, "a turn ahead").
+ */
+export class GustWind implements WindField {
+  readonly chancePct: number;
+  readonly abs: number;
+  current = 0;
+  nextLevel = 0;
+  private lastTurn = -1;
+
+  constructor(chancePct: number, abs: number) {
+    if (!Number.isInteger(chancePct) || chancePct < 0 || chancePct > 100)
+      throw new RangeError('GustWind: chancePct must be 0..100');
+    if (!Number.isInteger(abs) || abs < 0 || abs > WIND_MAX_LEVEL)
+      throw new RangeError('GustWind: abs must be 0..5');
+    this.chancePct = chancePct;
+    this.abs = abs;
+  }
+
+  private roll(rng: Rng): number {
+    if (rng.int(0, 99) >= this.chancePct) return 0;
+    return rng.int(0, 1) === 0 ? -this.abs : this.abs;
+  }
+
+  onTurnStart(turn: number, rng: Rng): void {
+    if (turn <= this.lastTurn) throw new RangeError('GustWind: turns must increase');
+    this.current = this.lastTurn < 0 ? this.roll(rng) : this.nextLevel;
+    this.nextLevel = this.roll(rng);
+    this.lastTurn = turn;
+  }
+
+  accel(): Vec2 {
+    return { x: this.current * WIND_K, y: 0 };
+  }
+
+  gauge(): WindGauge {
+    return { level: this.current, vertical: 0, gust: this.current !== 0, next: this.nextLevel };
+  }
+}
+
+/**
+ * The twist levels' "one mid-level wind flip" (DR-051): from the first turn of round
+ * `flipRound` on, the horizontal wind of the inner field blows the other way. The flip is a
+ * turn-start change like any wind roll, and the gauge's `next` shows it a turn ahead.
+ */
+export class FlipWind implements WindField {
+  readonly inner: WindField;
+  readonly flipRound: number;
+  private turn = 0;
+
+  constructor(inner: WindField, flipRound: number) {
+    if (!Number.isInteger(flipRound) || flipRound < 2)
+      throw new RangeError('FlipWind: flipRound must be an integer ≥ 2');
+    this.inner = inner;
+    this.flipRound = flipRound;
+  }
+
+  /** −1 once the flip round has started, else +1. */
+  signAt(turn: number): 1 | -1 {
+    return roundOfTurn(turn) >= this.flipRound ? -1 : 1;
+  }
+
+  onTurnStart(turn: number, rng: Rng): void {
+    this.inner.onTurnStart(turn, rng);
+    this.turn = turn;
+  }
+
+  accel(x: number, y: number, tick: number): Vec2 {
+    const a = this.inner.accel(x, y, tick);
+    return { x: this.signAt(this.turn) * a.x, y: a.y };
+  }
+
+  gauge(tick?: number): WindGauge {
+    const g = this.inner.gauge(tick);
+    const out: WindGauge = { ...g, level: this.signAt(this.turn) * g.level };
+    if (g.next !== undefined) out.next = this.signAt(this.turn + 1) * g.next;
+    return out;
+  }
+}
+
 function field(f: WindFieldSpec): WindField {
   if (f.type === 'script') return new ScriptedWind(f.levels, f.thenAbs);
+  if (f.type === 'gust') return new GustWind(f.chancePct, f.abs);
   return new LevelWind({
     maxAbs: f.max,
     maxStep: f.step,
@@ -73,11 +164,11 @@ function field(f: WindFieldSpec): WindField {
   });
 }
 
-/** The wind of a level: its one field, or a composite of several (DR-032). */
+/** The wind of a level: its one field, or a composite of several (DR-032), flipped once if set. */
 export function levelWind(spec: LevelWindSpec): WindField {
   const fields = spec.fields.map(field);
-  if (fields.length === 1) return fields[0] as WindField;
-  return new CompositeWind(fields);
+  const wind = fields.length === 1 ? (fields[0] as WindField) : new CompositeWind(fields);
+  return spec.flipRound !== undefined ? new FlipWind(wind, spec.flipRound) : wind;
 }
 
 /** The largest |level| a level's wind can reach (for the reachability check). */
@@ -85,6 +176,7 @@ export function maxWindAbs(spec: LevelWindSpec): number {
   let sum = 0;
   for (const f of spec.fields) {
     if (f.type === 'level') sum += f.max;
+    else if (f.type === 'gust') sum += f.abs;
     else sum += Math.max(f.thenAbs, ...f.levels.map((v) => (v < 0 ? -v : v)));
   }
   return Math.min(5, sum);

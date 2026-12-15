@@ -17,6 +17,7 @@
  * - `suddenDeath`: per-level dew rounds (the Level 70 Preview, DR-070).
  * - `practice`: the Level 0 Part 1 rule data (DR-070).
  * - `notes`: authoring notes (stage hand-offs).
+ * - wind `gust` fields and `flipRound` (CP1 review A5; see src/levels/wind.ts).
  *
  * Pure: no Phaser.
  */
@@ -76,10 +77,14 @@ export type WindFieldSpec =
       fixedSign?: 1 | -1;
       start?: number;
     }
-  | { type: 'script'; levels: number[]; thenAbs: number };
+  | { type: 'script'; levels: number[]; thenAbs: number }
+  /** A DR-032 gust turn: `chancePct`% of turns blow ±`abs` for the whole turn. */
+  | { type: 'gust'; chancePct: number; abs: number };
 
 export interface LevelWindSpec {
   fields: WindFieldSpec[];
+  /** DR-051 twist "one mid-level wind flip": the wind blows the other way from this round on. */
+  flipRound?: number;
 }
 
 /** Ammo per team pool (DR-052, DR-072). Absent weapons are 0; "inf" is unlimited. */

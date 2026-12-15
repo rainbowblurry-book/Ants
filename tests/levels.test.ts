@@ -27,12 +27,12 @@ import { compileCells, compileMask, maskChecksum } from '../src/levels/compile.t
 import { groundY, levelGrid } from '../src/levels/match.ts';
 import type { LevelFile } from '../src/levels/schema.ts';
 import { type LoadedLevel, loadedLevel, registerLevel } from '../src/levels/store.ts';
-import { ScriptedWind } from '../src/levels/wind.ts';
+import { maxWindAbs, ScriptedWind } from '../src/levels/wind.ts';
 import { slotOf as matchSlotOf } from '../src/save/matchSlot.ts';
 import { Match } from '../src/sim/match.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { decodeRle, encodeRle, Material } from '../src/sim/terrain.ts';
-import { dropLandingY, TURN_START_TICKS_EARLY } from '../src/sim/turn.ts';
+import { dropLandingY, roundOfTurn, TURN_START_TICKS_EARLY } from '../src/sim/turn.ts';
 import { catalogMismatch, readMask } from '../tools/levelFiles.ts';
 import {
   checksumProblems,
@@ -182,6 +182,34 @@ describe('levels: Biome 1 data matches PLAN §6', () => {
     });
   }
 
+  for (const [id, first] of [
+    [7, 1],
+    [8, -1],
+  ] as const) {
+    it(`L${id} twist: the wind flips once, at the start of round 4 (DR-051, A5)`, () => {
+      const m = campaignMatch(levelDef(id) as NonNullable<ReturnType<typeof levelDef>>, false);
+      const w = m.wind;
+      const rng = Rng.fromString(`flip${id}`);
+      const seen: number[] = [];
+      const told: (number | undefined)[] = [];
+      for (let t = 0; t < 30; t++) {
+        w.onTurnStart(t, rng);
+        seen.push(w.gauge().level);
+        told.push(w.gauge().next);
+        expect(w.accel(100, 100, 0).x).toBe(w.accel(800, 300, 500).x);
+      }
+      // Rounds 1–3 (turns 0–5) blow one way, every later round the other; never calm.
+      for (const [t, v] of seen.entries()) {
+        expect(Math.abs(v)).toBeGreaterThanOrEqual(1);
+        expect(Math.abs(v)).toBeLessThanOrEqual(2);
+        expect(Math.sign(v)).toBe(roundOfTurn(t) < 4 ? first : -first);
+      }
+      // The gauge shows the flip a turn ahead.
+      expect(told.slice(0, -1)).toEqual(seen.slice(1));
+      expect(Math.sign(told[5] as number)).toBe(-first);
+    });
+  }
+
   it('L9 rest: 3 Seed Bundles (DR-051 coconut crates) and 3 Honey Drops (DR-048) fall in', () => {
     const m = campaignMatch(levelDef(9) as NonNullable<ReturnType<typeof levelDef>>, false);
     const drops = m.rules?.drops ?? [];
@@ -247,6 +275,44 @@ describe('levels: Level 0 data (DR-070)', () => {
     expect(seen[6]).toBe(seen[7]);
   });
 
+  it('Practice: the match wind is the file ScriptedWind, 0 → 2 → 4 then ±4 (C4)', () => {
+    const w = level0Match('practice', false).wind;
+    expect(w).toBeInstanceOf(ScriptedWind);
+    const sw = w as ScriptedWind;
+    expect([sw.levels, sw.thenAbs]).toEqual([[0, 2, 4], 4]);
+    const rng = Rng.fromString('c4');
+    const seen: number[] = [];
+    for (let t = 0; t < 10; t++) {
+      w.onTurnStart(t, rng);
+      seen.push(w.gauge().level);
+    }
+    expect(seen.slice(0, 6)).toEqual([0, 0, 2, 2, 4, 4]);
+    for (const v of seen.slice(6)) expect(Math.abs(v)).toBe(4);
+  });
+
+  it('Preview wind: Level 0 + a door-gust turn of ±3 on 35% of turns, telegraphed (A5, DR-070 cap)', () => {
+    const w = level0Match('preview', false).wind;
+    const rng = Rng.fromString('gust');
+    const seen: number[] = [];
+    const told: (number | undefined)[] = [];
+    const TURNS = 2000;
+    for (let t = 0; t < TURNS; t++) {
+      w.onTurnStart(t, rng);
+      const g = w.gauge();
+      seen.push(g.level);
+      told.push(g.next);
+      expect(g.gust).toBe(g.level !== 0);
+      // Constant within the turn: the bot's plan holds whenever it fires (OVR-021).
+      expect(w.accel(300, 200, 0).x).toBe(w.accel(700, 100, 999).x);
+    }
+    expect(told.slice(0, -1)).toEqual(seen.slice(1));
+    expect(new Set(seen)).toEqual(new Set([-3, 0, 3]));
+    const gusts = seen.filter((v) => v !== 0).length / TURNS;
+    expect(gusts).toBeGreaterThan(0.31);
+    expect(gusts).toBeLessThan(0.39);
+    expect(maxWindAbs(level(levelKey(0, 'preview')).file.wind)).toBe(3);
+  });
+
   it('Preview: 3 v 2 Porch Scouts at 60 HP, AI 70, all 6 weapons, 45 s, one attempt, dew round 10', () => {
     const d = level0Def('preview') as NonNullable<ReturnType<typeof level0Def>>;
     expect([d.playerAnts, d.rivalAnts, d.ai, d.timer, d.maxAttempts]).toEqual([3, 2, 70, 45, 1]);
@@ -266,6 +332,43 @@ describe('levels: Level 0 data (DR-070)', () => {
     expect([m.rules?.warnRound, m.rules?.dewFromRound]).toEqual([8, 10]);
     expect(m.rules?.drops).toEqual([{ round: 4, kind: 'honey', x: 250 }]);
     expect(level0PartOf(m.levelId)).toBe('preview');
+  });
+});
+
+/**
+ * Assert 9 pin (CP1 review A7/C2). The 200-seed Level 70 Preview odds (tests/preview-odds.test.ts)
+ * are too slow for the default suite, so the Preview data they were measured on is pinned here.
+ * Re-run PREVIEW_ODDS=1 when this changes:
+ *   PREVIEW_ODDS=1 npx vitest run tests/preview-odds.test.ts
+ * then update the numbers in that file's header and these two values.
+ */
+const PREVIEW_PIN = { mask: 'adf38cbe', play: '00beb59f' };
+
+/** FNV-1a of the Preview fields the odds depend on (terrain recipe, ants, bot, wind, kit, rules). */
+function previewPlayHash(f: LevelFile): string {
+  const play = {
+    terrain: f.terrain,
+    seed: f.seed,
+    bottom: f.bottom,
+    waterY: f.waterY,
+    spawns: f.spawns,
+    rival: f.rival,
+    wind: f.wind,
+    ammo: f.ammo,
+    pickups: f.pickups,
+    timer: f.timer,
+    kit: f.kit,
+    teamHp: f.teamHp,
+    suddenDeath: f.suddenDeath,
+  };
+  return maskChecksum(new TextEncoder().encode(JSON.stringify(play)));
+}
+
+describe('levels: the Level 70 Preview data is pinned for assert 9 (A7/C2)', () => {
+  it('re-run PREVIEW_ODDS=1 when this changes', () => {
+    const f = level(levelKey(0, 'preview')).file;
+    expect(f.checksum).toBe(PREVIEW_PIN.mask);
+    expect(previewPlayHash(f)).toBe(PREVIEW_PIN.play);
   });
 });
 

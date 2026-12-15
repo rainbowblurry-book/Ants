@@ -7,16 +7,16 @@
  * (public/levels/000-preview.json), 200 seeds. The player side must win 35–60%
  * of them; if not, DR-070 tunes the rival HP (50–70), never the bot.
  *
- * STATUS (stage 8, measured with this file): on the first stand-in Porch layout the AI-25
- * stand-in won 156 of 200 at 60 HP (0.78) and 154 of 200 at 70 HP (0.77). The stand-in layout
- * (only the layout: the bot, the AI indexes, the kit and the ammo are unchanged) now puts a
- * narrow HARD pot (64x120, x 700) in front of the rivals as cover in place of the third plank
- * gap (x 672), and moves the rivals from x 770/880 to 800/890: the
- * AI-25 stand-in wins 100 of 200 (0.500, 3 draws) at 60 HP, inside the band. The 200-seed assert
- * still runs only with PREVIEW_ODDS=1 (about 4 minutes; OVR-023 keeps it out of the 30 s ai-cap
- * budget). The always-on part below plays 10
- * seeds of the real Preview match to check the runner, the data and
- * determinism.
+ * STATUS (CP1 review fixes, measured with this file's seeds): on the stand-in Porch layout, now
+ * lifted 2 px for J50 and with the door gust (DR-032 gust turn, capped at 3 by DR-070: ±3 on 35%
+ * of turns), the AI-25 stand-in wins 98 of 200 (0.490, 2 draws) at 60 HP, inside the band. No
+ * retune was needed (the stage 8 calm layout gave 100 of 200).
+ *
+ * The 200-seed assert runs only with PREVIEW_ODDS=1 (about 4 minutes; OVR-023 keeps it out of
+ * the 30 s ai-cap budget). The always-on sentinel below plays the first 24 of those seeds
+ * (8 of 24 = 0.333 at this commit) in a wide band, so a change to the Preview data, the bot or
+ * the sim that moves the odds a long way fails the default suite. tests/levels.test.ts also pins
+ * the Preview recipe and mask checksum: re-run PREVIEW_ODDS=1 when it changes.
  */
 import { describe, expect, it } from 'vitest';
 import { runBotMatch } from '../src/ai/botMatch.ts';
@@ -35,15 +35,19 @@ function playSeed(i: number) {
   });
 }
 
+/** Always-on sentinel (CP1 review A7/C2): the first seeds of assert 9, a wide band. */
+const SENTINEL_SEEDS = 24;
+const SENTINEL_BAND = [0.25, 0.7] as const;
+
 describe('ai-cap assert 9: Level 70 Preview odds (DR-070, OVR-023)', () => {
-  it('the Preview match plays out headless, deterministically, with the level data', () => {
+  it(`sentinel: the Preview plays out headless and deterministically, and an AI-${NEW_PLAYER} stand-in wins ${SENTINEL_BAND[0] * 100}–${SENTINEL_BAND[1] * 100}% of ${SENTINEL_SEEDS} seeds`, () => {
     const def = level0Def('preview');
     expect(def?.ai).toBe(70);
     const cfg = level0Match('preview', false, 'preview-odds:0');
     expect(cfg.ants.filter((a) => a.team === 1).map((a) => a.hp)).toEqual([60, 60]);
     let wins = 0;
     const first = playSeed(0);
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < SENTINEL_SEEDS; i++) {
       const r = i === 0 ? first : playSeed(i);
       expect(r.result).not.toBeNull();
       expect(r.timeouts).toBe(0);
@@ -51,8 +55,13 @@ describe('ai-cap assert 9: Level 70 Preview odds (DR-070, OVR-023)', () => {
       if (r.result?.winner === 0) wins++;
     }
     expect(playSeed(0).stateHash).toBe(first.stateHash);
-    console.info(`preview odds (10 seeds): the AI-${NEW_PLAYER} stand-in won ${wins}/10`);
-  }, 60_000);
+    console.info(
+      `preview odds (${SENTINEL_SEEDS} seeds): the AI-${NEW_PLAYER} stand-in won ${wins}`,
+    );
+    // A drift this far means the 200-seed assert 9 must be re-run (PREVIEW_ODDS=1).
+    expect(wins / SENTINEL_SEEDS).toBeGreaterThanOrEqual(SENTINEL_BAND[0]);
+    expect(wins / SENTINEL_SEEDS).toBeLessThanOrEqual(SENTINEL_BAND[1]);
+  }, 120_000);
 
   it.runIf(process.env.PREVIEW_ODDS === '1')(
     `9. an AI-${NEW_PLAYER} stand-in wins ${BAND[0] * 100}–${BAND[1] * 100}% of ${SEEDS} seeds`,

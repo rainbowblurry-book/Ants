@@ -25,7 +25,10 @@
     { "team": 1, "x": 890 }
   ],
   "rival": { "colony": "leafcutter-louts", "ai": 8 },
-  "wind": { "fields": [{ "type": "level", "max": 2, "step": 1, "every": 1 }] },
+  "wind": {
+    "fields": [{ "type": "level", "max": 2, "step": 1, "every": 1, "min": 1, "fixedSign": -1 }],
+    "flipRound": 4
+  },
   "zones": [],
   "ammo": { "seed": "inf", "dewdrop": 3 },
   "pickups": [],
@@ -39,6 +42,6 @@
   "maxAttempts": null,
   "boss": null,
   "notes": [
-    "DR-051 twist: \"one mid-level wind flip\" is not built. The wind DRs (DR-031, DR-032) define no flip field or timing; this level plays the plain Jungle Home wind."
+    "DR-051 twist \"one mid-level wind flip\" (PLAN §6 rows 7-8, CP1 review A5): the Jungle Home Level field (max 2, step 1, every turn) keeps one direction (left, magnitude 1..2 so the flip is always seen) for rounds 1-3 and blows the other way from round 4 on (flipRound 4: par 6, so the second half). It changes at a turn start and the gauge telegraphs it a turn ahead."
   ]
 }
