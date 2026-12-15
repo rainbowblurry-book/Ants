@@ -32,7 +32,7 @@ import { slotOf as matchSlotOf } from '../src/save/matchSlot.ts';
 import { Match } from '../src/sim/match.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { decodeRle, encodeRle, Material } from '../src/sim/terrain.ts';
-import { TURN_START_TICKS_EARLY } from '../src/sim/turn.ts';
+import { dropLandingY, TURN_START_TICKS_EARLY } from '../src/sim/turn.ts';
 import { catalogMismatch, readMask } from '../tools/levelFiles.ts';
 import {
   checksumProblems,
@@ -182,10 +182,14 @@ describe('levels: Biome 1 data matches PLAN §6', () => {
     });
   }
 
-  it('L9 rest: 3 pickups fall in (DR-051 coconut crates, DR-048 drops)', () => {
+  it('L9 rest: 3 Seed Bundles (DR-051 coconut crates) and 3 Honey Drops (DR-048) fall in', () => {
     const m = campaignMatch(levelDef(9) as NonNullable<ReturnType<typeof levelDef>>, false);
-    expect(m.rules?.drops).toHaveLength(3);
-    expect(m.rules?.drops?.every((d) => d.kind === 'seeds')).toBe(true);
+    const drops = m.rules?.drops ?? [];
+    expect(drops.filter((d) => d.kind === 'seeds')).toHaveLength(3);
+    // DR-048: "L9 rest levels get 3" Honey Drops.
+    expect(drops.filter((d) => d.kind === 'honey').map((d) => d.round)).toEqual([2, 5, 8]);
+    // Each lands on dry ground (none is lost on the way down).
+    for (const d of drops) expect(dropLandingY(m.terrain, d.x)).not.toBeNull();
   });
 
   it('L10 boss: Big Mama Leafy has 300 HP and 1 escort; a Seed Bundle every 3rd round', () => {
