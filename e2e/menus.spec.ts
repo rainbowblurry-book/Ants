@@ -404,6 +404,10 @@ test.describe('dismissing a resume card only closes it (CP0 fix 1)', () => {
     await scene(page, 'levelSelect');
     await tapId(page, 'node1', false); // the saved level's card
     await expect.poll(async () => (await facts(page)).selected).toBe(1);
+    // The tap rebuilds the card (and its Play) on the next frame: let it settle first.
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))),
+    );
     await tapId(page, 'play', false); // Play on the saved level → Resume card
     await expect
       .poll(async () => page.evaluate(() => window.__menu?.ids().includes('modal-cancel')))
