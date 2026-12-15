@@ -10,12 +10,12 @@ import {
   canRestart,
   isPreviewSlot,
   level0AutoOpen,
-  levelOneStep,
   level0Panel,
   level0Sign,
+  levelOneStep,
   nextShown,
-  playerTurnsDone,
   PREVIEW_SLOT_ID,
+  playerTurnsDone,
   previewIntro,
   previewNumbers,
   settlePractice,
@@ -244,7 +244,7 @@ describe('Level 0 Preview: one try, the cards and the rewards (DR-070, DR-153, D
     expect(isPreviewSlot(undefined)).toBe(false);
   });
 
-  it('Skip, Not now and Let\'s go lead to the Level 1 flow: the comic first if unseen (DR-153)', () => {
+  it("Skip, Not now and Let's go lead to the Level 1 flow: the comic first if unseen (DR-153)", () => {
     const save = freshSave();
     expect(levelOneStep(save)).toEqual({
       scene: 'comic',
