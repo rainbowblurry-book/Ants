@@ -4,24 +4,35 @@
  *
  * Reveal: goal rows at 450, 800 and 1150 ms, buttons live at 1500 ms; a tap, Space or Enter
  * before that jumps to the end and is consumed. Enter is Next (the first Enter only skips),
- * Esc is Map, R is Retry. Not built yet (stage 8 and later): rewards (the reward row shows
- * "Your best…"), the weapon card, the boss sequence and the biome-complete card, and the
- * hero ant's trinket. Rewards are saved at Results start by the Battle hand-off (DR-140).
+ * Esc is Map, R is Retry. Stage 8: the reward row (RewardRow, DR-141) starts when the card goes
+ * live, the Pollen weapon card (DR-142) shows first on L10, the hero wears ant 0's trinket
+ * (DR-162) and plays its dance once (DR-164). Not built yet (stage 9): the boss sequence and
+ * the biome-complete card. Rewards are saved when the match is decided (matchEnd.ts, DR-140).
  */
-import { BUILT_LEVELS } from '../game/campaign';
+
+/** STAND-IN trinket anchor on the hero (DR-162): just outside the sprite, until the ant art has per-frame anchors. */
+const HERO_ANCHOR = { x: 170, y: 214 };
+
+import { BUILT_LEVELS, levelDef } from '../game/campaign';
 import { type CampaignResult, type ResultData, SCENE, type VersusResult } from '../game/flow';
 import { lossOffer, nextLevel, tipFor } from '../game/results';
+import { type Grant, goldId, plainId, WEAPON_REWARDS } from '../game/rewards';
 import { newMatchSeed } from '../game/setupRules';
 import { t } from '../i18n';
 import { Goal, recordSkip } from '../save/schema';
 import { image } from '../ui/assets';
 import { JellyBox, Panel } from '../ui/components';
+import { playDance } from '../ui/dance';
 import { MenuScene } from '../ui/menu';
 import { motionMs, reducedMotion } from '../ui/motion';
+import { NicknamePicker } from '../ui/NicknamePicker';
 import type { BackSource, NavAction, SceneKey } from '../ui/nav';
+import { RewardRow, type RewardState } from '../ui/RewardRow';
 import { attachSaveStatus } from '../ui/saveStatus';
+import { trinketIcon } from '../ui/standins';
 import { BitmapLabel, bodyFit } from '../ui/text';
 import { type ColorToken, color, cssColor } from '../ui/theme';
+import { openWeaponCard } from '../ui/WeaponCard';
 
 export const RESULTS_KEY = 'results';
 
@@ -41,6 +52,10 @@ export class Results extends MenuScene {
   private reveal: Phaser.GameObjects.GameObject[][] = [];
   private buttons: Phaser.GameObjects.Container[] = [];
   private revealed = 0;
+  private rewards: RewardRow | null = null;
+  private hero: Phaser.GameObjects.Image | null = null;
+  private heroTrinket: Phaser.GameObjects.Container | null = null;
+  private pollenCard = false;
 
   constructor() {
     super(RESULTS_KEY);
@@ -52,6 +67,10 @@ export class Results extends MenuScene {
     this.reveal = [];
     this.buttons = [];
     this.revealed = 0;
+    this.rewards = null;
+    this.hero = null;
+    this.heroTrinket = null;
+    this.pollenCard = false;
     this.host.arrive('results', 'set');
     if (this.res.kind === 'campaign') this.buildCampaign(this.res);
     else this.buildVersus(this.res);
@@ -86,7 +105,8 @@ export class Results extends MenuScene {
   private victory(r: CampaignResult): void {
     new Panel(this, { x: 140, y: 40, w: 680, h: 448 });
     this.title(t('results.victory'), 480, 84, 600);
-    image(this, 244, 284, 'ant.hero.blue.cocky').setDisplaySize(128, 160);
+    this.hero = image(this, 244, 284, 'ant.hero.blue.cocky').setDisplaySize(128, 160);
+    this.wearTrinket(r);
     const goalRows: [number, string][] = [
       [Goal.WON, t('results.goalWon')],
       [Goal.NO_KO, t('results.goalNoKo')],
@@ -109,18 +129,22 @@ export class Results extends MenuScene {
       for (const p of parts) (p as Phaser.GameObjects.Image).setAlpha(0);
       this.reveal.push(parts);
     });
-    // The reward row: stage 8 brings rewards; until then it shows the best.
+    // The reward row (DR-141); with nothing new it shows the best (DR-140), so nothing shifts.
     const box = new JellyBox(
       this,
       { x: 164, y: 296, w: 632, h: 72 },
       { fill: 'secondary', shade: 'secondary-shade', radius: 16, shadowY: 4 },
     );
-    const text = r.newBest
-      ? `${t('results.newBest')} ${t('results.best', { acorns: r.bestAcorns, turns: r.bestTurns })}`
-      : t('results.best', { acorns: r.bestAcorns, turns: r.bestTurns });
-    const best = bodyFit(this, 188, 316, text, 'body', cssColor.ink, 584, 2);
     void box;
-    void best;
+    const grants = r.rewards ?? [];
+    this.facts.rewards = grants.map((g) => g.id);
+    this.facts.rewardState = 'none';
+    if (grants.length === 0) {
+      const text = r.newBest
+        ? `${t('results.newBest')} ${t('results.best', { acorns: r.bestAcorns, turns: r.bestTurns })}`
+        : t('results.best', { acorns: r.bestAcorns, turns: r.bestTurns });
+      bodyFit(this, 188, 316, text, 'body', cssColor.ink, 584, 2);
+    } else this.buildRewards(r, grants);
     const next = nextLevel(r.level, BUILT_LEVELS);
     this.addButton('map', { x: 164, y: 392, w: 176, h: 72 }, t('results.map'), 'secondary', () =>
       this.toMap(),
@@ -137,6 +161,91 @@ export class Results extends MenuScene {
         ? this.toMap()
         : this.goTo(SCENE.battle, { kind: 'campaign', level: next }, 'replace'),
     );
+  }
+
+  /** Ant 0's trinket on the hero (DR-162); the one that is about to fly in is not shown yet. */
+  private wearTrinket(r: CampaignResult, hide?: string): void {
+    this.heroTrinket?.destroy();
+    this.heroTrinket = null;
+    const worn = this.svc.save.wardrobe['0']?.trinket ?? null;
+    if (!worn || worn === hide) return;
+    void r;
+    this.heroTrinket = trinketIcon(this, worn, 28);
+    this.heroTrinket.setPosition(HERO_ANCHOR.x, HERO_ANCHOR.y);
+  }
+
+  private buildRewards(r: CampaignResult, grants: Grant[]): void {
+    const flying = grants.find((g) => g.kind === 'trinket' && g.fresh);
+    const wornNow = this.svc.save.wardrobe['0']?.trinket ?? null;
+    if (flying && wornNow === (flying.gold ? goldId(flying.id) : flying.id))
+      this.wearTrinket(r, wornNow ?? undefined);
+    const n = levelDef(r.level)?.playerAnts ?? 2;
+    this.pollenCard = grants.some((g) => g.id === 'weapon.pollen');
+    this.rewards = new RewardRow(this, {
+      level: r.level,
+      grants,
+      focus: this.focus,
+      nav: this.host.nav,
+      anchor: HERO_ANCHOR,
+      onLanded: () => this.wearTrinket(r),
+      onPick: () =>
+        NicknamePicker.open(this, {
+          focus: this.focus,
+          nav: this.host.nav,
+          svc: this.svc,
+          slots: Array.from({ length: n }, (_, i) => i),
+          onClose: () => this.rewards?.pickerClosed(),
+        }),
+      onAlbum: (page) => this.goTo(SCENE.album, { page, from: 'results' }, 'forward'),
+      onState: (st: RewardState, i: number) => {
+        this.facts.rewardState = st;
+        this.facts.rewardIndex = i;
+      },
+    });
+  }
+
+  /** At 1500 ms: the weapon card first (L10), else the row; the hero's dance plays once (DR-164). */
+  private startRewards(): void {
+    if (this.res.kind !== 'campaign' || !this.res.won) return;
+    const r = this.res;
+    const dance = this.svc.save.wardrobe['0']?.dance;
+    if (dance && this.hero)
+      playDance(
+        this,
+        this.hero,
+        dance,
+        { rest: 'ant.hero.blue.cocky', peak: 'ant.hero.blue.win' },
+        this.hero.scaleX,
+      );
+    if (!this.rewards) return;
+    const pollen = this.pollenCard
+      ? (r.rewards ?? []).find((g) => g.id === 'weapon.pollen')
+      : undefined;
+    if (!pollen) {
+      this.rewards.start();
+      return;
+    }
+    const w = WEAPON_REWARDS[plainId(pollen.id) as 'weapon.pollen'];
+    this.facts.weaponCard = true;
+    openWeaponCard(this, {
+      weapon: w,
+      focus: this.focus,
+      nav: this.host.nav,
+      autoMs: 2800,
+      onClose: (res) => {
+        this.facts.weaponCard = false;
+        this.rewards?.start();
+        if (res === 'try') this.tryWeaponNext(w);
+      },
+    });
+  }
+
+  /** "Try it" on the Pollen card: Level 11 with the weapon pre-selected (DR-142). */
+  private tryWeaponNext(w: 'dewdrop' | 'pollen'): void {
+    if (this.res.kind !== 'campaign') return;
+    const next = nextLevel(this.res.level, BUILT_LEVELS);
+    if (next === null) return;
+    this.goTo(SCENE.battle, { kind: 'campaign', level: next, weapon: w }, 'replace');
   }
 
   private defeat(r: CampaignResult, offer: 'none' | 'tip' | 'offer'): void {
@@ -361,6 +470,7 @@ export class Results extends MenuScene {
         this.hit.next ? 'next' : this.hit.rematch ? 'rematch' : this.hit.retry ? 'retry' : 'map',
       );
       this.facts.live = true;
+      this.startRewards();
     });
   }
 
