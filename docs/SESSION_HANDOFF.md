@@ -1,5 +1,5 @@
 # Handoff: ANTS! build → stage 8 on main (CP1 closed); CP2 (stage 9 batch 1) gate in progress
-Seq: 23 | Date: 2026-12-15 | Branch@commit: main @881750b (= stage 8; CI on main + Pages deploy were running) · build/stage-09-biomes @7ce529c+this handoff (CP2: CI time-out fix + boss screenshots + cleanup audit; review not started) · audio/stage-10 @9ab6bbd | Status: PAUSED by the owner to keep a buffer before the weekly usage limit; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume). Owner warned the weekly usage limit is close: keep work lean, no subagents unless needed, checkpoint often.
+Seq: 23 | Date: 2026-12-15 | Branch@commit: main @881750b (= stage 8; CI + Pages deploy GREEN, live) · build/stage-09-biomes @7ce529c+this handoff (CP2: CI time-out fix + boss screenshots + cleanup audit; review not started) · audio/stage-10 @9ab6bbd | Status: PAUSED by the owner to keep a buffer before the weekly usage limit; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume). Owner warned the weekly usage limit is close: keep work lean, no subagents unless needed, checkpoint often.
 Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
 Active session: https://claude.ai/code/session_01MKXPHXSHyGD8xhgZQHbrYU. The hourly self-nudge (trig_01CsA2ddotqh3WCWDJSmQkxc) is DISABLED by the owner's request (2026-12-15).
 
@@ -8,9 +8,9 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 
 ## State
 - **Resume point (everything is on GitHub):**
-  - `main` @881750b: stage 8 (CP1) fast-forwarded and pushed 2026-12-15 ~20:25 UTC. Branch CI on 881750b was fully green (test + 3 e2e). The main-branch CI run (then the Pages `deploy` job) was still running at this handoff: check `gh api "repos/rainbowblurry-book/Ants/actions/runs?branch=main&per_page=1"` and the live site.
+  - `main` @881750b: stage 8 (CP1) fast-forwarded and pushed 2026-12-15 ~20:25 UTC. Branch CI on 881750b was fully green (test + 3 e2e). Main CI (test, 3 e2e, build, deploy) GREEN; stage 8 is live.
   - Stage 8 checklist published: https://claude.ai/artifact/2piUkvfAjBce7TecpxWayV (slug 0ec2a86e-1731-4394-9e14-9afa9ed97d08, db declared). C-08 added to TODO.md and PROGRESS "Next step" → CP2, both committed on stage 9 (d18f562), not on main, so stage 9 can still fast-forward onto main.
-  - `build/stage-09-biomes` @7ce529c: CI on 25bf5db had 3 e2e green but `test` red on two time-outs: ai-cap CPU budget read 31.3 s (> 30 s, PLAN §10) and the L10 boss bot-match test passed the 5 s default. Alone the ai-cap suite takes ~19 s (stage 8: ~22 s), so the bot is not slower; cause = CPU contention beside the new boss tests. Fix 5ad6201: `npm test` runs `vitest run --exclude tests/ai-cap.test.ts && vitest run tests/ai-cap.test.ts` (budget unchanged); the boss bot-match test got a 20 s limit. Local: tsc, lint (212), unit 881 + 27 passed / 1 skipped. Its CI was not checked yet.
+  - `build/stage-09-biomes` @7ce529c: CI on 25bf5db had 3 e2e green but `test` red on two time-outs: ai-cap CPU budget read 31.3 s (> 30 s, PLAN §10) and the L10 boss bot-match test passed the 5 s default. Alone the ai-cap suite takes ~19 s (stage 8: ~22 s), so the bot is not slower; cause = CPU contention beside the new boss tests. Fix 5ad6201: `npm test` runs `vitest run --exclude tests/ai-cap.test.ts && vitest run tests/ai-cap.test.ts` (budget unchanged); the boss bot-match test got a 20 s limit. Local: tsc, lint (212), unit 881 + 27 passed / 1 skipped. CI on 5ad6201: test + all 3 e2e GREEN (later commits are docs only, CI skips them).
   - Boss screenshots (HANDOFF stage 9 acceptance) saved: `ToUser/checklists/stage-09-boss-L10/L20/L30-telegraph.png` (one-off Playwright script; each boss loads, cues its trick, no page errors). Noted from the shots, for the review: Biomes 2–3 use the same sky and terrain colours as Biome 1 (terrain palette is still a placeholder); the boss ant looks the same as its escorts (placeholder art); the L30 smoke column is not visible in the shot.
   - Full local e2e for stage 9 was NOT rerun (CI e2e on 25bf5db was green on all 3 projects, incl. `e2e/boss.spec.ts`), to save usage.
   - `wip/cp2-boss-loop` @4803150: redundant; the owner may delete it (push --delete gets HTTP 403).
@@ -50,10 +50,9 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - `levels:validate` / `levels:sheet` need `node --experimental-transform-types`.
 
 ## Next steps (only after the owner's go-ahead)
-1. Check main's CI + Pages deploy for 881750b (see State). If red, read the job log.
-2. CP2 gate on `build/stage-09-biomes`: check CI on the latest commit (test must be green now). Then the 2-reviewer focused review (costly: subagents; ask the owner first if the usage limit is close), fix, CI green, ff-merge to main.
-3. Integrate `audio/stage-10` at the CP2 boundary; add a listen test to the next checklist.
-4. Then CP3 (biomes 4–5) per ROADMAP.
+1. CP2 gate on `build/stage-09-biomes` (CI already green on 5ad6201): the 2-reviewer focused review (costly: subagents; ask the owner first if the usage limit is close), fix, CI green, ff-merge to main.
+2. Integrate `audio/stage-10` at the CP2 boundary; add a listen test to the next checklist.
+3. Then CP3 (biomes 4–5) per ROADMAP.
 
 ## Key files & links
 - `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-045 last logged).
