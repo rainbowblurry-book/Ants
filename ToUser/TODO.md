@@ -10,7 +10,7 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 |---|---|---|---|
 | Q-18 | Seed Bundle on Levels 9–10: give Pollen or not? | pick | stage 9 |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
-| R-09 | Ant redraw: approve the new ants in the game (Gate C) | review | final ant art |
+| R-09 | Ant redraw: check the new ants on your phone (Gate C) | check | final ant art |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | R-02 | Phone speed check (ms) | check | stage 13 |
 
@@ -29,7 +29,8 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 - **What it is:** play through the new menus (Title, Level Select, Two-player Setup, Results, Settings, Pause) on your phone and mark each test. It also carries the stage 6 tests that didn't save (T09, T14, T16–T20) and two small picks (D17 team name presets, D18 Results capitals). Your marks save on the page; if saving fails, use **Copy my answers** and paste them in the chat.
 
 ### R-09 · Ant redraw (your D16 answer)
-- **Status:** open, **Gate C is ready for your review.** You chose Little Adventurer 2.0 (DR-007b), passed Gate A, and approved the 24-frame set as a development candidate at Gate B. The set is now in the real atlas on `build/stage-12-art`.
+- **Status:** open, **waiting for your phone check.** You chose Little Adventurer 2.0 (DR-007b), passed Gate A, and approved the 24-frame set as a development candidate at Gate B. The set is in the real atlas on `build/stage-12-art`, with CI green. You passed the Gate C visual review on 2026-12-16, and the art is frozen.
+- **Phone check:** the branch is not on GitHub Pages, because it isn't merged or deployed on its own. Check it once it reaches `main` after the stage 9 and 10 review, or earlier on a build you run yourself.
 - **What to look at:** `ToUser/checklists/ant-v2-gate-c/REPORT.md`, with desktop and phone screenshots of real battles using the new ants.
 - **Your answer:** approve the integrated result, or name the frames to change. Only your approval sets `ANT_ART_APPROVED = true`, with a Status line on DR-007b in the same commit.
 - **Answer:**

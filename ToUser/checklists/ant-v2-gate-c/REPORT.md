@@ -1,6 +1,6 @@
 # R-09 Gate C: the Little Adventurer 2.0 ants in the real game
 
-**Status:** ready for the owner's review. `ANT_ART_APPROVED` is still `false`. This is not final approval.
+**Status:** the owner's visual review passed on 2026-12-16 ("Gate C looks good"). The art is frozen: no more art changes. `ANT_ART_APPROVED` stays `false` until the owner checks the integrated game on their own phone. This is not final approval.
 **Branch:** `build/stage-12-art`, made from `claude/determined-heisenberg-cilspz`, which is `main` (881750b) plus the R-09 commits. No history was rewritten.
 
 ## What changed
@@ -36,7 +36,11 @@ All shots come from `npm run build` on this branch, served by `vite preview`, wi
   - The colour-literal scan now covers `art/ants-v2`.
 - **Asset build and production build:** OK.
 - **End-to-end** (Playwright, all 4 projects): 209 passed, 4 skipped (tests written to run only on certain screen sizes), 0 failed, in 36 minutes.
-- **Merges:** this branch merges with `build/stage-09-biomes` and `build/stage-10-audio` without conflicts (`git merge-tree`).
+- **GitHub Actions** on `d6974ec` (https://github.com/rainbowblurry-book/Ants/actions/runs/49799393852): all green.
+  - test: success.
+  - e2e on desktop-1280x720, phone-844x390 and phone-667x375: success.
+  - build and deploy: skipped. They run only on `main`, so nothing was deployed.
+- **Merges:** with `build/stage-09-biomes` and `build/stage-10-audio`, only the `ToUser/TODO.md` summary table conflicts, because neighbouring rows were added on both sides. Keep both. All code merges cleanly (`git merge-tree`).
 
 ## What to look at
 1. **Size in play:** the ants read clearly at 88×63 on desktop and at about 61 px on phones. On 667×375 the side pose still reads as a capped ant with a badge and a face.

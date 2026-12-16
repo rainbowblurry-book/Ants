@@ -10,13 +10,17 @@
 
 ## Build log
 
-### Stage 12 (part) · R-09 ant redraw, Gates A–C — integrated 2026-12-16, waiting for owner approval
+### Stage 12 (part) · R-09 ant redraw, Gates A–C — integrated 2026-12-16, CI green, waiting for the owner's phone check
 Branch `build/stage-12-art`, from `claude/determined-heisenberg-cilspz` (`main` 881750b plus the R-09 commits). The unmerged stage 9 and 10 branches merge with it without conflicts.
 
 - **Gates A and B** (DR-007b): the Little Adventurer 2.0 master and the full 24-frame set, drawn by `tools/draw-ants-v2.ts` with its own palette `art/ants-v2/palette.json`. The owner approved the set as a development candidate; Gate B revision 2 fixed the cocky eyes, the back-flip and the hero lose hands. DR-007c records the owner's permission for original, commercially compliant AI-assisted art; C11 records the verified OpenAI Europe terms.
 - **Gate C:** the manifest's ant sources point at `art/ants-v2/`, and `tools/build-ui.ts` resolves the ant-only colours first. The keys, frames, origins and hurtboxes are unchanged, and a test pins them. The renderer is unchanged. The old `art/ants/` set stays on disk until approval.
 - **Checks:** lint, typecheck, unit tests (847 passed, 1 skipped), assets and the build pass; e2e 209 passed, 4 skipped. Real-gameplay screenshots at 3 sizes: `ToUser/checklists/ant-v2-gate-c/`.
-- **Open:** the owner's approval (R-09 / D16), which flips `ANT_ART_APPROVED`. The rest of stage 12 (weapon, pickup and trinket art, the trinket anchor and overlap test) is still to do.
+- **CI:** green on `d6974ec` (https://github.com/rainbowblurry-book/Ants/actions/runs/49799393852): test, e2e on desktop-1280x720, phone-844x390 and phone-667x375. Build and deploy are skipped on `build/**` branches, so nothing was deployed.
+- **Owner (2026-12-16):** Gate C looks good in the visual review. No more art changes and no scope growth. `ANT_ART_APPROVED` stays `false` until the owner checks the integrated game on their own phone.
+- **Branch rules:** `build/stage-12-art` is kept as it is. It is not merged into `main` and not deployed on its own. It goes to `main` after the stage 9 and 10 branches have their independent review and merge.
+- **Known merge conflict:** with `build/stage-09-biomes` and `build/stage-10-audio`, only the summary table in `ToUser/TODO.md` conflicts (neighbouring rows: Q-19 and C-08 there, the R-09 row here). Keep both sides. All code and the other docs merge cleanly (`git merge-tree`).
+- **Open:** the owner's phone check and approval (R-09 / D16), which flips `ANT_ART_APPROVED` and adds a Status line to DR-007b. The rest of stage 12 (weapon, pickup and trinket art, the trinket anchor and overlap test) is still to do.
 
 ### Stage 8 · M2 campaign slice (HARD) — built and reviewed 2026-12-15
 Branch `build/stage-08-campaign`. Built by parallel subagents (sim and bot changes; levels, compiler and validator; rewards and screens; Level 0 and the HUD), a 6-lens review by three Opus reviewers, and three fix batches (sim and data; screens; HUD, Level 0 and Dot cards).
