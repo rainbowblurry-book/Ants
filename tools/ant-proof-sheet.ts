@@ -1,10 +1,9 @@
 /**
  * QA contact sheet for the Little Adventurer 2.0 ant set (R-09, Gate B).
  *
- *   node tools/ant-proof-sheet.ts   writes ToUser/checklists/ant-v2-gate-b/qa-sheet.png,
- *                                   ToUser/checklists/ant-v2-gate-b/hero-preview.png,
- *                                   ToUser/checklists/ant-v2-gate-b/png/<frame>-<size>.png and
- *                                   ToUser/checklists/ant-v2-gate-b/svg/<frame>.svg
+ *   node tools/ant-proof-sheet.ts [folder]   writes ToUser/checklists/<folder>/qa-sheet.png,
+ *                                            hero-preview.png, png/<frame>-<size>.png and
+ *                                            svg/<frame>.svg (default folder: ant-v2-gate-b-rev2)
  *
  * Every true-size sample comes from a real raster, made the way the game
  * makes it: tools/build-ui.ts resolves the tokens and resvg rasterises the
@@ -32,8 +31,13 @@ import { ANT_V2_DIR, antArtV2, resolveAntV2 } from './draw-ants-v2.ts';
 import { loadTheme, resolveSemanticColors } from './gen-theme.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-/** Its own folder: the committed Gate A evidence and review snapshots are never overwritten. */
-export const REVIEW_DIR = join(root, 'ToUser', 'checklists', 'ant-v2-gate-b');
+/**
+ * Output folder under ToUser/checklists: the first argument, else the current
+ * review round. Each round gets its own folder, so committed review evidence
+ * (Gate A, Gate B) is never overwritten.
+ */
+const OUT_ARG = process.argv[1]?.endsWith('ant-proof-sheet.ts') ? process.argv[2] : undefined;
+export const REVIEW_DIR = join(root, 'ToUser', 'checklists', OUT_ARG ?? 'ant-v2-gate-b-rev2');
 export const SHEET_PATH = join(REVIEW_DIR, 'qa-sheet.png');
 
 export interface Raster {
@@ -283,7 +287,7 @@ async function main(): Promise<void> {
   c.text(
     20,
     y,
-    'ANTS! Little Adventurer 2.0 · Gate B, the complete set (24 frames) · NOT APPROVED (ANT_ART_APPROVED = false)',
+    'ANTS! Little Adventurer 2.0 · the complete set (24 frames), Gate B revision 2 · NOT APPROVED (ANT_ART_APPROVED = false)',
     20,
     700,
   );

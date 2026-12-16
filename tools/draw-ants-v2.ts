@@ -451,6 +451,8 @@ interface SideSpec {
   /** Turns the whole ant, e.g. the back-flip. */
   whole?: string;
   stars?: boolean;
+  /** Motion arcs around the ant (the back-flip), drawn behind it and not turned with it. */
+  spin?: boolean;
 }
 
 const leg = (id: string, hip: Pt, knee: Pt, ankle: Pt, toe: 1 | -1, footY?: number): LegDef =>
@@ -492,6 +494,8 @@ const TUCK: SideSpec['legs'] = {
 };
 // KO: the body sinks 6 px and the legs splay out flat; the feet stay on the ground.
 const KO_DROP = 6;
+/** The back-flip's turning centre in the side frame. */
+const FLIP_C: Pt = [80, 47];
 const SPLAY: SideSpec['legs'] = {
   far: [
     leg('walking-leg-rear-far', [65, 66 + KO_DROP], [47, 82], [28, 93], -1),
@@ -655,7 +659,10 @@ const SIDE_POSE: Record<SidePoseV2, SideSpec> = {
   flip: {
     legs: TUCK,
     face: 'flip',
-    whole: 'translate(70 60) rotate(-18) scale(0.92) translate(-70 -60)',
+    // Turned well past upright (head back and down, feet up), so the one frame reads as
+    // mid-flip; two motion arcs carry the turn. The renderer still only swaps frames.
+    whole: `translate(${FLIP_C[0]} ${FLIP_C[1]}) rotate(-135) scale(0.84) translate(-72 -60)`,
+    spin: true,
     antennae: {
       far: [
         [-7, -22],
@@ -887,6 +894,28 @@ function dizzyStars(cx: number, cy: number, rx: number, ry: number, sr: number, 
   );
 }
 
+/**
+ * Two curved motion arcs around the flipping ant (a cartoon spin cue). Each arc
+ * has a shorter companion streak inside it; round caps, ink, the rim around it.
+ */
+function flipArcs(): string {
+  const c = FLIP_C;
+  const at = (rx: number, ry: number, deg: number): Pt => {
+    const a = (deg * Math.PI) / 180;
+    return [c[0] + rx * Math.cos(a), c[1] + ry * Math.sin(a)];
+  };
+  const arc = (rx: number, ry: number, a0: number, a1: number, w: number) =>
+    `<path d="M${P(at(rx, ry, a0))} A${rx} ${ry} 0 0 0 ${P(at(rx, ry, a1))}" fill="none" ${inked(w)}/>`;
+  // Counter-clockwise, as a back-flip turns for an ant facing right.
+  return g(
+    'flip-arcs',
+    arc(54, 42, 75, 25, 3.2) +
+      arc(47, 36, 62, 34, 2.2) +
+      arc(54, 42, 255, 205, 3.2) +
+      arc(47, 36, 242, 214, 2.2),
+  );
+}
+
 const tf = (tr: string | undefined, s: string) => (tr ? `<g transform="${tr}">${s}</g>` : s);
 
 function sideSvg(team: Team, pose: SidePoseV2): string {
@@ -931,7 +960,7 @@ function sideSvg(team: Team, pose: SidePoseV2): string {
   return wrap(
     SIDE_FRAME,
     `side ${pose}, ${team}`,
-    `<g transform="${fit}">${rim(tf(spec.whole, parts.join('')), SIDE_RIM)}</g>`,
+    `<g transform="${fit}">${rim((spec.spin ? flipArcs() : '') + tf(spec.whole, parts.join('')), SIDE_RIM)}</g>`,
   );
 }
 
@@ -968,7 +997,12 @@ const xEye = (id: string, cx: number, cy: number, rx: number, ry: number, t: num
   );
 };
 
-/** An open eye with a body-coloured upper lid across it (smug, half-lidded). */
+/**
+ * A half-closed eye (smug): the open eye, then a body-coloured upper lid that
+ * follows the top of the eye and ends in a soft downward curve, inked along its
+ * whole edge. The lid covers the top of the eye's own ring, so there is no
+ * full circle and no straight bar (which read as glasses).
+ */
 function lidEye(
   id: string,
   cx: number,
@@ -979,15 +1013,18 @@ function lidEye(
   lid: number,
   t: number,
 ): string {
-  const clip = `${id}-lid`;
   const ly = cy - ry + lid * 2 * ry;
+  const half = rx * Math.sqrt(Math.max(0, 1 - ((ly - cy) / ry) ** 2));
+  const pad = t * 0.45; // the lid sits just over the eye's ink ring
+  const L: Pt = [cx - half - pad, ly];
+  const R: Pt = [cx + half + pad, ly];
+  const lidPath =
+    `M${P(L)} A${r1(rx + pad)} ${r1(ry + pad)} 0 0 1 ${P(R)} ` +
+    `Q${r1(cx)} ${r1(ly + ry * 0.34)} ${P(L)} Z`;
   return g(
     id,
     eye(`${id}-open`, cx, cy, rx, ry, look, t).replace(/^<g id="[^"]+">|<\/g>$/g, '') +
-      `<clipPath id="${clip}"><ellipse cx="${r1(cx)}" cy="${r1(cy)}" rx="${rx}" ry="${ry}"/></clipPath>` +
-      `<rect x="${r1(cx - rx - 1)}" y="${r1(cy - ry - 1)}" width="${r1(2 * rx + 2)}" height="${r1(ly - cy + ry + 1)}" fill="${BODY}" clip-path="url(#${clip})"/>` +
-      `<path d="M${r1(cx - rx)} ${r1(ly)} L${r1(cx + rx)} ${r1(ly)}" fill="none" ${inked(t * 1.1)}/>` +
-      `<ellipse cx="${r1(cx)}" cy="${r1(cy)}" rx="${rx}" ry="${ry}" fill="none" ${inked(t)}/>`,
+      `<path d="${lidPath}" fill="${BODY}" ${inked(t)}/>`,
   );
 }
 
@@ -1285,27 +1322,29 @@ const HERO_POSE: Record<HeroPoseV2, HeroSpec> = {
   lose: {
     face: 'oops',
     antennae: 'droop',
+    // Arms hang loosely at the sides with plain mitten hands that stop beside the
+    // thorax, above the legs, so nothing overlaps the knees.
     armL: arm(
       [
         [54, 92],
-        [46, 104],
-        [47, 116],
+        [45, 100],
+        [46, 106],
       ],
-      'open',
-      [47.5, 120.5],
-      5,
+      'hip',
+      [46.5, 109.5],
+      4.4,
       95,
     ),
     armR: arm(
       [
         [69, 93],
-        [77, 105],
-        [75, 117],
+        [78, 100],
+        [76, 106],
       ],
-      'open',
-      [74.5, 121.5],
-      5,
-      95,
+      'hip',
+      [75.5, 109.5],
+      4.4,
+      85,
     ),
   },
 };
