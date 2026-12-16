@@ -26,8 +26,18 @@
  *
  * Art rules: flat fills, one light and one shade tone, a thick plum `ink`
  * outline with round joins and caps, no gradients or filters. White appears
- * only in the eye catchlights and the badge ring. Colours are var(--token)
- * from theme.json; tools/build-ui.ts resolves them.
+ * only in the eye catchlights and the badge ring.
+ *
+ * Colours are var(--token) only. Ant-specific colours (`ant2-*`) live in the
+ * ant-only palette art/ants-v2/palette.json, NOT in the global UI theme
+ * (src/ui/theme.json). The only theme tokens used are the shared identity
+ * colours in the palette's `shared` list (ink outline, white, team colours).
+ * resolveAntV2() swaps the ant tokens; tools/build-ui.ts substituteTokens()
+ * then resolves the shared ones, as it does for every atlas frame.
+ *
+ * Aim: a simple gesture (near arm points, far hand a ready fist). There is
+ * no held weapon: the game draws none and the frame does not rotate with the
+ * aim angle (src/render/sprites.ts), and Gate A adds no renderer.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,6 +46,25 @@ import type { TEAM_NAMES } from '../src/assets/manifest.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 export const ANT_V2_DIR = join(root, 'art', 'ants-v2');
+export const ANT_V2_PALETTE_PATH = join(ANT_V2_DIR, 'palette.json');
+
+export interface AntV2Palette {
+  colors: Record<string, string>;
+  shared: string[];
+}
+
+export function loadAntV2Palette(): AntV2Palette {
+  return JSON.parse(readFileSync(ANT_V2_PALETTE_PATH, 'utf8')) as AntV2Palette;
+}
+
+/** Replaces the ant-only tokens with their palette colours; theme tokens are left for build-ui. */
+export function resolveAntV2(svg: string, palette = loadAntV2Palette()): string {
+  return svg.replace(/var\(--(ant2-[a-z0-9-]+)\)/g, (_m, name: string) => {
+    const c = palette.colors[name];
+    if (!c) throw new Error(`unknown ant token --${name} (art/ants-v2/palette.json)`);
+    return c;
+  });
+}
 
 type Team = (typeof TEAM_NAMES)[number];
 type Pt = readonly [number, number];
@@ -52,10 +81,9 @@ const SHADE = v('ant2-shade');
 const IRIS = v('ant2-iris');
 const SCLERA = v('ant2-sclera');
 const WHITE = v('meaning-white');
-const MOUTH = v('ant-mouth');
-const TONGUE = v('ant-tongue');
-const SEED = v('acorn');
-const SEED_SHADE = v('acorn-shade');
+const MOUTH = v('ant2-mouth');
+const TONGUE = v('ant2-tongue');
+const RIM = v('ant2-rim');
 
 interface TeamLook {
   main: string;
@@ -343,28 +371,58 @@ function scarf(team: Team, band: string, flap: string, t: number, knot?: string)
   );
 }
 
+/**
+ * A thin warm-cream edge (`ant2-rim`) outside the ink outline, for contrast on
+ * very dark and soil-coloured ground without a thicker outline. It is the same
+ * markup with every paint set to the rim colour and every stroke widened by
+ * 2 x `r`, drawn underneath. Inner detail (clipped bands, eyes, mouth, badge)
+ * lies inside the silhouette, so it is dropped, and ids are stripped.
+ */
+function rim(markup: string, r: number): string {
+  const silhouette = markup
+    .replace(/<clipPath\b[^>]*>[\s\S]*?<\/clipPath>/g, '')
+    .replace(/<g\b[^>]*clip-path="[^"]*"[^>]*>[\s\S]*?<\/g>/g, '')
+    .replace(/<g id="(?:badge-|eye-|mouth)[^"]*"[^>]*>[\s\S]*?<\/g>/g, '')
+    .replace(/<(path|ellipse|circle|rect)\b[^>]*clip-path="[^"]*"[^>]*\/>/g, '')
+    .replace(/\sid="[^"]*"/g, '')
+    .replace(/<(path|ellipse|circle|rect)\b([^>]*?)\/>/g, (_m, tag: string, attrs: string) => {
+      const sw = /stroke-width="([\d.]+)"/.exec(attrs);
+      let a = attrs
+        .replace(/fill="(?!none")[^"]*"/, `fill="${RIM}"`)
+        .replace(/stroke="[^"]*"/, `stroke="${RIM}"`);
+      if (sw) a = a.replace(/stroke-width="[\d.]+"/, `stroke-width="${r1(Number(sw[1]) + 2 * r)}"`);
+      else
+        a += ` stroke="${RIM}" stroke-width="${r1(2 * r)}" stroke-linejoin="round" stroke-linecap="round"`;
+      return `<${tag}${a}/>`;
+    });
+  return `${g('rim', silhouette)}${markup}`;
+}
+
 // ------------------------------------------------------------- side view
 
 const SIDE_T = 4.4; // body outline: 4.4 art px -> 2.6 px at 88 wide, 1.4 px at 48
-const LEG_W = 5.6;
-const LEG_T = 2.3;
+const LEG_W = 6;
+const LEG_T = 1.9; // thin limb outline: more fill shows, so limbs stay apart at 48 px
+const SIDE_RIM = 1.8; // the cream edge outside the outline, art px
 const GROUND = SIDE_FRAME.h;
 
 export type SidePoseV2 = 'idle' | 'aim';
 
 const SIDE_LEGS: Record<'near' | 'far', LegDef[]> = {
   far: [
-    { id: 'walking-leg-rear-far', hip: [65, 66], knee: [51, 75], ankle: [37, 92], toe: -1 },
-    { id: 'walking-leg-middle-far', hip: [74, 68], knee: [89, 76], ankle: [99, 92], toe: 1 },
+    { id: 'walking-leg-rear-far', hip: [65, 66], knee: [50, 74], ankle: [33, 92], toe: -1 },
+    { id: 'walking-leg-middle-far', hip: [74, 68], knee: [88, 80], ankle: [101, 92], toe: 1 },
   ],
   near: [
-    { id: 'walking-leg-rear-near', hip: [68, 69], knee: [58, 80], ankle: [49, 93], toe: -1 },
-    { id: 'walking-leg-middle-near', hip: [77, 70], knee: [85, 81], ankle: [85, 93], toe: 1 },
+    { id: 'walking-leg-rear-near', hip: [68, 69], knee: [57, 81], ankle: [50, 93], toe: -1 },
+    { id: 'walking-leg-middle-near', hip: [77, 70], knee: [83, 83], ankle: [86, 93], toe: 1 },
   ],
 };
 
 const HEAD = { x: 99, y: 42, r: 24 };
 const HEAD_TILT = -12;
+/** The side cap sits this far up the head, leaving forehead room for the brow under the brim. */
+const SIDE_CAP_LIFT = 4;
 
 function sideHead(team: Team, pose: SidePoseV2): string {
   const t = SIDE_T;
@@ -381,39 +439,38 @@ function sideHead(team: Team, pose: SidePoseV2): string {
   const aiming = pose === 'aim';
   const face = aiming
     ? eye('eye-near', HEAD.x + 12, HEAD.y - 0.5, 8.6, 10, [0.9, 0.15], et) +
-      // Determined: the brow tilts down to the front and sits lower over the eye.
+      // Aim: a short, nearly flat line (focused), same weight as the idle mouth.
+      g(
+        'mouth',
+        `<path d="M${HEAD.x + 18} ${HEAD.y + 13.5} Q${HEAD.x + 21.5} ${HEAD.y + 14.6} ${HEAD.x + 25} ${HEAD.y + 12.8}" fill="none" ${inked(et * 1.05)}/>`,
+      )
+    : eye('eye-near', HEAD.x + 12, HEAD.y + 1.2, 8.6, 9.6, [0.75, 0.1], et) +
+      // Idle: one small curved ink line (owner request): matches the line
+      // language of brow, joints and outline instead of an open, toothy shape.
+      g(
+        'mouth',
+        `<path d="M${HEAD.x + 17} ${HEAD.y + 12.2} Q${HEAD.x + 21} ${HEAD.y + 15.4} ${HEAD.x + 25.5} ${HEAD.y + 11.6}" fill="none" ${inked(et * 1.05)}/>`,
+      );
+  // The side brow is drawn over the cap edge (a cartoon convention): under the
+  // brim there is no room for it at this head size, and the expression must read.
+  const browNear = aiming
+    ? // Determined: tilted down to the front, low over the eye.
       brow(
         'brow-near',
         [HEAD.x + 5, HEAD.y - 13],
         [HEAD.x + 12.5, HEAD.y - 13],
         [HEAD.x + 20, HEAD.y - 9.5],
         t * 0.7,
-      ) +
-      g(
-        'mouth',
-        `<path d="M${HEAD.x + 16} ${HEAD.y + 15} Q${HEAD.x + 21} ${HEAD.y + 16.5} ${HEAD.x + 26.5} ${HEAD.y + 13}" fill="none" ${inked(et * 1.1)}/>` +
-          `<ellipse cx="${HEAD.x + 25.8}" cy="${HEAD.y + 15.6}" rx="2.2" ry="2.8" transform="rotate(-25 ${HEAD.x + 25.8} ${HEAD.y + 15.6})" fill="${TONGUE}" ${inked(et * 0.8)}/>`,
       )
-    : eye('eye-near', HEAD.x + 12, HEAD.y - 0.5, 8.6, 10.2, [0.75, 0.1], et) +
-      brow(
+    : brow(
         'brow-near',
         [HEAD.x + 6, HEAD.y - 14],
-        [HEAD.x + 12.5, HEAD.y - 16.5],
+        [HEAD.x + 12.5, HEAD.y - 17],
         [HEAD.x + 19, HEAD.y - 14],
         t * 0.7,
-      ) +
-      (() => {
-        const d = `M${HEAD.x + 14} ${HEAD.y + 12.5} Q${HEAD.x + 20.5} ${HEAD.y + 14} ${HEAD.x + 27} ${HEAD.y + 10} Q${HEAD.x + 25.5} ${HEAD.y + 18.5} ${HEAD.x + 19.5} ${HEAD.y + 18.5} Q${HEAD.x + 15} ${HEAD.y + 17.5} ${HEAD.x + 14} ${HEAD.y + 12.5} Z`;
-        return g(
-          'mouth',
-          `<clipPath id="mouth-clip"><path d="${d}"/></clipPath>` +
-            `<path d="${d}" fill="${MOUTH}"/>` +
-            `<ellipse cx="${HEAD.x + 20.5}" cy="${HEAD.y + 19}" rx="3.6" ry="2.6" fill="${TONGUE}" clip-path="url(#mouth-clip)"/>` +
-            `<path d="${d}" fill="none" ${inked(et)}/>`,
-        );
-      })();
+      );
   const capT = `transform="translate(${HEAD.x} ${HEAD.y}) rotate(${HEAD_TILT})"`;
-  return `${g('head', shape + cheek)}${face}<g ${capT}>${cap(team, HEAD.r, t, false)}</g>`;
+  return `${g('head', shape + cheek)}${face}<g ${capT}><g transform="translate(0 ${-SIDE_CAP_LIFT})">${cap(team, HEAD.r, t, false)}</g></g>${browNear}`;
 }
 
 function sideAntennae(pose: SidePoseV2): { far: string; near: string } {
@@ -437,28 +494,21 @@ function sideArms(pose: SidePoseV2): { far: string; near: string } {
   const t = LEG_T;
   const w = LEG_W * 0.95;
   if (pose === 'aim') {
-    // Near arm points forward along the aim; the far hand holds a seed ready at the chest.
-    const seed = g(
-      'held-item',
-      `<ellipse cx="117" cy="80" rx="4.6" ry="5.6" transform="rotate(30 117 80)" fill="${SEED}" ${inked(t)}/>` +
-        `<path d="M115.5 76.5 Q118.5 77.5 119.5 80.5" fill="none" stroke="${SEED_SHADE}" stroke-width="1.5" stroke-linecap="round"/>`,
-    );
+    // A simple aiming gesture: the near arm points along the aim, the far hand is a ready fist.
     return {
-      // The far hand cups a seed low and forward, ready to load the Seed Spitter.
-      far:
-        g(
-          'front-arm-far',
-          limb(
-            [
-              [80, 59],
-              [92, 74],
-              [107, 80],
-            ],
-            SHADE,
-            w,
-            t,
-          ) + g('hand-far', hand('fist', 110, 81, 4.6, 10, SHADE, t / 2)),
-        ) + seed,
+      far: g(
+        'front-arm-far',
+        limb(
+          [
+            [80, 59],
+            [96, 67],
+            [108, 64],
+          ],
+          SHADE,
+          w,
+          t,
+        ) + g('hand-far', hand('fist', 111, 63.5, 4.6, -15, SHADE, t / 2)),
+      ),
       // The near arm points along the aim.
       near: g(
         'front-arm-near',
@@ -481,26 +531,26 @@ function sideArms(pose: SidePoseV2): { far: string; near: string } {
       limb(
         [
           [80, 59],
-          [96, 71],
-          [111, 69],
+          [98, 66],
+          [115, 65],
         ],
         SHADE,
         w,
         t,
-      ) + g('hand-far', hand('fist', 114, 68.5, 4.6, -10, SHADE, t / 2)),
+      ) + g('hand-far', hand('fist', 118, 65.5, 4.6, -10, SHADE, t / 2)),
     ),
     near: g(
       'front-arm-near',
       limb(
         [
           [83, 62],
-          [91, 77],
-          [106, 77],
+          [96, 73],
+          [109, 72],
         ],
         BODY,
         w,
         t,
-      ) + g('hand-near', hand('fist', 109.5, 76.5, 4.8, 0, BODY, t / 2)),
+      ) + g('hand-near', hand('fist', 112, 71.5, 4.8, 0, BODY, t / 2)),
     ),
   };
 }
@@ -536,15 +586,20 @@ function sideSvg(team: Team, pose: SidePoseV2): string {
     arms.near,
   ];
   // Scaled about the bottom centre so the brim and gaster clear the sides; feet stay on the bottom.
-  const fit = `translate(70 ${GROUND}) scale(0.95) translate(-70 ${-GROUND})`;
-  return wrap(SIDE_FRAME, `side ${pose}, ${team}`, `<g transform="${fit}">${parts.join('')}</g>`);
+  const fit = `translate(70 ${GROUND}) scale(0.94) translate(-70 ${-GROUND})`;
+  return wrap(
+    SIDE_FRAME,
+    `side ${pose}, ${team}`,
+    `<g transform="${fit}">${rim(parts.join(''), SIDE_RIM)}</g>`,
+  );
 }
 
 // ------------------------------------------------------------- hero view
 
 const HERO_T = 3.6;
 const HERO_LEG_W = 5.4;
-const HERO_LEG_T = 2.2;
+const HERO_LEG_T = 2;
+const HERO_RIM = 1.6;
 
 function heroSvg(team: Team): string {
   const t = HERO_T;
@@ -618,14 +673,14 @@ function heroSvg(team: Team): string {
     'front-arm-far',
     limb(
       [
-        [52, 92],
-        [35, 93],
-        [44, 107],
+        [54, 91],
+        [38, 87],
+        [49, 98],
       ],
       BODY,
       w,
       lt,
-    ) + g('hand-far', hand('hip', 47, 108.5, 5, 35, BODY, lt / 2)),
+    ) + g('hand-far', hand('hip', 51.5, 99.5, 5, 40, BODY, lt / 2)),
   );
   const armR = g(
     'front-arm-near',
@@ -666,14 +721,20 @@ function heroSvg(team: Team): string {
     scarf(team, `M43 77 Q60 85 78 76 L79 83 Q60 93 42 84 Z`, `M54 83 L71 83 L62 98 Z`, t * 0.8),
     armR,
   ];
-  return wrap(HERO_FRAME, `hero idle, ${team}`, parts.join(''));
+  // A touch smaller about the feet, so the rim around the antennae clears the top edge.
+  const fit = `translate(60 ${gy}) scale(0.985) translate(-60 ${-gy})`;
+  return wrap(
+    HERO_FRAME,
+    `hero idle, ${team}`,
+    `<g transform="${fit}">${rim(parts.join(''), HERO_RIM)}</g>`,
+  );
 }
 
 function wrap(frame: { w: number; h: number }, what: string, body: string): string {
   return (
     `<!-- ANTS! Little Adventurer 2.0 ant (${what}). Gate A proof, not approved (R-09). ` +
     `Original flat vector drawn for this game by tools/draw-ants-v2.ts; do not edit by hand. ` +
-    `var(--token) comes from theme.json (DR-088). -->\n` +
+    `ant colours: art/ants-v2/palette.json; shared colours: theme.json (DR-088). -->\n` +
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${frame.w} ${frame.h}" width="${frame.w}" height="${frame.h}">` +
     `${body}</svg>\n`
   );

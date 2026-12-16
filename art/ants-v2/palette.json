@@ -1,0 +1,21 @@
+{
+  "_note": "Little Adventurer 2.0 ant palette (R-09 Gate A proof, not approved). Ant art only: never used by UI code, and kept out of src/ui/theme.json on purpose. The SVGs in this folder name these as var(--token); tools/draw-ants-v2.ts resolves them. The only global theme tokens the ant uses are the shared identity colours listed in `shared`. ant2-rim is a thin warm-cream edge outside the ink outline, for contrast on dark and soil-coloured ground.",
+  "colors": {
+    "ant2-body": "#D2692F",
+    "ant2-light": "#EE9A5E",
+    "ant2-shade": "#A3441D",
+    "ant2-iris": "#5A2A17",
+    "ant2-sclera": "#FFF8EC",
+    "ant2-mouth": "#5A1E2A",
+    "ant2-tongue": "#E8456B",
+    "ant2-rim": "#FFE7BF"
+  },
+  "shared": [
+    "ink",
+    "meaning-white",
+    "team-a",
+    "team-a-shade",
+    "team-b",
+    "team-b-shade"
+  ]
+}

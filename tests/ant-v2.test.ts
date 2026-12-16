@@ -11,9 +11,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ANT_ART_APPROVED, ANT_HERO, ANT_SIDE, RASTER, SOURCES } from '../src/assets/manifest.ts';
 import { alphaBounds, rasterSvg } from '../tools/ant-proof-sheet.ts';
-import { ANT_V2_DIR, antArtV2 } from '../tools/draw-ants-v2.ts';
+import { ANT_V2_DIR, antArtV2, loadAntV2Palette } from '../tools/draw-ants-v2.ts';
+import { loadTheme, resolveSemanticColors } from '../tools/gen-theme.ts';
 
 const art = antArtV2();
+const tokens = (svg: string) =>
+  new Set([...svg.matchAll(/var\(--([a-z0-9-]+)\)/g)].map((m) => m[1] ?? ''));
 const ids = (svg: string) => [...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1] ?? '');
 
 describe('ant art v2, Gate A proof (R-09)', () => {
@@ -99,6 +102,56 @@ describe('ant art v2, Gate A proof (R-09)', () => {
       expect(b.top, `${name} top`).toBeGreaterThanOrEqual(2);
       expect(b.bottom, `${name} feet`).toBe(0);
     }
+  });
+
+  it('keeps ant colours out of the global UI theme: ant tokens come from art/ants-v2/palette.json', () => {
+    const palette = loadAntV2Palette();
+    const theme = resolveSemanticColors(loadTheme());
+    // No palette colour is (or shadows) a global theme token, and the theme holds no ant2 colour.
+    expect(Object.keys(palette.colors).filter((k) => k in theme)).toEqual([]);
+    expect(Object.keys(theme).filter((k) => k.startsWith('ant2'))).toEqual([]);
+    expect(
+      readFileSync(join(ANT_V2_DIR, '..', '..', 'src', 'ui', 'theme.json'), 'utf8'),
+    ).not.toContain('ant2');
+    // The shared list is only identity colours that exist in the theme.
+    for (const k of palette.shared) expect(theme, k).toHaveProperty(k);
+    for (const [name, svg] of art) {
+      const used = [...tokens(svg)];
+      const unknown = used.filter((k) => !(k in palette.colors) && !palette.shared.includes(k));
+      expect(unknown, name).toEqual([]);
+      // Ant-specific colours only through the ant palette.
+      expect(
+        used.filter((k) => k.startsWith('ant') && !k.startsWith('ant2-')),
+        name,
+      ).toEqual([]);
+    }
+  });
+
+  it('has a thin rim layer under the art, in the ant rim colour only, with no ids', () => {
+    for (const [name, svg] of art) {
+      const at = svg.indexOf('<g id="rim">');
+      expect(at, name).toBeGreaterThan(0);
+      // The rim group is the first layer, so everything else draws on top of it.
+      expect(svg.slice(at + 12).search(/<g id="(?!rim")/), name).toBeGreaterThan(0);
+      let depth = 0;
+      let end = at;
+      for (const m of svg.slice(at).matchAll(/<g\b|<\/g>/g)) {
+        depth += m[0] === '</g>' ? -1 : 1;
+        if (depth === 0) {
+          end = at + (m.index ?? 0);
+          break;
+        }
+      }
+      const layer = svg.slice(at + 12, end);
+      expect([...tokens(layer)], name).toEqual(['ant2-rim']);
+      expect(ids(layer), name).toEqual([]);
+    }
+  });
+
+  it('aims with a simple gesture: a pointing near hand and no held weapon', () => {
+    const aim = art.get('side-aim-blue.svg') ?? '';
+    expect(ids(aim)).not.toContain('held-item');
+    expect(aim).not.toMatch(/weapon|seed/i);
   });
 
   it('stays a proof: not in the atlas, and the ant art is still unapproved', () => {

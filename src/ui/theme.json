@@ -39,11 +39,6 @@
       "ant-900": "#5A1E2A",
       "tongue-400": "#E8456B",
       "dew-300": "#9AD9F2",
-      "ant2-300": "#EE9A5E",
-      "ant2-500": "#D2692F",
-      "ant2-700": "#A3441D",
-      "ant2-iris": "#5A2A17",
-      "ant2-sclera": "#FFF8EC",
       "white": "#FFFFFF"
     },
     "space": { "1": 4, "2": 8, "3": 12, "4": 16, "6": 24, "8": 32, "12": 48 },
@@ -91,13 +86,7 @@
       "ant-shade": "{ant-700}",
       "ant-mouth": "{ant-900}",
       "ant-tongue": "{tongue-400}",
-      "ant-sweat": "{dew-300}",
-      "_ant2": "Little Adventurer 2.0 proof (R-09, Gate A): ant art only, not approved. Same use rules as _ant.",
-      "ant2-body": "{ant2-500}",
-      "ant2-light": "{ant2-300}",
-      "ant2-shade": "{ant2-700}",
-      "ant2-iris": "{ant2-iris}",
-      "ant2-sclera": "{ant2-sclera}"
+      "ant-sweat": "{dew-300}"
     },
     "onColor": {
       "_decision": "DR-080 (ratios verified 2026-11-16)",

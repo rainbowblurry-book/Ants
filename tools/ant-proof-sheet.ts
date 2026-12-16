@@ -1,7 +1,9 @@
 /**
  * QA contact sheet for the Little Adventurer 2.0 Gate A proof (R-09).
  *
- *   node tools/ant-proof-sheet.ts   writes ToUser/checklists/ant-v2-gate-a.png
+ *   node tools/ant-proof-sheet.ts   writes ToUser/checklists/ant-v2-gate-a/qa-sheet.png,
+ *                                   ToUser/checklists/ant-v2-gate-a/hero-preview.png and
+ *                                   ToUser/checklists/ant-v2-gate-a/png/<frame>-<size>.png
  *
  * Every true-size sample comes from a real raster, made the way the game
  * makes it: tools/build-ui.ts resolves the tokens and resvg rasterises the
@@ -11,17 +13,21 @@
  * smallest size CREATIVE §2 allows). Enlarged copies are nearest-neighbour
  * blow-ups of those small rasters and are labelled as inspection copies.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { ANT_HERO, ANT_SIDE, RASTER } from '../src/assets/manifest.ts';
 import { substituteTokens } from './build-ui.ts';
-import { ANT_V2_DIR, antArtV2 } from './draw-ants-v2.ts';
+import { ANT_V2_DIR, antArtV2, resolveAntV2 } from './draw-ants-v2.ts';
 import { loadTheme, resolveSemanticColors } from './gen-theme.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-export const SHEET_PATH = join(root, 'ToUser', 'checklists', 'ant-v2-gate-a.png');
+export const REVIEW_DIR = join(root, 'ToUser', 'checklists', 'ant-v2-gate-a');
+/** Written next to the other review renders, so the committed revision-1 sheet is never overwritten. */
+export const SHEET_PATH = join(REVIEW_DIR, 'qa-sheet.png');
+/** The published revision-2 renders (commit 5393d32), shown beside the current ones when present. */
+const PREVIOUS_PNG = join(root, 'ToUser', 'checklists', 'ant-v2-gate-a-review', 'png');
 
 export interface Raster {
   w: number;
@@ -30,10 +36,10 @@ export interface Raster {
   px: Uint8Array;
 }
 
-/** Rasterises SVG text (tokens resolved) to w x h, as build-ui does for an atlas frame. */
+/** Rasterises SVG text to w x h, as build-ui does for an atlas frame (ant palette, then theme tokens). */
 export async function rasterSvg(svg: string, w: number, where: string): Promise<Raster> {
   const { Resvg } = await import('@resvg/resvg-js');
-  const img = new Resvg(substituteTokens(svg, where), {
+  const img = new Resvg(substituteTokens(resolveAntV2(svg), where), {
     fitTo: { mode: 'width', value: w },
   }).render();
   return { w: img.width, h: img.height, px: new Uint8Array(img.pixels) };
@@ -162,6 +168,54 @@ async function sample(label: string, svg: string, size: { w: number; h: number }
   return { label, atlas, display, small };
 }
 
+/**
+ * The hero on its own: true size 128 x 160 on each ground, then a large
+ * vector render (x3 of the art frame, drawn sharp from the SVG, not blown up).
+ */
+async function heroPreview(
+  hero: Sample,
+  hex: (t: string) => string,
+  grounds: { name: string; c: string }[],
+): Promise<void> {
+  const big = await rasterSvg(antArtV2().get('hero-idle-blue.svg') ?? '', 120 * 3, 'hero big');
+  const cell = 148;
+  const W = 24 + grounds.length * cell + 24 + big.w + 24;
+  const H = 40 + Math.max(160 + 40, big.h) + 40;
+  const parts: string[] = [];
+  const label = (x: number, y: number, t: string, size = 12, weight = 400) =>
+    `<text x="${x}" y="${y}" font-family="DejaVu Sans, sans-serif" font-size="${size}" font-weight="${weight}" fill="${hex('ink')}">${esc(t)}</text>`;
+  parts.push(label(24, 26, 'Blue hero idle · Gate A proof · not approved', 16, 700));
+  for (const [i, gr] of grounds.entries()) {
+    const x = 24 + i * cell;
+    parts.push(`<rect x="${x}" y="40" width="${cell - 8}" height="176" fill="${gr.c}"/>`);
+    parts.push(`<image x="${x + 6}" y="48" width="128" height="160" href="${uri(hero.display)}"/>`);
+    parts.push(label(x, 232, gr.name, 11));
+  }
+  parts.push(label(24, 252, 'True size 128 x 160 (1:1 pixels).', 12));
+  const bx = 24 + grounds.length * cell + 24;
+  parts.push(`<rect x="${bx}" y="40" width="${big.w}" height="${big.h}" fill="${hex('panel')}"/>`);
+  parts.push(`<image x="${bx}" y="40" width="${big.w}" height="${big.h}" href="${uri(big)}"/>`);
+  parts.push(
+    label(
+      bx,
+      40 + big.h + 18,
+      'Large preview: the SVG drawn at 3x the art frame (not the true size).',
+      12,
+    ),
+  );
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#FFFFFF"/>${parts.join('')}</svg>`;
+  const { Resvg } = await import('@resvg/resvg-js');
+  writeFileSync(
+    join(REVIEW_DIR, 'hero-preview.png'),
+    new Resvg(svg, {
+      fitTo: { mode: 'original' },
+      font: { loadSystemFonts: true, defaultFontFamily: 'DejaVu Sans' },
+    })
+      .render()
+      .asPng(),
+  );
+}
+
 async function main(): Promise<void> {
   const art = antArtV2();
   for (const [name, text] of art) {
@@ -190,6 +244,34 @@ async function main(): Promise<void> {
     ANT_SIDE,
   );
 
+  // The rendered PNG of every proof: the atlas frame (RASTER x), the display size and 48 px wide.
+  mkdirSync(join(REVIEW_DIR, 'png'), { recursive: true });
+  const named: [string, Sample, { w: number; h: number }][] = [
+    ['side-idle-blue', side[0] as Sample, ANT_SIDE],
+    ['side-idle-amber', side[1] as Sample, ANT_SIDE],
+    ['side-aim-blue', side[2] as Sample, ANT_SIDE],
+    ['hero-idle-blue', hero, ANT_HERO],
+  ];
+  for (const [n, s, size] of named) {
+    writeFileSync(
+      join(REVIEW_DIR, 'png', `${n}-atlas-${s.atlas.w}x${s.atlas.h}.png`),
+      encodePng(s.atlas),
+    );
+    writeFileSync(join(REVIEW_DIR, 'png', `${n}-${size.w}x${size.h}.png`), encodePng(s.display));
+    writeFileSync(join(REVIEW_DIR, 'png', `${n}-48x${s.small.h}.png`), encodePng(s.small));
+  }
+  // Colour-resolved copies for viewing outside the game; the editable source keeps var(--token).
+  mkdirSync(join(REVIEW_DIR, 'svg'), { recursive: true });
+  for (const [name, text] of art) {
+    const title = `<title>ANTS! Little Adventurer 2.0 ant, ${name.replace('.svg', '')} (Gate A proof)</title>`;
+    const viewable = substituteTokens(resolveAntV2(text), name).replace(
+      /(<svg\b[^>]*>)/,
+      `$1${title}`,
+    );
+    writeFileSync(join(REVIEW_DIR, 'svg', name), viewable);
+  }
+  await heroPreview(hero, hex, grounds);
+
   const W = 1280;
   const out: string[] = [];
   const text = (x: number, y: number, s: string, size = 13, weight = 400, fill = hex('ink')) => {
@@ -206,7 +288,7 @@ async function main(): Promise<void> {
   text(
     20,
     y,
-    'ANTS! Little Adventurer 2.0 · Gate A proof · NOT APPROVED (ANT_ART_APPROVED = false)',
+    'ANTS! Little Adventurer 2.0 · Gate A proof, revision 3 · NOT APPROVED (ANT_ART_APPROVED = false)',
     20,
     700,
   );
@@ -314,6 +396,61 @@ async function main(): Promise<void> {
     12,
   );
   y += 24;
+
+  // 5. Before / after: the published revision-2 PNGs (embedded unchanged) beside this revision, true size.
+  const prevNames = ['side-idle-blue', 'side-idle-amber', 'side-aim-blue'];
+  if (prevNames.every((n) => existsSync(join(PREVIOUS_PNG, `${n}-48x34.png`)))) {
+    text(
+      20,
+      y,
+      '5 · REVISION 2 (published 5393d32) vs REVISION 3 (this sheet), true size: 88 x 63 and 48 px',
+      15,
+      700,
+    );
+    y += 14;
+    const filePng = (f: string) => `data:image/png;base64,${readFileSync(f).toString('base64')}`;
+    const cmp = [grounds[3], grounds[2], grounds[0]].filter((gr) => gr !== undefined);
+    const colW = 150;
+    for (const [gi, gr] of cmp.entries()) {
+      for (const [vi, label] of ['rev 2', 'rev 3'].entries()) {
+        const gx = 20 + (gi * 2 + vi) * colW;
+        out.push(
+          `<rect x="${gx}" y="${y}" width="${colW - 6}" height="${prevNames.length * 72 + 8}" fill="${gr.c}"/>`,
+        );
+        for (const [ni, n] of prevNames.entries()) {
+          const cur = side[ni];
+          if (!cur) continue;
+          const yy = y + 6 + ni * 72;
+          if (vi === 0) {
+            out.push(
+              `<image x="${gx + 4}" y="${yy}" width="88" height="63" href="${filePng(join(PREVIOUS_PNG, `${n}-88x63.png`))}"/>`,
+            );
+            out.push(
+              `<image x="${gx + 96}" y="${yy + 29}" width="48" height="34" href="${filePng(join(PREVIOUS_PNG, `${n}-48x34.png`))}"/>`,
+            );
+          } else {
+            img(gx + 4, yy, cur.display);
+            img(gx + 96, yy + 29, cur.small);
+          }
+        }
+        text(
+          gx + 4,
+          y + prevNames.length * 72 + 24,
+          `${label} · ${gr.name}`,
+          11,
+          vi === 1 ? 700 : 400,
+        );
+      }
+    }
+    y += prevNames.length * 72 + 44;
+    text(
+      20,
+      y,
+      'Rev 3: arms up at chest height, legs spread, thinner limb outline, thin ant2-rim cream edge; hero arm akimbo above the gaster.',
+      12,
+    );
+    y += 24;
+  }
 
   const H = y;
   const svg =

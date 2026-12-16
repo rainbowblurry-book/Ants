@@ -11,8 +11,18 @@ Reference files: **ant design reference: `art/source/`** (the user's Gemini imag
 - **Terrain (pillar 3):** soil body plus a grass or surface band along the top edge (biome-specific), with a lighter rim line on top. The outline is generated from the destructible mask (blur, threshold, stroke), so every crater gets the same rounded inked edge.
 - **Humans:** shown only as giant environment props (shoes, tents, furniture, hands in comics) or off-screen presences. They are never targets, never menacing, and their faces are never shown close up.
 
-## 2. Ant character (DR-007, DR-007a) · ⚠ FINAL ART NOT APPROVED, placeholders in use
-The spec below is the target. The rejected SVG redraw is gone, and the preview shows cut-outs from the user's concept until the user supplies better images.
+## 2. Ant character (DR-007, DR-007a, DR-007b) · ⚠ FINAL ART NOT APPROVED, placeholders in use
+**New direction (DR-007b, 2026-12-16):** the owner chose "Little Adventurer 2.0" (`art/reference/little-adventurer-2.0/`). Where it conflicts with the older spec below, **DR-007b wins**:
+- **Headwear:** explorer cap and neckerchief in team colour (removable cosmetics), not the acorn-cap helmet.
+- **Limbs:** four walking legs plus two expressive front arms with mitten hands.
+- **Eyes and shading:** one white catchlight per eye; one light and one shade tone on the ant.
+- **Colours:** the ant's own palette, `art/ants-v2/palette.json` (`ant2-*`), kept out of the UI theme.
+- **Poses:** aim is a pointing hand and a ready fist with no held weapon; ants stay upright on slopes.
+- **Face and edge:** the side mouth is a small ink line, and a thin cream rim gives contrast on dark ground.
+
+The master is `tools/draw-ants-v2.ts`. It is not in the game until the full set is reviewed (`ANT_ART_APPROVED = false`). The live preview still shows the placeholder cut-outs.
+
+The older spec below is kept for its sizes, team rules, expressions and knock-out rule, which still apply.
 
 **Body plan:**
 - **Head:** a big round head, about 40% of hero height, carrying the face.
