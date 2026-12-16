@@ -71,6 +71,7 @@ describe('no colour literals (UI.md §6 check 2)', () => {
     const svgs = [
       ...walk(join(root, 'art', 'ui'), ['.svg']),
       ...walk(join(root, 'art', 'ants'), ['.svg']),
+      ...walk(join(root, 'art', 'ants-v2'), ['.svg']),
       ...walk(join(root, 'art', 'placeholder'), ['.svg']),
     ];
     expect(svgs.length).toBeGreaterThan(0);

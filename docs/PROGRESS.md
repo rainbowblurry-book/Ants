@@ -4,11 +4,19 @@
 
 **Owner's to-do list:** `ToUser/TODO.md` is the one place for questions, reviews and checks for the owner. This file does not copy them.
 
-> ⚠ **ANT ART: drawn (R-03, the owner wrote "draw ant"), not yet approved.** The final ants are flat SVGs in `art/ants/` (`tools/draw-ants.ts`), in the game since stage 6. `ANT_ART_APPROVED = false` in `src/assets/manifest.ts` keeps them listed as `ant.art.unapproved` in `placeholders()` until the owner approves them on the stage 6 checklist (D16). On approval: set it true and add DR-007b.
+> ⚠ **ANT ART: Little Adventurer 2.0 (R-09, DR-007b) is in the game on `build/stage-12-art` (Gate C), not yet approved.** The ants are flat SVGs in `art/ants-v2/` (`tools/draw-ants-v2.ts`, ant-only palette `art/ants-v2/palette.json`). `ANT_ART_APPROVED = false` in `src/assets/manifest.ts` keeps them listed as `ant.art.unapproved` in `placeholders()` until the owner approves the integrated game (D16). On approval: set it true and add a Status line to DR-007b in the same commit. The old R-03 set (`art/ants/`, `tools/draw-ants.ts`) stays on disk until then.
 
 **Branches:** one per stage, `build/stage-NN-name`, merged to `main` when CI is green (DR-194).
 
 ## Build log
+
+### Stage 12 (part) · R-09 ant redraw, Gates A–C — integrated 2026-12-16, waiting for owner approval
+Branch `build/stage-12-art`, from `claude/determined-heisenberg-cilspz` (`main` 881750b plus the R-09 commits). The unmerged stage 9 and 10 branches merge with it without conflicts.
+
+- **Gates A and B** (DR-007b): the Little Adventurer 2.0 master and the full 24-frame set, drawn by `tools/draw-ants-v2.ts` with its own palette `art/ants-v2/palette.json`. The owner approved the set as a development candidate; Gate B revision 2 fixed the cocky eyes, the back-flip and the hero lose hands. DR-007c records the owner's permission for original, commercially compliant AI-assisted art; C11 records the verified OpenAI Europe terms.
+- **Gate C:** the manifest's ant sources point at `art/ants-v2/`, and `tools/build-ui.ts` resolves the ant-only colours first. The keys, frames, origins and hurtboxes are unchanged, and a test pins them. The renderer is unchanged. The old `art/ants/` set stays on disk until approval.
+- **Checks:** lint, typecheck, unit tests (847 passed, 1 skipped), assets and the build pass; e2e 209 passed, 4 skipped. Real-gameplay screenshots at 3 sizes: `ToUser/checklists/ant-v2-gate-c/`.
+- **Open:** the owner's approval (R-09 / D16), which flips `ANT_ART_APPROVED`. The rest of stage 12 (weapon, pickup and trinket art, the trinket anchor and overlap test) is still to do.
 
 ### Stage 8 · M2 campaign slice (HARD) — built and reviewed 2026-12-15
 Branch `build/stage-08-campaign`. Built by parallel subagents (sim and bot changes; levels, compiler and validator; rewards and screens; Level 0 and the HUD), a 6-lens review by three Opus reviewers, and three fix batches (sim and data; screens; HUD, Level 0 and Dot cards).
@@ -473,12 +481,12 @@ These are AI-generated (Gemini) images, used **as reference only**. They are nev
 - Body colours follow the CREATIVE §2 table (body `#B4532A`, stripes `#7A3418`, outline `#2E1A47`).
 - The images are JPEGs on white, so cut-outs need keying. Use them for reference and size checks only.
 
-**When the art is drawn:** add a Decision Record (DR-007b) that marks DR-007a's placeholders as replaced. Re-run the preview screenshots, and check the side pose reads clearly at 88x63 and at 667x375.
+**Superseded (2026-12-16):** the new ant direction is DR-007b (Little Adventurer 2.0, references in `art/reference/little-adventurer-2.0/`), and AI-assisted art is allowed under DR-007c. This table stays as a record of the first references.
 
 ## Open items
 - **Questions and checks for the owner:** all in `ToUser/TODO.md` (open: R-09, R-07, R-02). Answered items move to `ToUser/archive/ANSWERED.md`.
 - **Real-device checks** (UI.md §7, PLAN §12), for later stages: safe-area `env()` values in landscape, Hop-row thumb reach, device memory and blast ms, the bot's think time on a real phone (OVR-021).
-- **Placeholders still in the manifest:** the weapon and pickup art and the terrain palette; the ant art until D16 approves it. `trinketAnchor` is `null` on the ant frames until final art (DR-162, stage 12).
+- **Placeholders still in the manifest:** the weapon and pickup art and the terrain palette; the ant art until D16 approves the integrated v2 set. `trinketAnchor` is `null` on the ant frames until the trinket art (DR-162 as amended by DR-007b C6: cap button / rear crown, stage 12).
 - **Before stage 9:** a full code review of the whole repo (owner's request).
 - **Stage 9:** replace the OVR-009 stand-in arena with the real two-player arenas.
 - **GitHub Pages:** done by the user (Settings → Pages → Source: "GitHub Actions").

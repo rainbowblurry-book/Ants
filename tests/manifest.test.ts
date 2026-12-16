@@ -95,10 +95,10 @@ describe('asset manifest (DR-195)', () => {
     expect(ph.includes('ant.art.unapproved')).toBe(!ANT_ART_APPROVED);
     // UI art is final, not placeholder.
     expect(ph.some((k) => k.startsWith('ui.'))).toBe(false);
-    // Each ant key has its own frame from art/ants, and no source is a PNG cut-out.
+    // Each ant key has its own frame from art/ants-v2 (R-09 Gate C), and no source is a PNG cut-out.
     for (const k of antKeys) {
       const src = SOURCES.find((s) => s.frame === ASSETS[k]?.frame);
-      expect(src?.src, k).toMatch(/^art\/ants\/.+\.svg$/);
+      expect(src?.src, k).toMatch(/^art\/ants-v2\/.+\.svg$/);
       expect(src?.placeholder, k).toBe(false);
     }
     expect(SOURCES.filter((s) => s.src.endsWith('.png'))).toEqual([]);
@@ -108,7 +108,7 @@ describe('asset manifest (DR-195)', () => {
     expect(ASSETS['ant.side.blue.idle']?.frame).not.toBe(ASSETS['ant.side.amber.idle']?.frame);
   });
 
-  it('art/ants matches tools/draw-ants.ts (run node tools/draw-ants.ts)', () => {
+  it('art/ants (the R-03 set, kept until D16) matches tools/draw-ants.ts (run node tools/draw-ants.ts)', () => {
     const art = antArt();
     expect(art.size).toBe(2 * (SIDE_POSES.length + HERO_POSES.length) + FACES.length);
     for (const [name, text] of art) {

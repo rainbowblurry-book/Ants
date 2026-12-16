@@ -209,7 +209,7 @@ Each stage lists: tag · goal · files · acceptance. "Tests" refers to PLAN §1
 
 ### Stage 12 · Final art pipeline — ROUTINE (starts only when the user approves ant art)
 - **Goal:** original SVG ants and art replace the placeholders under the same manifest keys.
-- **Files:** `/art/ants/*.svg`, from the `art/source/` references, redrawn rather than traced; `tools/build-art.ts`; DR-007b.
+- **Files:** `art/ants-v2/*.svg` drawn by `tools/draw-ants-v2.ts` from the `art/reference/little-adventurer-2.0/` concepts (DR-007b, DR-007c), with its own palette; the existing `tools/build-ui.ts` atlas build (no separate `build-art.ts` was needed). Approval is a Status line on DR-007b.
 - **Acceptance:**
   - No `placeholder: true` remains.
   - The trinket overlap test passes (UI.md §6 check 9).

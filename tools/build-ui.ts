@@ -22,6 +22,7 @@ import {
   SOURCES,
   type SourceDef,
 } from '../src/assets/manifest.ts';
+import { resolveAntV2 } from './draw-ants-v2.ts';
 import { loadTheme, resolveSemanticColors } from './gen-theme.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -181,7 +182,11 @@ export function pageSvg(plan: AtlasPlan, page: number): string {
             `preserveAspectRatio="xMidYMax meet" href="data:image/png;base64,${b64}"/>`,
         );
       } else {
-        const text = substituteTokens(readFileSync(file, 'utf8'), f.src);
+        // The v2 ants carry ant-only tokens (art/ants-v2/palette.json, DR-007b C5);
+        // they resolve first, so the UI theme never holds an ant colour.
+        const raw = readFileSync(file, 'utf8');
+        const svg = f.src.startsWith('art/ants-v2/') ? resolveAntV2(raw) : raw;
+        const text = substituteTokens(svg, f.src);
         const { viewBox, body } = svgBody(text, `f${i}-`, f.src);
         parts.push(
           `<svg x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" viewBox="${viewBox}" ` +

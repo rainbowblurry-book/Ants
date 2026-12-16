@@ -143,8 +143,13 @@ export const ANT_HERO = { w: 128, h: 160 } as const;
 /** Head-only faces: square for the 64 px Dot avatar (UI.md §4). */
 export const ANT_FACE = { w: 64, h: 64 } as const;
 
-/** Final ant art (R-03): original flat SVG drawn by tools/draw-ants.ts. */
-const ANTS = 'art/ants';
+/**
+ * The ant art (R-09, DR-007b): the Little Adventurer 2.0 set drawn by
+ * tools/draw-ants-v2.ts, with its own palette (art/ants-v2/palette.json).
+ * Gate C put it in the atlas under the same keys, frames and origins as the
+ * R-03 set in art/ants, which stays on disk until the owner approves the result.
+ */
+const ANTS = 'art/ants-v2';
 
 function buildSources(): SourceDef[] {
   const out: SourceDef[] = [];
@@ -324,9 +329,9 @@ export const TERRAIN_PALETTE_PLACEHOLDER: TerrainPalette = {
 };
 
 /**
- * R-03: the ant art in art/ants is drawn (tools/draw-ants.ts) but waits for the
- * owner's approval (DR-007a; DR-007b records it). Until then the release gate
- * lists it. Flip to true in the same commit as DR-007b.
+ * R-09: the ant art in art/ants-v2 is in the game but waits for the owner's
+ * approval of the integrated result (D16). Until then the release gate lists it.
+ * Flip to true in the commit that adds the approval Status line to DR-007b.
  */
 export const ANT_ART_APPROVED = false;
 

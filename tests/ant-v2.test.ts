@@ -1,5 +1,5 @@
 /**
- * Little Adventurer 2.0 ant set (R-09, Gate B): the 24 frames in art/ants-v2
+ * Little Adventurer 2.0 ant set (R-09, Gates B and C): the 24 frames in art/ants-v2
  * drawn by tools/draw-ants-v2.ts. These checks hold the rules a machine can
  * check (DR-007b): six appendages, one shared character for both teams,
  * distinct badges, flat token-only colour, ant colours kept out of the UI
@@ -16,6 +16,7 @@ import {
   ANT_FACE,
   ANT_HERO,
   ANT_SIDE,
+  ASSETS,
   FACES,
   HERO_POSES,
   RASTER,
@@ -278,9 +279,33 @@ describe('ant art v2, Gate B: the complete set (R-09)', () => {
     }
   });
 
-  it('is not in the game yet: not in the atlas, and the ant art is still unapproved', () => {
-    expect(SOURCES.filter((s) => s.src.includes('ants-v2'))).toEqual([]);
-    // Gate B never flips the flag; the owner approves the integrated result (D16).
+  it('is in the atlas under the same keys, frames and origins (Gate C), and still unapproved', () => {
+    // Every ant frame is drawn from art/ants-v2, one source per frame, at the live sizes.
+    const v2 = SOURCES.filter((s) => s.src.startsWith('art/ants-v2/'));
+    expect(v2.map((s) => s.src.slice('art/ants-v2/'.length)).sort()).toEqual(
+      [...art.keys()].sort(),
+    );
+    expect(
+      SOURCES.filter((s) => s.frame.startsWith('ant/') && !s.src.startsWith('art/ants-v2/')),
+    ).toEqual([]);
+    for (const s of v2) {
+      const want = s.frame.startsWith('ant/side')
+        ? ANT_SIDE
+        : s.frame.startsWith('ant/hero')
+          ? ANT_HERO
+          : ANT_FACE;
+      expect({ w: s.w, h: s.h }, s.frame).toEqual(want);
+      expect(s.placeholder, s.frame).toBe(false);
+    }
+    // The ant ASSETS entries (keys, frame names, origins, hurtboxes, trinket anchors) are
+    // pinned to their pre-Gate-C value: swapping the art changed none of them.
+    const ant = Object.fromEntries(
+      Object.entries(ASSETS).filter(([k]) => k.startsWith('ant.') || k === 'dot.avatar'),
+    );
+    expect(createHash('sha256').update(JSON.stringify(ant)).digest('hex').slice(0, 16)).toBe(
+      '79408ba7d3f646a1',
+    );
+    // The owner approves the integrated result (D16); until then the flag stays false.
     expect(ANT_ART_APPROVED).toBe(false);
   });
 });

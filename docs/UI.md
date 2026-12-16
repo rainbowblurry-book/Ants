@@ -487,7 +487,7 @@ All UI art is original SVG in `/art/ui/`. Token colours are substituted at build
 9. **Trinkets:** for every trinket, the overlap with the cap or badge is 0 px (DR-162).
 
 ## 7. Open items
-- **Ant art** is still to be drawn from `art/source/` when the user asks. That will add DR-007b and new screenshots.
+- **Ant art:** the Little Adventurer 2.0 set (DR-007b) is in the atlas on `build/stage-12-art` and waits for the owner's approval of the integrated game; screenshots are in `ToUser/checklists/ant-v2-gate-c/`.
 - **Real-device checks:** the S=2 spike (DR-013), safe-area `env()` values in landscape (DR-085), and whether thumbs can reach the Hop row (DR-120).
 - The **"Made by" credit name** is to be supplied by the owner (DR-174).
 - The **sticker art list** (78 stickers) and **later trinkets and dances** are production data, not UI decisions.

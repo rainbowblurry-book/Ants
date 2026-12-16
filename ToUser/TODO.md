@@ -10,7 +10,7 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 |---|---|---|---|
 | Q-18 | Seed Bundle on Levels 9–10: give Pollen or not? | pick | stage 9 |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
-| R-09 | Ant redraw: pick a side-pose sketch | pick | final ant art |
+| R-09 | Ant redraw: approve the new ants in the game (Gate C) | review | final ant art |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | R-02 | Phone speed check (ms) | check | stage 13 |
 
@@ -29,14 +29,10 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 - **What it is:** play through the new menus (Title, Level Select, Two-player Setup, Results, Settings, Pause) on your phone and mark each test. It also carries the stage 6 tests that didn't save (T09, T14, T16–T20) and two small picks (D17 team name presets, D18 Results capitals). Your marks save on the page; if saving fails, use **Copy my answers** and paste them in the chat.
 
 ### R-09 · Ant redraw (your D16 answer)
-- **Status:** open, **the sketches are ready**: https://claude.ai/artifact/Q7eeHo6cicRPTy5VtAB69G (page source `checklists/r09-ant-sketches.html`). Pick A, B, C or a mix, and say whether ants lean with the ground. **Needed before:** the final ant art. The game keeps working with the current ants meanwhile.
-- **What the page shows:** A · Bobble head, B · Perky (both eyes show), C · Classic (closest to your reference), and the current ant, big and at game size on flat ground and slopes. It measures the feet: all four drawings touch the floor of their frame. The floating comes from the game: it stands each ant on one point and never tilts it, so on slopes the feet gap by 8–10 px. Leaning with the ground (up to 30°) brings that to 0 on the page; the in-game fix and its test come with the redraw.
-- **What you said:** the faces are good; in the game the ants are hard to read, the eyes are small, the body is too big, they are not cute, and the legs float above the ground.
-- **The builder's plan:**
-  1. A cuter side pose: a bigger head (about half the height), much bigger eyes, a smaller and rounder body, thin clear legs and antennae so it reads as an ant at phone size (48–88 px).
-  2. Feet on the ground: the bottom of the feet sits exactly on the ground line, checked by a test that measures the lowest drawn pixel against the ant's position on the terrain.
-  3. You get 3 side-pose sketches on a checklist page, at real game size on real ground. You pick one (or mix). Only then all 24 frames get redrawn.
-- **Tools, honestly:** there is no image generator connected here, and none is free to add. Claude draws the ants as SVG with code, which keeps them sharp at every size. What helps most is **you**: a rough sketch or photo of an ant style you like (even a phone drawing) uploaded to `art/source/`. It is used as a guide for shape and proportions, not traced or shipped.
+- **Status:** open, **Gate C is ready for your review.** You chose Little Adventurer 2.0 (DR-007b), passed Gate A, and approved the 24-frame set as a development candidate at Gate B. The set is now in the real atlas on `build/stage-12-art`.
+- **What to look at:** `ToUser/checklists/ant-v2-gate-c/REPORT.md`, with desktop and phone screenshots of real battles using the new ants.
+- **Your answer:** approve the integrated result, or name the frames to change. Only your approval sets `ANT_ART_APPROVED = true`, with a Status line on DR-007b in the same commit.
+- **Answer:**
 
 ---
 
