@@ -36,6 +36,11 @@ export const color = {
   'ant-mouth': 0x5a1e2a,
   'ant-tongue': 0xe8456b,
   'ant-sweat': 0x9ad9f2,
+  'ant2-body': 0xd2692f,
+  'ant2-light': 0xee9a5e,
+  'ant2-shade': 0xa3441d,
+  'ant2-iris': 0x5a2a17,
+  'ant2-sclera': 0xfff8ec,
 } as const;
 
 /** Semantic colours as #RRGGBB strings, for canvas 2D, Phaser Text and config. */
@@ -71,6 +76,11 @@ export const cssColor = {
   'ant-mouth': '#5A1E2A',
   'ant-tongue': '#E8456B',
   'ant-sweat': '#9AD9F2',
+  'ant2-body': '#D2692F',
+  'ant2-light': '#EE9A5E',
+  'ant2-shade': '#A3441D',
+  'ant2-iris': '#5A2A17',
+  'ant2-sclera': '#FFF8EC',
 } as const;
 
 /** Alpha of the semantic colours that are not opaque. */
