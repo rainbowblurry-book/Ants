@@ -1,5 +1,5 @@
 {
-  "_note": "Little Adventurer 2.0 ant palette (R-09 Gate A proof, not approved). Ant art only: never used by UI code, and kept out of src/ui/theme.json on purpose. The SVGs in this folder name these as var(--token); tools/draw-ants-v2.ts resolves them. The only global theme tokens the ant uses are the shared identity colours listed in `shared`. ant2-rim is a thin warm-cream edge outside the ink outline, for contrast on dark and soil-coloured ground.",
+  "_note": "Little Adventurer 2.0 ant palette (R-09; Gate A passed as the direction, final art not approved). Ant art only: never used by UI code, and kept out of src/ui/theme.json on purpose. The SVGs in this folder name these as var(--token); tools/draw-ants-v2.ts resolves them. The only global theme tokens the ant uses are the shared identity colours listed in `shared`. ant2-rim is a thin warm-cream edge outside the ink outline, for contrast on dark and soil-coloured ground. ant2-star (dizzy stars) and ant2-sweat (oops sweat drop) match the live art's colours but are ant-only copies, so the ant never borrows UI theme colours.",
   "colors": {
     "ant2-body": "#D2692F",
     "ant2-light": "#EE9A5E",
@@ -8,7 +8,9 @@
     "ant2-sclera": "#FFF8EC",
     "ant2-mouth": "#5A1E2A",
     "ant2-tongue": "#E8456B",
-    "ant2-rim": "#FFE7BF"
+    "ant2-rim": "#FFE7BF",
+    "ant2-star": "#FFD978",
+    "ant2-sweat": "#9AD9F2"
   },
   "shared": [
     "ink",
