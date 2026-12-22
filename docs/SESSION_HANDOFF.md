@@ -12,12 +12,15 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - Trinkets sit where the old hat was (anchor still to do, stage 12).
 - **Local machine:** the ai-cap CPU budget (30 s) fails here on main too; CI decides. Tests near the 5 s default fail under load; run suites one at a time.
 - **Not built:** Levels 31–100 (biomes 4–10, 7 bosses), stage 11, the rest of stage 12 (weapons, pickups, trinkets, stickers, biome colours, the 1.6× boss), stage 13.
-- Logged: OVR-037..048 (next free OVR-049). Waiting on the owner: C-07, C-08, L-10 (listen test), Q-18 to Q-21, R-09 phone check, R-07, R-02, deleting old branches.
+- Logged: OVR-037..050 (next free OVR-051). Waiting on the owner: C-07, C-08, L-10 (listen test), Q-18 to Q-21, R-09 phone check, R-07, R-02, deleting old branches.
+
+- **itch.io (2026-12-22):** the owner's page is https://rainbowblurry.itch.io/ants (Restricted for now). Upload zip = `BASE_PATH=./ GITHUB_SHA=$(git rev-parse HEAD) npx vite build`, then zip the contents of `dist` with `index.html` at the root. The owner uploads it by hand. The owner plans to make this repo private after the ant phone check: GitHub Pages then likely stops, and CI minutes are limited.
+- **claude/dazzling-lamport-95n15i:** "Send feedback" (OVR-049) and the acorn pill (OVR-050), not merged. Levels 31–50 wait for the owner's ant check.
 
 ## Decisions (with why)
 - Owner 2026-12-14: Q-01 A, Q-02 A, Q-03 A, Q-17 B (OVR-031..034). D16 stays a visible gate (`ANT_ART_APPROVED = false`); never claim owner approval or a device test.
 - M2: publish the playtest checklist and keep building (owner). Reviews: 6-lens at M2, after all biomes, at the RC; 2-reviewer focused review after other stages.
-- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-049). No paid services.
+- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-051). No paid services.
 
 ## Do
 - Recovery = the repo: push every green chunk; update this file at every checkpoint.

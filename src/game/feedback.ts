@@ -3,7 +3,7 @@
  * comment. Empty = no page yet, and the button does not show. `VITE_FEEDBACK_URL` at build time
  * wins, so a bundle for another site can point at its own page.
  */
-const PAGE = '';
+const PAGE = 'https://rainbowblurry.itch.io/ants';
 
 /** The link, or null unless it is a plain https address (a typo must not ship a dead button). */
 export function feedbackLink(raw: string | undefined): string | null {

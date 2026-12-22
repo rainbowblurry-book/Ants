@@ -3315,7 +3315,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Overrides:** adds a row to the Settings dialog (DR-170); nothing else changes.
 - **Reason:** the owner wants players to be able to give feedback once the game has a public page (2026-12-22).
 - **Change:** the first row of Settings, "Like it? Found a bug?" with a "Send feedback" button. It is a plain link to the game's page, where players comment, and it opens in a new tab. The game itself collects and sends nothing. The address is `PAGE` in `src/game/feedback.ts`; `VITE_FEEDBACK_URL` at build time wins. While it is empty, or is not a plain https address, the row does not show.
-- **Open:** the owner's page address (F-01 in `ToUser/TODO.md`).
+- **Page:** https://rainbowblurry.itch.io/ants (the owner confirmed it, 2026-12-22).
 - **Impact:** `src/game/feedback.ts`, `src/html/settings.ts`, `index.html`, `src/i18n/en.json`, `tests/feedback.test.ts`, `e2e/menus.spec.ts`.
 - **Tier:** T.
 - **Status:** applied 2026-12-22.
