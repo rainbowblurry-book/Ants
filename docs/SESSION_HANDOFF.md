@@ -1,19 +1,18 @@
-# Handoff: ANTS! build → stage 8 live; stages 9 and 10 reviewed and fixed, waiting for the owner's OK to merge
-Seq: 24 | Date: 2026-12-22 | main @881750b (= stage 8, live) · build/stage-09-biomes @b1d3529 · build/stage-10-audio = stage 9 + audio + this handoff (tip) · build/stage-12-art @9101364 (FROZEN) | Status: read the CI of the two tips before merging anything; WAIT FOR THE OWNER'S OK for every merge (no auto-resume).
-Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md on build/stage-10-audio (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
+# Handoff: ANTS! build → stages 9 and 10 live; the new ants (stage 12 part) go live for the owner's phone check
+Seq: 25 | Date: 2026-12-22 | main @54d3734 (= stage 10, live) or later, once the ants are merged · build/stage-12-art = main + the R-09 ants + this handoff (tip) | Status: the owner approved merging stages 9 and 10 (done) and putting the new ants live (2026-12-22); no other merge is approved. No auto-resume.
+Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
 Active session: https://claude.ai/code/session_01MKXPHaXSMhdPjzdYP8Ft67.
 
 ## Goal
 Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Completion Mission", 2026-12-14), following `docs/ROADMAP.md` (CP0–CP11 = HANDOFF stages 7–13). Work continuously; stop only for real owner decisions, real-device tests, irreversible actions or missing access.
 
 ## State
-- **main** @881750b: stage 8, live on Pages. Each push to main deploys.
-- **build/stage-09-biomes** @b1d3529: Levels 11–30, bosses 1–3. Two independent reviews done, all findings fixed or logged (OVR-047, OVR-048). Contains main, so it fast-forwards.
-- **build/stage-10-audio**: contains stage 9 @b1d3529 plus the audio, its review fixes (OVR-046) and this file. Fast-forwards after stage 9.
-- **build/stage-12-art** @9101364: the Little Adventurer 2.0 ants. Owner's rule: no art changes, no merge, no deploy, `ANT_ART_APPROVED` stays false until the owner has checked the game on their own phone. It branches from stage 8, so bring main into it after 9 and 10. Known conflict: only the summary table of `ToUser/TODO.md` (keep both sides).
+- **main**: stages 9 (b1d3529) and 10 (54d3734) merged by fast-forward with the owner's OK; CI and both deploys green. Each push to main deploys.
+- **build/stage-12-art**: main merged in at 2b7364f (only `ToUser/TODO.md` and `docs/PROGRESS.md` conflicted; no art file changed). Fast-forwards onto main once its CI is green. Live does not mean approved: `ANT_ART_APPROVED` stays false until the owner has checked the ants on their own phone. The old set is still in `art/ants/`.
+- Trinkets sit where the old hat was (anchor still to do, stage 12).
 - **Local machine:** the ai-cap CPU budget (30 s) fails here on main too; CI decides. Tests near the 5 s default fail under load; run suites one at a time.
 - **Not built:** Levels 31–100 (biomes 4–10, 7 bosses), stage 11, the rest of stage 12 (weapons, pickups, trinkets, stickers, biome colours, the 1.6× boss), stage 13.
-- Logged: OVR-037..048 (next free OVR-049). Waiting on the owner: merge OKs, C-07, C-08, L-10 (listen test), Q-18 to Q-21, R-09 phone check, R-07, R-02, deleting old branches.
+- Logged: OVR-037..048 (next free OVR-049). Waiting on the owner: C-07, C-08, L-10 (listen test), Q-18 to Q-21, R-09 phone check, R-07, R-02, deleting old branches.
 
 ## Decisions (with why)
 - Owner 2026-12-14: Q-01 A, Q-02 A, Q-03 A, Q-17 B (OVR-031..034). D16 stays a visible gate (`ANT_ART_APPROVED = false`); never claim owner approval or a device test.
@@ -42,16 +41,16 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - `levels:validate` / `levels:sheet` need `node --experimental-transform-types`.
 
 ## Next steps (only after the owner's go-ahead)
-1. Owner OK → ff `build/stage-09-biomes` to main, watch CI and the deploy.
-2. Owner OK → ff `build/stage-10-audio` to main, watch CI and the deploy.
+1. CI green on `build/stage-12-art` → ff to main (approved), watch CI and the deploy.
+2. The owner checks the ants on a phone (R-09). If approved: `ANT_ART_APPROVED = true` plus a Status line on DR-007b in one commit (`tests/ant-v2.test.ts` pins the flag). If not: fix the named frames, or point the manifest back at `art/ants/`.
 3. CP3 (biomes 4–5, Levels 31–50) per ROADMAP and `docs/CP3_OUTLINE.md`, on a new branch from main.
-4. When the owner has checked the ants on a phone: merge main into `build/stage-12-art`, CI, set `ANT_ART_APPROVED`, owner OK, ff to main.
 
 ## Key files & links
 - `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-048 last logged).
 - `ToUser/TODO.md` (C-07, R-09). Live: https://rainbowblurry-book.github.io/Ants/ · CI: https://github.com/rainbowblurry-book/Ants/actions
 
 ## Previous handoffs
+- seq 24 (2026-12-22): stages 9 and 10 fixed, waiting for the merge OK.
 - seq 23 (2026-12-15): paused before the CP2 review.
 - seq 22 (2026-12-15): stage 8 CI green on desktop, stage 9 e2e running.
 - seq 21 (2026-12-15): desktop CI cause found (same-frame click); test fix pushed.
