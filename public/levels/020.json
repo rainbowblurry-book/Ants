@@ -6,13 +6,13 @@
   "seed": 20,
   "size": [960, 540],
   "mask": "levels/020.mask",
-  "checksum": "92d5e2cf",
+  "checksum": "1ca1531e",
   "terrain": {
     "kit": "clearing",
     "base": { "preset": "rolling", "baseY": 294, "amp": 16, "rough": 300 },
     "stamps": [
       { "id": "sawdustPile", "x": 430, "y": 246, "flip": false, "w": 200, "h": 56 },
-      { "id": "stumpFort", "x": 800, "y": 230, "flip": false, "w": 240, "h": 150 }
+      { "id": "stumpFort", "x": 820, "y": 230, "flip": false, "w": 280, "h": 150 }
     ]
   },
   "bottom": "void",

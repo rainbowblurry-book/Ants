@@ -6,13 +6,13 @@
   "seed": 10,
   "size": [960, 540],
   "mask": "levels/010.mask",
-  "checksum": "7727b597",
+  "checksum": "e32fe709",
   "terrain": {
     "kit": "jungle",
     "base": { "preset": "rolling", "baseY": 300, "amp": 16, "rough": 300 },
     "stamps": [
       { "id": "loamMound", "x": 430, "y": 250, "flip": false, "w": 200, "h": 56 },
-      { "id": "leafFort", "x": 800, "y": 236, "flip": false, "w": 240, "h": 150 }
+      { "id": "leafFort", "x": 820, "y": 236, "flip": false, "w": 280, "h": 150 }
     ]
   },
   "bottom": "void",

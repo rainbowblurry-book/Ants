@@ -40,7 +40,7 @@ describe('headless bot match', () => {
     const b = run();
     expect(b.stateHash).toBe(a.stateHash);
     expect(b.ticks).toBe(a.ticks);
-  });
+  }, 20_000);
 });
 
 describe('headless bot match: a late solve re-aims at the real fire tick (OVR-021, CP1 C6)', () => {

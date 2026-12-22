@@ -6,8 +6,8 @@
  * before that jumps to the end and is consumed. Enter is Next (the first Enter only skips),
  * Esc is Map, R is Retry. Stage 8: the reward row (RewardRow, DR-141) starts when the card goes
  * live, the Pollen weapon card (DR-142) shows first on L10, the hero wears ant 0's trinket
- * (DR-162) and plays its dance once (DR-164). Not built yet (stage 9): the boss sequence and
- * the biome-complete card. Rewards are saved when the match is decided (matchEnd.ts, DR-140).
+ * (DR-162) and plays its dance once (DR-164). A boss win reads "Boss dizzy!" with "Next stop"
+ * (DR-144); the stretcher beat and the biome-complete card are not built yet (OVR-048). Rewards are saved when the match is decided (matchEnd.ts, DR-140).
  *
  * Level 0 (DR-153, DR-154): after Part 1 the Ready card (then the Preview intro card); after the
  * Preview its win or lose card with the one reward (saved in Battle when the match is decided),
@@ -157,7 +157,7 @@ export class Results extends MenuScene {
 
   private victory(r: CampaignResult): void {
     new Panel(this, { x: 140, y: 40, w: 680, h: 448 });
-    this.title(t('results.victory'), 480, 84, 600);
+    this.title(t(r.boss ? 'results.bossDizzy' : 'results.victory'), 480, 84, 600);
     this.hero = image(this, HERO.x, HERO.y, 'ant.hero.blue.cocky').setDisplaySize(HERO.w, HERO.h);
     this.wearTrinket(r);
     const goalRows: [number, string][] = [
@@ -209,7 +209,10 @@ export class Results extends MenuScene {
       'secondary',
       () => this.retry(r),
     );
-    this.addButton('next', { x: 548, y: 392, w: 248, h: 72 }, t('results.next'), 'primary', () =>
+    // DR-144: after a boss the button names the next biome's start, when there is one.
+    const label = r.boss && next !== null ? t('results.nextStop') : t('results.next');
+    this.facts.nextLabel = label;
+    this.addButton('next', { x: 548, y: 392, w: 248, h: 72 }, label, 'primary', () =>
       next === null ? this.toMap() : this.playNext(next),
     );
   }

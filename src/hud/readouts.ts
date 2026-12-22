@@ -10,7 +10,7 @@ import { JellyBox, Panel } from '../ui/components';
 import { fitText } from '../ui/fitText';
 import { type Rect, worldOffset } from '../ui/layout';
 import { motionMs, reducedMotion } from '../ui/motion';
-import { BitmapLabel, bodyText } from '../ui/text';
+import { BitmapLabel, bodyFit, bodyText } from '../ui/text';
 import { type ColorToken, color, cssColor, cssOnColor, onColor, tokens } from '../ui/theme';
 
 const teamFill = (team: number): ColorToken => (team === 0 ? 'team-a' : 'team-b');
@@ -108,8 +108,8 @@ export class TeamPill extends Phaser.GameObjects.Container {
 
 /**
  * Boss plate (DR-126, UI.md §4.5): replaces the Team B pill on a boss level, 72 tall. The
- * boss's name (22) and HP numeral on the top row, a segmented HP bar (one segment per phase,
- * 200x20, narrower in a narrow plate) below. The bar drains over 400 ms like a team bar; a new
+ * boss's name (22) has the top row to itself; below it a segmented HP bar (one segment per phase,
+ * 200x20, narrower in a narrow plate) and the HP numeral. The bar drains over 400 ms like a team bar; a new
  * phase pops the plate and shakes it (no shake, no pop in reduced motion).
  */
 export class BossPlate extends Phaser.GameObjects.Container {
@@ -135,12 +135,21 @@ export class BossPlate extends Phaser.GameObjects.Container {
     this.box = new Panel(scene, rect, tokens.shadowY.sm);
     const top = -rect.h / 2 + 18;
     const b = badge(scene, 12 + 12 - rect.w / 2, top, team, 24);
-    const label = bodyText(scene, 40 - rect.w / 2, top, name, 'body', cssOnColor.panel);
+    // The name shrinks to the 18 px floor at most (DR-087).
+    const room = rect.w - 38 - 6;
+    const label = bodyFit(
+      scene,
+      38 - rect.w / 2,
+      top,
+      name,
+      'body',
+      cssOnColor.panel,
+      room,
+      1,
+      true,
+    );
     label.setOrigin(0, 0.5);
-    // The name keeps clear of the numeral (about 56 px at the right).
-    const room = rect.w - 40 - 64;
-    if (label.width > room) label.setScale(room / label.width);
-    this.num = new BitmapLabel(scene, rect.w / 2 - 12, top, '0', 'numeral', color.ink);
+    this.num = new BitmapLabel(scene, rect.w / 2 - 12, rect.h / 2 - 22, '0', 'numeral', color.ink);
     this.num.setTextOrigin(1, 0.5).setFontSize(26);
     this.bar = scene.add.graphics();
     this.notch = scene.add.graphics();
@@ -155,9 +164,10 @@ export class BossPlate extends Phaser.GameObjects.Container {
 
   private drawBar(hp: number): void {
     this.drawn = hp;
-    const w = Math.min(200, this.rect.w - 24);
+    // Left of the numeral (about 48 px at the right).
+    const w = Math.min(200, this.rect.w - 24 - 56);
     const h = 20;
-    const x = -w / 2;
+    const x = 12 - this.rect.w / 2;
     const y = this.rect.h / 2 - 12 - h;
     const f = Math.max(0, Math.min(1, hp / this.maxHp));
     this.bar.clear();
@@ -494,6 +504,7 @@ export class WindChip extends Phaser.GameObjects.Container {
     const lv = level === null ? null : Math.round(level);
     if (lv === this.ghostLevel) return;
     this.ghostLevel = lv;
+    this.syncLive();
     const g = this.ghostG;
     g.clear();
     if (lv === null || lv === 0) return;
@@ -517,6 +528,19 @@ export class WindChip extends Phaser.GameObjects.Container {
     }
   }
 
+  /**
+   * What the live wind shows. The ghost takes the lane while it is up (two sets of chevrons in one
+   * lane read as noise when they point apart), and the number keeps the real wind (DR-126).
+   */
+  private syncLive(): void {
+    const lv = this.level;
+    const ghost = this.ghostLevel !== null && this.ghostLevel !== 0;
+    const calm = lv === 0;
+    this.calm.setVisible(calm && !ghost);
+    this.num.setVisible(!calm || ghost).setText(lv > 0 ? `+${lv}` : calm ? '0' : `−${-lv}`);
+    for (const img of this.chevrons) img.setVisible(!calm && !ghost).setFlipX(lv < 0);
+  }
+
   /** Places the chevrons along the lane for a phase 0..1, fading at both ends. */
   private place(side: number): void {
     const { x0, w } = this.lane;
@@ -534,9 +558,7 @@ export class WindChip extends Phaser.GameObjects.Container {
     const first = Number.isNaN(this.level);
     this.level = lv;
     const side = Math.sign(lv);
-    this.calm.setVisible(side === 0);
-    this.num.setVisible(side !== 0).setText(lv > 0 ? `+${lv}` : `−${-lv}`);
-    for (const img of this.chevrons) img.setVisible(side !== 0).setFlipX(side < 0);
+    this.syncLive();
     this.drift?.stop();
     this.drift = null;
     this.phase.t = 0;

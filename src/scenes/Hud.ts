@@ -1507,7 +1507,13 @@ export class Hud extends Phaser.Scene {
     const chips: EffectChip[] = [];
     // DR-126: the boss's Next chip leads the row until the trick fires, then a solid chip.
     if (boss?.next)
-      chips.push({ text: t(`bossTrick.${boss.next.name}` as StringKey), style: 'next' });
+      chips.push({
+        text: t('hud.bossNext', {
+          trick: t(`bossTrick.${boss.next.name}` as StringKey),
+          n: boss.next.inTurns,
+        }),
+        style: 'next',
+      });
     if (boss?.active)
       chips.push({
         text: t('hud.bossActive', {
@@ -1804,6 +1810,10 @@ export class Hud extends Phaser.Scene {
                   text: t(e.level === null ? 'hud.bossTelegraphUpdraft' : 'hud.bossTelegraph', {
                     boss: t(b.nameKey as StringKey),
                     cue: t(b.cueKey as StringKey),
+                    turns:
+                      b.next?.inTurns === 1
+                        ? t('hud.turnOne')
+                        : t('hud.turns', { n: b.next?.inTurns ?? 2 }),
                   }),
                   priority: 'telegraph',
                   kind: 'banner',

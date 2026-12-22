@@ -3219,3 +3219,21 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-22.
 - **Revert plan:** drop the `ColumnView` line in Battle and the chip in Hud.
+
+## OVR-048 · CP2 review fixes, second pass: turn counts, boss plate, fort edge, boss victory text
+- **Overrides:** the banner and chip wording and the plate layout of DR-126; the ghost arrow drawn over the live wind (DR-126). Changes the boss fort stamps (level data). Builds part of DR-144.
+- **Reason:** two independent CP2 reviews. With escorts alive the cued trick comes 2 or 3 player turns after the cue, not "next round". Boss names shrank to about 12 px (floor: 18, DR-087). Ghost and live chevrons shared one lane. Ants knocked behind a boss fort fell into a 16 px slot at the world's edge and shot each other.
+- **Change:**
+  - **Counts:** the banner reads "Wind changes in 2 turns" and the Next chip "Leaf gust · in 2". The number is the player turns left before the trick, from the turn order as it stands now, so it drops when an escort is knocked out. The rounds left on a running trick stop at the boss's cluster turn, which ends the trick (OVR-045).
+  - **Plate:** the name has the top row to itself (22, floor 18, then "…"); the HP numeral sits right of the bar, so the bar is narrower than 200 on small plates.
+  - **Wind gauge:** while a ghost arrow shows, the live chevrons hide; the number stays the live wind.
+  - **Forts (L10, L20, L30):** the fort now runs to the world's edge (x 820, w 280).
+  - **Boss victory:** "Boss dizzy!" and "Next stop" on Results.
+  - **Small fixes:** a cut-off dance no longer deforms the Wardrobe ant; the "In battle" tag shows its text; the Biome 3 comic art keeps clear of its captions.
+- **Not built:** the rest of DR-144 (the 3300 ms stretcher beat with its banner, the biome-complete card with the postcard).
+- **Side effect:** the bosses are harder now that they no longer hit their own side. Bot at aim level 60 on the player side, 24 seeds, wins before → after: L10 14 → 12, L20 18 → 12, L30 11 → 4. Boss numbers unchanged (owner question Q-21).
+- **Known, left alone:** a shot can still hit an own-team ant standing on the same spot as the shooter (a general sim rule, owner question Q-20). A phase 2 refill on the round-40 cap turn can flip the result (rare).
+- **Impact:** `src/sim/boss.ts` (view numbers only, the rules and the hash are unchanged), `public/levels/{010,020,030}`, `src/hud/readouts.ts`, `src/scenes/{Hud,Results,Wardrobe}.ts`, `src/ui/{dance,comicArt}.ts`, `src/i18n/en.json`, tests.
+- **Tier:** T.
+- **Status:** applied 2026-12-22.
+- **Revert plan:** revert the commit; recompile the three masks with `npm run levels`.

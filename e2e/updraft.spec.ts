@@ -7,6 +7,7 @@ import { expect, type Page, test } from '@playwright/test';
 import type { BattleHook } from '../src/scenes/Battle';
 import type { HudHook } from '../src/scenes/Hud';
 import type { MenuHook } from '../src/ui/menu';
+import { color } from '../src/ui/theme';
 import { explained, pageErrors, saveShot } from './helpers';
 
 declare global {
@@ -82,6 +83,21 @@ test('Level 21: the updraft has a chip and a drawn zone', async ({ page }, info)
   expect(state?.mul).toBe(1);
   expect(state?.zones).toHaveLength(1);
   expect(state?.zones[0]).toMatchObject({ halfWidth: 70, dir: -1 });
+  // The pixels, not only the state: dashes on the zone's right edge, plain sky 20 px inside
+  // it (the wind chip covers the left edge).
+  const zone = state?.zones[0] as { x: number; halfWidth: number };
+  const drawn = await page.evaluate(
+    async ([x, sky]) => {
+      const b = window.__battle as BattleHook;
+      b.freezeCamera({ cx: 480, cy: 270, zoom: 1 });
+      const strip = (at: number) => b.seamCheck({ x: at - 6, y: 100, w: 12, h: 100 }, sky);
+      return { edge: await strip(x), inside: await strip(x - 20) };
+    },
+    [zone.x + zone.halfWidth, color.panel] as const,
+  );
+  expect(drawn.inside.checked).toBeGreaterThan(100);
+  expect(drawn.inside.bad, 'the sky inside the zone').toBe(0);
+  expect(drawn.edge.bad, 'the dashed edge').toBeGreaterThan(50);
   await saveShot(page, info, 'updraft-l21');
   expect(errors).toEqual([]);
 });
@@ -98,12 +114,30 @@ test("Level 30: S'more's cue names the updraft and both chips show", async ({ pa
     return false;
   });
   expect(cued, 'the boss cues his trick').toBe(true);
-  await expect
-    .poll(async () => (await chips(page)).slice(0, 2))
-    .toEqual(['next:Smoke thickens', 'updraft:Updraft']);
+  // The banner first: it is gone after 1200 ms.
   await expect
     .poll(async () => page.evaluate(() => window.__hud?.state().noticeText ?? ''))
-    .toMatch(/^Captain S'more: dark smoke puffs\. Updraft grows next round/);
+    .toMatch(/^Captain S'more: dark smoke puffs\. Updraft grows in \d turns?/);
+  await expect
+    .poll(async () => (await chips(page)).slice(0, 2))
+    .toEqual([expect.stringMatching(/^next:Smoke thickens · in [123]$/), 'updraft:Updraft']);
   await saveShot(page, info, 'updraft-l30-cue');
+
+  // At half HP the boss changes phase, with its own banner (DR-126).
+  await page.evaluate(() => {
+    const b = window.__battle as BattleHook;
+    const battle = window.__ants?.game.scene.getScene('battle') as unknown as {
+      match: { boss: { ant: number }; ants: { hp: number }[] };
+    };
+    const { boss, ants } = battle.match;
+    (ants[boss.ant] as { hp: number }).hp = 150;
+    for (let i = 0; i < 2000; i++) {
+      if (b.events().some((e) => e.kind === 'bossPhase')) return;
+      b.stepTicks(10);
+    }
+  });
+  await expect
+    .poll(async () => page.evaluate(() => window.__hud?.state().noticeText ?? ''))
+    .toBe('PHASE 2!');
   expect(errors).toEqual([]);
 });

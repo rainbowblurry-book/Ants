@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage:** **stage 6 (Bot AI) built and reviewed**, 2026-12-10. The owner's stage 6 checklist (`ToUser/TODO.md` C-06) decides D13–D16, including the ant art. Next: **stage 7, menus, Setup and the campaign map**, after that checklist.
+**Current stage:** **stage 9 batch 1 (CP2, Levels 11–30 and three bosses)** and **stage 10 (audio)**: built, reviewed and fixed on their branches, 2026-12-22. `main` (live) is stage 8. Next: the owner's OK to merge stage 9, then stage 10; then CP3 (Biomes 4–5, `docs/CP3_OUTLINE.md`).
 
 **Owner's to-do list:** `ToUser/TODO.md` is the one place for questions, reviews and checks for the owner. This file does not copy them.
 
@@ -17,18 +17,24 @@ Branch `build/stage-09-biomes`. Not merged: waits for the owner's OK.
 - **Boss loop:** `src/sim/boss.ts` (DR-053 loop, DR-037 cluster, phases), the boss plate, Next chip, ghost arrow and banners (DR-126), and the bot playing boss turns. L10 Big Mama Leafy, L20 Foreman Chip, L30 Captain S'more.
 - **Levels:** The Clearing and The Camp kits, L11–L30, Column wind in level data. Comics, stickers, trinkets, dances, and the Tunnel Grub (L14) and Pill Roller (L24) cards.
 - **Boss screenshots:** `ToUser/checklists/stage-09-boss-L10/L20/L30-telegraph.png` (taken before the updraft was drawn).
-- **Logged:** OVR-044, OVR-045, OVR-047.
+- **Logged:** OVR-044, OVR-045, OVR-047, OVR-048.
 
 **Review fixes**
 - The Camp's updraft was invisible: now a dashed zone with rising chevrons plus an "Updraft" chip.
 - A boss knocked out after its cue left a stale warning up for the rest of the match.
 - S'more's banner spoke of wind; it now names the updraft.
+- The boss warning said "next round" when the trick was 2 or 3 turns off; banner and chip now give the real count.
+- Boss names were too small on phones; ghost and live wind arrows overlapped; both fixed.
+- Rivals knocked behind a boss fort shot their own side; the forts now reach the world's edge.
+- Dances cut short left the Wardrobe ant squashed; "In battle" tag and Biome 3 comic art fixed.
+- Boss wins read "Boss dizzy!" with "Next stop" (part of DR-144).
 
 **Open**
 - The boss is drawn like its escorts: the 1.6× boss (DR-053) waits for the stage 12 ant art.
 - Biomes 2–3 still use Biome 1's sky and terrain colours (placeholder palette, art stage).
 - "Gust" and "Vent next" chips (OVR-047) come with the biomes that need them.
-- Q-19: how strong the Level 30 smoke is.
+- Q-19: how strong the Level 30 smoke is. Q-20: shots hitting a teammate on the same spot.
+- DR-144's stretcher beat and biome-complete card are not built (OVR-048).
 
 ### Stage 8 · M2 campaign slice (HARD) — built and reviewed 2026-12-15
 Branch `build/stage-08-campaign`. Built by parallel subagents (sim and bot changes; levels, compiler and validator; rewards and screens; Level 0 and the HUD), a 6-lens review by three Opus reviewers, and three fix batches (sim and data; screens; HUD, Level 0 and Dot cards).

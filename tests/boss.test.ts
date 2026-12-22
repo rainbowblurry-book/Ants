@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { runBotMatch } from '../src/ai/botMatch.ts';
+import { simulateOnScratch } from '../src/ai/solver.ts';
 import { campaignMatch, levelDef } from '../src/game/campaign.ts';
 import { bossErrors } from '../src/levels/schema.ts';
 import {
@@ -308,6 +309,156 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     escort.state = 'ko';
     m.step();
     expect(m.turns.koCount[1]).toBe((before ?? 0) + 1);
+  });
+});
+
+describe('boss rules a player relies on (CP2 review)', () => {
+  type Fight = NonNullable<Match['boss']>;
+  /** Knocks an ant out the way damage does. */
+  const ko = (m: Match, i: number) => {
+    const a = m.ants[i] as NonNullable<Match['ants'][number]>;
+    a.hp = 0;
+    a.state = 'ko';
+    a.koBy = 'hp';
+  };
+
+  for (const [id, escorts] of [
+    ['boss.biome1', 1],
+    ['boss.biome1', 0],
+    ['boss.biome2', 1],
+    ['boss.biome2', 0],
+    ['boss.biome3', 2],
+    ['boss.biome3', 1],
+    ['boss.biome3', 0],
+  ] as const) {
+    it(`${id}, ${escorts} escorts: the chips count the turns that really come`, () => {
+      const m = new Match({
+        ...bossConfig(id, { escorts }),
+        rules: { turnTicks: 30, dewFromRound: 99 },
+      });
+      const fight = m.boss as Fight;
+      const rows: { team: number; inTurns: number | null; left: number | null }[] = [];
+      let seen = -1;
+      while (eventsOf(m, 'bossTrick').length < 3 && !m.over) {
+        m.step();
+        if (m.phase !== 'aim' || m.turns.turn === seen) continue;
+        seen = m.turns.turn;
+        const v = bossView(fight);
+        rows.push({
+          team: m.turns.team,
+          inTurns: v.next?.inTurns ?? null,
+          left: v.active?.roundsLeft ?? null,
+        });
+      }
+      expect(rows.some((r) => r.inTurns !== null)).toBe(true);
+      expect(rows.some((r) => r.left !== null)).toBe(true);
+      rows.forEach((r, i) => {
+        if (r.inTurns !== null) {
+          const end = rows.findIndex((x, k) => k > i && x.inTurns === null);
+          if (end < 0) return;
+          const mine = rows.slice(i, end).filter((x) => x.team === 0).length;
+          expect(r.inTurns, `cue row ${i}`).toBe(mine);
+        }
+        if (r.left !== null) {
+          const end = rows.findIndex((x, k) => k > i && x.left === null);
+          if (end < 0) return;
+          expect(r.left, `trick row ${i}`).toBe(Math.ceil((end - i) / 2));
+        }
+      });
+    });
+  }
+
+  it('the cluster turn ends the trick, however many rounds it had left (OVR-045)', () => {
+    // Foreman Chip alone: 2 rounds of trick, but his cluster turn comes after one.
+    const m = new Match(bossConfig('boss.biome2', { escorts: 0 }));
+    const fight = m.boss as Fight;
+    while (fight.current !== 'trick') m.step();
+    expect(fight.active?.turnsLeft).toBe(4);
+    while ((fight.current as string) !== 'cluster') m.step();
+    expect(fight.active).toBeNull();
+  });
+
+  it("the bot's solver simulates the armed cluster, not the Seed it is told to fire", () => {
+    const m = new Match(bossConfig('boss.biome1', { escorts: 0 }));
+    while (!(m.phase === 'aim' && m.boss?.current === 'cluster')) m.step();
+    const sim = simulateOnScratch(
+      { world: m.world, shooter: 2, weapon: 'seed', angleDeci: 600, powerMille: 600 },
+      m.world.grid.clone(),
+    );
+    expect(sim.blasts).toHaveLength(5);
+  });
+
+  it('a cluster flies with its own gravity and wind factor (DR-037 flavours)', () => {
+    const far = (over: Partial<ReturnType<typeof clusterFor>>) => {
+      const m = new Match(
+        bossConfig('boss.biome1', {
+          escorts: 0,
+          wind: new LevelWind({ maxAbs: 4, maxStep: 0, everyNTurns: 1, start: -4 }),
+        }),
+      );
+      while (!(m.phase === 'aim' && m.boss?.current === 'cluster')) m.step();
+      const spec = { ...clusterFor(1, 'seed'), ...over };
+      m.world.cluster = { ant: 2, spec };
+      m.push({ kind: 'fire', weapon: 'seed', angleDeci: 600, powerMille: 500 });
+      while (m.shot === null) m.step();
+      for (let i = 0; i < 20; i++) m.step();
+      const p = m.shot.bodies[0]?.p as { x: number; y: number };
+      return { x: p.x, y: p.y };
+    };
+    const base = far({});
+    expect(far({ gravityMul: 1.2 }).y).toBeGreaterThan(base.y);
+    expect(far({ windFactor: 0 }).x).toBeGreaterThan(base.x);
+  });
+
+  it('a phase change while a trick is cued still fires that trick', () => {
+    const m = new Match(bossConfig('boss.biome3'));
+    const fight = m.boss as Fight;
+    while (!fight.pending) m.step();
+    const cue = eventsOf(m, 'bossTelegraph')[0] as Ev<'bossTelegraph'>;
+    (m.ants[2] as NonNullable<Match['ants'][number]>).hp = 150;
+    while (eventsOf(m, 'bossPhase').length === 0) m.step();
+    expect(eventsOf(m, 'bossTrick')).toHaveLength(0);
+    while (fight.ownTurns < 6 && eventsOf(m, 'bossTrick').length === 0) m.step();
+    const trick = eventsOf(m, 'bossTrick')[0];
+    expect(trick?.trick).toBe(cue.trick);
+    // The cue came before the boss's second own turn; the trick is on the third, not later.
+    expect(fight.ownTurns).toBe(3);
+  });
+
+  it('Foreman Chip flips the wind that really blows in the match', () => {
+    for (const start of [2, -2]) {
+      const wind = new LevelWind({ maxAbs: 2, maxStep: 0, everyNTurns: 1, start });
+      const m = new Match(bossConfig('boss.biome2', { wind }));
+      while (eventsOf(m, 'bossTelegraph').length === 0) m.step();
+      expect(eventsOf(m, 'bossTelegraph')[0]?.level).toBe(start > 0 ? -3 : 3);
+    }
+  });
+
+  it('a knocked-out boss never changes phase and never brings its escorts back', () => {
+    const m = new Match(bossConfig('boss.biome3'));
+    while (m.phase !== 'aim') m.step();
+    ko(m, 2);
+    ko(m, 3);
+    const until = m.turns.turn + 6;
+    while (!m.over && m.turns.turn < until) m.step();
+    expect(eventsOf(m, 'bossPhase')).toHaveLength(0);
+    expect(m.ants[3]?.state).toBe('ko');
+  });
+
+  it('the cued trick and its turns left are in the replay hash', () => {
+    const m = new Match(bossConfig('boss.biome2'));
+    const fight = m.boss as Fight;
+    while (!fight.pending) m.step();
+    const cued = m.stateHash();
+    const p = fight.pending;
+    fight.pending = null;
+    expect(m.stateHash()).not.toBe(cued);
+    fight.pending = p;
+    expect(m.stateHash()).toBe(cued);
+    while (!fight.active) m.step();
+    const blowing = m.stateHash();
+    fight.active.turnsLeft -= 1;
+    expect(m.stateHash()).not.toBe(blowing);
   });
 });
 

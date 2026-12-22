@@ -295,6 +295,28 @@ test.describe('the Pollen card on Level 10 Results (DR-142)', () => {
     expect(errors).toEqual([]);
   });
 
+  test('Try it carries Pollen through the Biome 2 comic into Level 11; a boss win reads "Next stop"', async ({
+    page,
+  }, info) => {
+    const touch = !!info.project.use.hasTouch;
+    const errors = await openMenus(page, touch, AFTER_L9);
+    await playFromTitle(page, false);
+    await page.keyboard.press('Enter'); // Play Level 10
+    await battleReady(page);
+    await page.evaluate(() => window.__battle?.knockOut(1));
+    await scene(page, 'results');
+    await resultsLive(page);
+    expect((await facts(page)).nextLabel).toBe('Next stop');
+    await expect.poll(async () => (await facts(page)).weaponCard).toBe(true);
+    await page.keyboard.press('Enter'); // Try it has the focus
+    await scene(page, 'comic');
+    await page.keyboard.press('Escape'); // skip the comic
+    await battleReady(page);
+    expect(await page.evaluate(() => window.__battle?.mode())).toBe('campaign:11');
+    expect(await page.evaluate(() => window.__hud?.state().weapon)).toBe('pollen');
+    expect(errors).toEqual([]);
+  });
+
   test('the card closes when the scene goes: B in the next match does not reach it', async ({
     page,
   }, info) => {
