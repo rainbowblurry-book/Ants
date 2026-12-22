@@ -6,13 +6,13 @@
   "seed": 30,
   "size": [960, 540],
   "mask": "levels/030.mask",
-  "checksum": "2500e867",
+  "checksum": "7ae3e6b5",
   "terrain": {
     "kit": "camp",
     "base": { "preset": "rolling", "baseY": 282, "amp": 16, "rough": 300 },
     "stamps": [
       { "id": "marshmallow", "x": 430, "y": 226, "flip": false, "w": 120, "h": 60 },
-      { "id": "smoreFort", "x": 800, "y": 218, "flip": false, "w": 240, "h": 150 }
+      { "id": "smoreFort", "x": 820, "y": 218, "flip": false, "w": 280, "h": 150 }
     ]
   },
   "bottom": "void",

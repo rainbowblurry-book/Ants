@@ -182,6 +182,8 @@ export class Wardrobe extends MenuScene {
     );
     cap.setPosition(tag.x + 8, tag.y + tag.h / 2);
     this.keep(cap);
+    // The label was made first, to measure it: put it back over its tag.
+    this.children.bringToTop(cap);
     this.facts.inBattleTag = tag;
     this.side = this.keep(image(this, SIDE.x, SIDE.y, 'ant.side.blue.idle'));
     if (w.trinket) {

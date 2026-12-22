@@ -1,6 +1,6 @@
 # To do for you (owner)
 
-Updated: 2026-12-15, stage 8 (CP1) on main; stage 9 (CP2) in review. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
+Updated: 2026-12-22, stage 8 (CP1) on main; stages 9 (CP2) and 10 (audio) reviewed and fixed, waiting for your OK to merge. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
 
 **Your stage 6 answers are in** (D13 A, D14 A, D15 A, D16 redraw). The stage 6 test marks (T16–T21, T09, T13, T14) were not saved on the page, so they move to the stage 7 checklist. The ant redraw plan is R-09 below.
 
@@ -10,6 +10,8 @@ Updated: 2026-12-15, stage 8 (CP1) on main; stage 9 (CP2) in review. How to use 
 |---|---|---|---|
 | Q-18 | Seed Bundle on Levels 9–10: give Pollen or not? | pick | stage 9 |
 | Q-19 | Level 30 boss smoke: how strong? | pick | stage 9 review |
+| Q-20 | Ants on the same spot: may a shot hit the teammate? | pick | before v1.0 |
+| Q-21 | Are the first three bosses too hard? | play, then pick | before v1.0 |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
 | C-08 | Stage 8 checklist: Levels 0–10, rewards, album, comic | test | end of stage 9 |
 | R-09 | Ant redraw: pick a side-pose sketch | pick | final ant art |
@@ -26,6 +28,20 @@ Updated: 2026-12-15, stage 8 (CP1) on main; stage 9 (CP2) in review. How to use 
 - **The question:** two design notes disagree on Captain S'more's smoke trick on Level 30. One says the smoke column doubles (and triples in his second phase); the other says it grows from 500 to 700. Gravity is 600, so at "doubles" a shot in the middle of the smoke floats up; at 700 it only just lifts.
 - **A (built now):** doubles (×2), triples in phase 2. A big, visible trick.
 - **B:** grows to 700 (×1.4). Gentler; shots barely rise.
+- **Your answer:**
+
+### Q-20 · Ants standing on the same spot (non-blocking)
+- **Status:** open. The game uses option A until you answer.
+- **The question:** when two teammates stand on the same spot, the shot leaves the shooter and hits the other one at once. It is rare now that the boss forts have no gap behind them.
+- **A (built now):** the shot hits. Simple, and the player can walk away first.
+- **B:** the shot ignores a teammate it starts inside, until it has left them. Kinder, but it changes a rule for every weapon and needs a full retest.
+- **Your answer:**
+
+### Q-21 · Boss difficulty after the fort fix (non-blocking)
+- **Status:** open. The game uses option A until you answer.
+- **The question:** bosses used to shoot their own side behind the fort. That is fixed, so they are harder. A strong bot (aim level 60) playing your side won this many of 24 matches, before → after: Level 10: 14 → 12, Level 20: 18 → 12, Level 30: 11 → 4. A bot is not a person, so play Level 30 before you decide.
+- **A (built now):** keep the boss strength from the plan.
+- **B:** make Level 30 easier (one escort less, or less HP for Captain S'more). Your answer to Q-19 (gentler smoke) changes this level too.
 - **Your answer:**
 
 ### Q-18 · Seed Bundle on Levels 9–10 (non-blocking)

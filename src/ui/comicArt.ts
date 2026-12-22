@@ -128,7 +128,7 @@ function pot(g: G, x: number, y: number, w: number, h: number): void {
   const b = w * 0.38;
   g.fillStyle(color['acorn-shade'], 1).fillTriangle(x - w / 2, y, x + w / 2, y, x + b, y + h);
   g.fillTriangle(x - w / 2, y, x + b, y + h, x - b, y + h);
-  g.lineStyle(4, color.ink, 1).strokeTriangle(x - w / 2, y, x + w / 2, y, x + b, y + h);
+  g.lineStyle(4, color.ink, 1).lineBetween(x + w / 2, y, x + b, y + h);
   g.lineBetween(x - w / 2, y, x - b, y + h).lineBetween(x - b, y + h, x + b, y + h);
   g.fillStyle(color.acorn, 1).fillRoundedRect(x - w / 2 - 8, y - 18, w + 16, 24, 8);
   g.lineStyle(4, color.ink, 1).strokeRoundedRect(x - w / 2 - 8, y - 18, w + 16, 24, 8);
@@ -188,7 +188,7 @@ function b2p3(g: G): void {
   // The pot rides away in a wheelbarrow (a tray, a wheel, two handles).
   g.fillStyle(color.disabled, 1).fillTriangle(560, 190, 800, 190, 760, 260);
   g.fillTriangle(560, 190, 760, 260, 610, 260);
-  g.lineStyle(5, color.ink, 1).strokeTriangle(560, 190, 800, 190, 760, 260);
+  g.lineStyle(5, color.ink, 1).lineBetween(560, 190, 800, 190).lineBetween(800, 190, 760, 260);
   g.lineBetween(560, 190, 610, 260).lineBetween(610, 260, 760, 260);
   blob(g, 700, 290, 30, 30, color.ink, 4);
   g.lineStyle(8, color['acorn-shade'], 1).lineBetween(560, 200, 480, 230);
@@ -218,36 +218,38 @@ function b2p4(g: G): void {
 
 function b3p1(g: G): void {
   g.fillStyle(color.ink, 1).fillRect(0, 0, ART.w, ART.h);
-  g.fillStyle(color.panel, 1).fillCircle(120, 70, 30);
+  g.fillStyle(color.panel, 1).fillCircle(330, 60, 30);
   for (const [x, y] of [
-    [260, 50],
-    [420, 90],
-    [700, 40],
-    [800, 110],
+    [50, 40],
+    [440, 50],
+    [600, 30],
+    [820, 60],
   ] as const)
     g.fillStyle(color.secondary, 1).fillCircle(x, y, 4);
-  g.fillStyle(color['ink-soft'], 1).fillRect(0, 290, ART.w, 118);
+  // The camp sits high in the panel: the caption covers the bottom right.
+  g.fillStyle(color['ink-soft'], 1).fillRect(0, 225, ART.w, 183);
   // Glowing tents.
   for (const [x, w] of [
     [150, 200],
-    [700, 240],
+    [740, 240],
   ] as const) {
-    g.fillStyle(color.secondary, 1).fillTriangle(x - w / 2, 300, x + w / 2, 300, x, 150);
-    g.lineStyle(5, color.ink, 1).strokeTriangle(x - w / 2, 300, x + w / 2, 300, x, 150);
+    g.fillStyle(color.secondary, 1).fillTriangle(x - w / 2, 235, x + w / 2, 235, x, 85);
+    g.lineStyle(5, color.ink, 1).strokeTriangle(x - w / 2, 235, x + w / 2, 235, x, 85);
   }
   // The campfire.
-  g.lineStyle(10, color['acorn-shade'], 1).lineBetween(400, 320, 470, 300);
-  g.lineBetween(400, 300, 470, 320);
-  blob(g, 435, 280, 26, 36, color.action, 4);
-  blob(g, 435, 290, 14, 18, color.secondary, 3);
+  g.lineStyle(10, color['acorn-shade'], 1).lineBetween(340, 255, 410, 235);
+  g.lineBetween(340, 235, 410, 255);
+  blob(g, 375, 215, 26, 36, color.action, 4);
+  blob(g, 375, 225, 14, 18, color.secondary, 3);
   // The camp table with the pot.
-  g.fillStyle(color.acorn, 1).fillRect(520, 230, 120, 14);
-  g.lineStyle(4, color.ink, 1).strokeRect(520, 230, 120, 14);
-  g.lineBetween(530, 244, 530, 300).lineBetween(630, 244, 630, 300);
-  pot(g, 580, 190, 60, 40);
-  flower(g, 580, 140, 0.4);
+  g.fillStyle(color.acorn, 1).fillRect(460, 165, 120, 14);
+  g.lineStyle(4, color.ink, 1).strokeRect(460, 165, 120, 14);
+  g.lineStyle(6, color.acorn, 1);
+  g.lineBetween(470, 181, 470, 240).lineBetween(570, 181, 570, 240);
+  pot(g, 520, 125, 60, 40);
+  flower(g, 520, 75, 0.4);
   // Heroes peeking from the grass.
-  for (const x of [60, 120, 300]) {
+  for (const x of [60, 150, 240]) {
     blob(g, x, 380, 20, 18, color['ant-body'], 3);
     g.fillStyle(color['team-a'], 1).fillEllipse(x, 366, 34, 14);
     g.lineStyle(3, color.ink, 1).strokeEllipse(x, 366, 34, 14);
@@ -284,8 +286,9 @@ function b3p3(g: G): void {
   ant(g, 300, 160, 1.4, color['team-a']);
   g.lineStyle(4, color.panel, 1);
   for (let k = 0; k < 3; k++) g.lineBetween(280 + k * 30, 200, 270 + k * 30, 226);
-  // Dot watching from the right.
-  ant(g, 740, 320, 1.2, color['team-a']);
+  // Dot watching from a stump on the right, above the caption.
+  stump(g, 740, 220, 130, 188);
+  ant(g, 740, 186, 1.2, color['team-a']);
 }
 
 const DRAW: Record<ComicScene, (g: G) => void> = {

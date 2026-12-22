@@ -368,8 +368,11 @@ export interface BossView {
   /** One segment per phase (DR-126), and the phase now (1-based). */
   segments: number;
   phase: number;
-  /** A cued trick that has not fired yet: the dashed "Next" chip and the ghost arrow. */
-  next: { name: string; level: number | null; mul: number } | null;
+  /**
+   * A cued trick that has not fired yet: the dashed "Next" chip and the ghost arrow. `inTurns` is
+   * how many turns the player still gets before it (one per living rival, the one now included).
+   */
+  next: { name: string; level: number | null; mul: number; inTurns: number } | null;
   /** The trick blowing now: the solid chip with rounds left. */
   active: { name: string; level: number | null; mul: number; roundsLeft: number } | null;
 }
@@ -454,6 +457,40 @@ export class BossFight implements TurnBoss {
     const teams = m.lastAnt.length;
     const team = (m.team + 1) % teams;
     return nextAnt(this.world.ants, team, m.lastAnt[team] ?? -1);
+  }
+
+  /** Turns from this one to the boss's next own turn, as the rivals stand now. */
+  private turnsToBoss(m: TurnMachine): number {
+    const teams = m.lastAnt.length;
+    const team = this.bossAnt.team;
+    const alive = this.world.ants.filter((a) => a.team === team && isActive(a)).length;
+    let turns = (team - m.team + teams) % teams || teams;
+    let ant = nextAnt(this.world.ants, team, m.lastAnt[team] ?? -1);
+    for (let k = 1; k < alive && ant !== this.ant; k++) {
+      ant = nextAnt(this.world.ants, team, ant);
+      turns += teams;
+    }
+    return turns;
+  }
+
+  /** How many turns the player still gets before the cued trick fires (this one included). */
+  playerTurnsToTrick(): number {
+    const m = this.machine;
+    if (!m) return 0;
+    const team = this.bossAnt.team;
+    const alive = this.world.ants.filter((a) => a.team === team && isActive(a)).length;
+    // Before the telegraph turn itself, the whole round of rivals is still to come.
+    if (this.nextStep === 'telegraph') return alive;
+    return Math.min(alive, Math.ceil(this.turnsToBoss(m) / 2));
+  }
+
+  /** Rounds the trick in force still blows: the boss's cluster turn ends it early (OVR-045). */
+  trickRoundsLeft(): number {
+    const t = this.active;
+    if (!t) return 0;
+    const m = this.machine;
+    const cut = m && isActive(this.bossAnt) && this.nextStep === 'cluster';
+    return Math.ceil((cut ? Math.min(t.turnsLeft, this.turnsToBoss(m)) : t.turnsLeft) / 2);
   }
 
   /**
@@ -622,9 +659,11 @@ export function bossView(fight: BossFight): BossView {
     maxHp: fight.maxHp,
     segments: fight.def.phases.length,
     phase: fight.phase,
-    next: p ? { name: p.name, level: p.level, mul: p.mul } : null,
+    next: p
+      ? { name: p.name, level: p.level, mul: p.mul, inTurns: fight.playerTurnsToTrick() }
+      : null,
     active: t
-      ? { name: t.name, level: t.level, mul: t.mul, roundsLeft: Math.ceil(t.turnsLeft / 2) }
+      ? { name: t.name, level: t.level, mul: t.mul, roundsLeft: fight.trickRoundsLeft() }
       : null,
   };
 }

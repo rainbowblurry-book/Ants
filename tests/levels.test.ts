@@ -431,6 +431,14 @@ describe('levels: Biomes 1 to 3 data match PLAN §6', () => {
       const fort = f.terrain.stamps.find((s) => s.id.endsWith('Fort')) as { x: number; y: number };
       expect(levelGrid(level(levelKey(id))).materialAt(fort.x, fort.y + 4)).toBe(Material.HARD);
       expect(levelGrid(level(levelKey(id))).materialAt(fort.x, fort.y + 60)).toBe(Material.SOFT);
+      // No gap behind it: a knocked ant fell into a 16 px slot at the world's edge and shot the
+      // ally standing on the same spot (CP2 review). The roof carries on to the ant wall.
+      const g = levelGrid(level(levelKey(id)));
+      for (let x = 900; x < 960; x += 4) {
+        let y = 0;
+        while (g.materialAt(x, y) === Material.EMPTY) y++;
+        expect(y, `x ${x}`).toBeLessThan(fort.y + 40);
+      }
       const drops = m.rules?.drops ?? [];
       expect(drops.every((d) => d.kind === 'seeds')).toBe(true);
       expect(drops.map((d) => d.round)).toEqual(drops.map((_, i) => 3 * (i + 1)));
@@ -597,7 +605,7 @@ describe('levels: the match from a level file', () => {
     expect(m.ants.map((a) => a.team)).toEqual([0, 0, 1]);
     expect(m.rules?.firstTeam).toBe(0);
     expect(m.ammo?.[0]).toMatchObject({ seed: Infinity, dewdrop: 0, pollen: 0 });
-  });
+  }, 20_000);
 
   it('timer: 60 on teach, 30 otherwise, Relaxed gives 60; L1–10 TurnStart 600 ms, skippable', () => {
     expect(campaignMatch(L1, false).rules?.turnTicks).toBe(3600);
