@@ -3205,6 +3205,22 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Status:** applied 2026-12-15.
 - **Revert plan:** the table in `src/sim/boss.ts`.
 
+## OVR-046 · Stage 10 audio wiring, and the review's fixes
+- **Overrides:** nothing; fills gaps in DR-053, DR-092, DR-094, DR-127, DR-171 and CREATIVE §5.
+- **Reason:** the docs say what sounds, not where the game calls it. The review then found five faults in the first wiring.
+- **Change:**
+  - **Wiring points:** `wireAudio(game, save)` once in `src/main.ts`; `audioBattle`, `audioFrame` and `audioBattleEnd` in `src/scenes/Battle.ts`. `src/audio/` only reads the match, so sound never changes a replay.
+  - **Pause:** the battle's track goes on, ducked. Before, it was swapped for the menu theme and restarted on Resume.
+  - **Asleep:** the context sleeps while the rotate overlay holds the game or the page is hidden, read from their state, not from events. A context the system stopped starts again on the next touch.
+  - **Bosses (DR-053):** one cue per trick at the telegraph, "cluster loading" as the trick fires, a roar at a new phase. A later boss needs its own `cue.<trick>` in `src/audio/sfx.ts`; until then it gets the whoosh.
+  - **Clock (DR-127):** one tick a second from 5 s to 1 s, in Aim only.
+  - **Level 0:** the Preview plays Biome 7's music, and a lost Preview plays the lose sting (it played the win sting).
+- **Not checked:** nobody has listened to it. The tests prove which sound is asked for and when, not that it is pleasant. The owner's listen test is L-10 in `ToUser/TODO.md`.
+- **Impact:** `src/audio/`, `src/main.ts`, `src/scenes/Battle.ts`, `tests/audio*.test.ts`, `e2e/{boss,level0,menus}.spec.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-22.
+- **Revert plan:** drop the `wireAudio` call; every other call is then silent.
+
 ## OVR-047 · CP2 review fixes: the Column on screen, the updraft banner, a knocked-out boss's cue
 (OVR-046 is reserved for the stage 10 audio wiring.)
 - **Overrides:** fills gaps in DR-125 and DR-126; the DR-126 banner text for updraft tricks.

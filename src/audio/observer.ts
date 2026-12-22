@@ -8,7 +8,7 @@ import type { Ant } from '../sim/movement';
 import type { MatchEvent } from '../sim/turn';
 import type { ShotEvent } from '../sim/weapons/types';
 import type { SfxName } from './sfx';
-import { fireSfx } from './sfx';
+import { cueSfx, fireSfx } from './sfx';
 import type { IntRng, VoiceKind } from './voice';
 
 export interface CueSink {
@@ -28,6 +28,8 @@ export interface MatchLike {
   shots: readonly ShotLike[];
   ants: readonly Pick<Ant, 'x' | 'state' | 'vy'>[];
   streams: { cosmetic: IntRng };
+  /** The Move/Aim clock in ticks, or null when the match has none (Practice). */
+  turns: { timerLeft: number | null };
 }
 
 export interface ObserveOptions {
@@ -36,6 +38,9 @@ export interface ObserveOptions {
   /** The human's team in single player. */
   humanTeam: number;
 }
+
+/** The turn clock ticks from this many seconds left (DR-127). */
+export const TICK_FROM_S = 5;
 
 /** Walk steps sound once per this many world pixels. */
 export const STEP_PX = 6;
@@ -47,6 +52,8 @@ export class MatchObserver {
   private prev: { x: number; state: string }[];
   private walked = 0;
   private phase = 'turnStart';
+  /** The second the clock last ticked on. */
+  private ticked = 0;
 
   /** Starts at the current end of the log, so a resumed match is not replayed. */
   constructor(
@@ -77,6 +84,15 @@ export class MatchObserver {
       this.shotEvents.set(shot, shot.events.length);
     }
     this.onMovement(m);
+    this.onClock(m.turns.timerLeft);
+  }
+
+  /** One tick for each second the timer disc shows from 5 to 1 (DR-127), in Aim only. */
+  private onClock(left: number | null): void {
+    const s = left === null || this.phase !== 'aim' ? 0 : Math.ceil(left / 60);
+    if (s === this.ticked) return;
+    this.ticked = s;
+    if (s >= 1 && s <= TICK_FROM_S) this.sink.sfx('tick');
   }
 
   private onMatchEvent(e: MatchEvent, rng: IntRng): void {
@@ -95,6 +111,16 @@ export class MatchObserver {
         break;
       case 'reject':
         this.sink.sfx('deny');
+        break;
+      // The boss's loop (DR-053): the cue, "cluster loading" as the trick fires, a phase's roar.
+      case 'bossTelegraph':
+        this.sink.sfx(cueSfx(e.trick));
+        break;
+      case 'bossTrick':
+        this.sink.sfx('boss.load');
+        break;
+      case 'bossPhase':
+        this.sink.sfx('boss.roar');
         break;
       case 'end': {
         const w = e.result.winner;

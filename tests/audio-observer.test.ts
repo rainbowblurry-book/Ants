@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type CueSink, type MatchLike, MatchObserver, STEP_PX } from '../src/audio/observer.ts';
+import { cueSfx, type SfxName, sfxLayers } from '../src/audio/sfx.ts';
+import { BOSS_IDS, BOSSES } from '../src/sim/boss.ts';
 import { Rng } from '../src/sim/rng.ts';
 import type { MatchEvent } from '../src/sim/turn.ts';
 import type { ShotEvent } from '../src/sim/weapons/types.ts';
@@ -21,6 +23,7 @@ function rig(opt = { solo: true, humanTeam: 0 }) {
     shots: [],
     ants: [{ x: 0, state: 'ground', vy: 0 }],
     streams: { cosmetic },
+    turns: { timerLeft: 3600 },
   };
   const o = new MatchObserver(m, sink, opt);
   return { m, o, cues, cosmetic };
@@ -163,10 +166,66 @@ describe('match observer', () => {
     expect(cues).toEqual([]);
   });
 
+  it('ticks once a second from 5 s left, while the ant aims and never without a timer (DR-127)', () => {
+    const { m, o, cues } = rig();
+    const clock = m.turns as { timerLeft: number | null };
+    const run = (from: number, to: number) => {
+      for (let left = from; left >= to; left--) {
+        clock.timerLeft = left;
+        o.observe(m);
+      }
+    };
+    clock.timerLeft = 200;
+    o.observe(m); // TurnStart: silent
+    expect(cues).toEqual([]);
+    push(m, ev({ kind: 'phase', phase: 'aim', turn: 0, team: 0, ant: 0 }));
+    clock.timerLeft = 360;
+    o.observe(m);
+    cues.length = 0;
+    run(360, 301);
+    expect(cues).toEqual([]);
+    run(300, 0);
+    expect(cues).toEqual(Array(5).fill('tick'));
+    cues.length = 0;
+    // Fired with 3 s left: the disc is hidden in Resolve, so no tick.
+    push(m, ev({ kind: 'phase', phase: 'resolve', turn: 0, team: 0, ant: 0 }));
+    run(180, 100);
+    expect(cues).toEqual([]);
+    push(m, ev({ kind: 'phase', phase: 'aim', turn: 1, team: 1, ant: 1 }));
+    clock.timerLeft = null;
+    o.observe(m);
+    expect(cues).toEqual(['voice:chatter']);
+  });
+
+  it("plays each boss's own cue, the cluster loading and the phase roar (DR-053)", () => {
+    const tricks = BOSS_IDS.map((id) => BOSSES[id].phases.map((p) => p.trick.name)[0] as string);
+    const { m, o, cues } = rig();
+    for (const trick of tricks)
+      push(m, ev({ kind: 'bossTelegraph', turn: 1, trick, level: 3, mul: 1 }));
+    push(
+      m,
+      ev({ kind: 'bossTrick', turn: 3, trick: tricks[0] }),
+      ev({ kind: 'bossPhase', phase: 2 }),
+    );
+    o.observe(m);
+    expect(cues).toEqual([...tricks.map((n) => `cue.${n}`), 'boss.load', 'boss.roar']);
+    expect(new Set(cues.map((c) => JSON.stringify(sfxLayers(c as SfxName)))).size).toBe(
+      cues.length,
+    );
+    expect(cueSfx('bellGust')).toBe('cue.leafGust');
+  });
+
   it('draws the cosmetic stream whether or not the sink makes a sound', () => {
     const run = (mute: boolean) => {
       const cosmetic = Rng.fromString('7:L1:cosmetic');
-      const m: MatchLike = { events: [], shot: null, shots: [], ants: [], streams: { cosmetic } };
+      const m: MatchLike = {
+        events: [],
+        shot: null,
+        shots: [],
+        ants: [],
+        streams: { cosmetic },
+        turns: { timerLeft: null },
+      };
       const o = new MatchObserver(
         m,
         { sfx: () => {}, voice: (_k, r) => void (mute ? r.int(0, 5) : r.int(0, 5)) },

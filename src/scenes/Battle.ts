@@ -351,7 +351,12 @@ export class Battle extends Phaser.Scene {
       for (const shot of [...this.match.shots, ...(this.match.shot ? [this.match.shot] : [])])
         this.shotEventIndex.set(shot, shot.events.length);
     }
-    audioBattle(this.match, this.level?.biome ?? 1, this.level?.boss ?? false, this.level !== null);
+    audioBattle(
+      this.match,
+      this.level?.biome ?? this.level0?.file.biome ?? 1,
+      this.level?.boss ?? false,
+      this.level !== null || this.level0 !== null,
+    );
     const grid = this.match.terrain;
 
     // Behind the terrain: a Column zone (DR-125) shows in the open air.

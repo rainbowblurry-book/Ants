@@ -99,6 +99,19 @@ test('Level 10: boss plate, then the cue: banner, Next chip and ghost arrow a tu
     ghost: null,
   });
 
+  // Stage 10: the boss track plays, and Pause ducks it without swapping it for the menu theme.
+  const audio = () =>
+    page.evaluate(() => {
+      const a = window.__ants?.audio;
+      return { playing: a?.playing, ducked: a?.isDucked };
+    });
+  await expect.poll(audio).toEqual({ playing: 'boss-1', ducked: false });
+  await page.keyboard.press('Escape');
+  await expect.poll(audio).toEqual({ playing: 'boss-1', ducked: true });
+  await page.waitForFunction(() => window.__ants?.game.scene.isActive('pause'));
+  await page.keyboard.press('Escape');
+  await expect.poll(audio).toEqual({ playing: 'boss-1', ducked: false });
+
   // Step the sim until the cue: the TurnEnd just before her telegraph turn.
   const cued = await page.evaluate(() => {
     const b = window.__battle as BattleHook;

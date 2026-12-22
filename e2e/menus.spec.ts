@@ -355,6 +355,15 @@ test.describe('rotate screen (DR-094)', () => {
     await page.waitForFunction(() => window.__ants?.game.isPaused === true, null, {
       timeout: 5_000,
     });
+    // The sound sleeps behind the overlay (DR-094), also when the page is hidden and shown again.
+    const audible = () => page.evaluate(() => window.__ants?.audio.running);
+    await expect.poll(audible).toBe(false);
+    await page.evaluate(() => {
+      window.__ants?.game.events.emit('resume');
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(300);
+    expect(await audible()).toBe(false);
     await page.setViewportSize(vp);
     await page.waitForFunction(() => window.__ants?.game.isPaused === false, null, {
       timeout: 5_000,
@@ -363,6 +372,7 @@ test.describe('rotate screen (DR-094)', () => {
       .poll(() => page.evaluate(() => window.__ants?.game.scene.isActive('pause')))
       .toBe(true);
     expect(await page.evaluate(() => window.__ants?.game.scene.isActive('battle'))).toBe(false);
+    await expect.poll(audible).toBe(true);
   });
 });
 

@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { type AudioEngine, engine } from './audio';
 import { wireAudio } from './audio/wire';
 import { buildGameConfig, REG_RENDER_SCALE } from './boot/config';
 import { LOGICAL_H, parseScaleOverride, pickRenderScale } from './boot/renderScale';
@@ -38,6 +39,7 @@ declare global {
       nav: NavHost;
       save: SaveService;
       rotate: RotateGate;
+      audio: AudioEngine;
     };
   }
 }
@@ -208,7 +210,15 @@ async function boot(): Promise<void> {
     game.events.once('uilab-ready', hideSplash);
   }
   wireAudio(game, save);
-  window.__ants = { game, renderScale: s, layout, nav, save, rotate: startRotate(game) };
+  window.__ants = {
+    game,
+    renderScale: s,
+    layout,
+    nav,
+    save,
+    rotate: startRotate(game),
+    audio: engine,
+  };
 }
 
 boot().catch((err: unknown) => {

@@ -94,6 +94,16 @@ export class AudioEngine {
     return this.ctx !== null;
   }
 
+  /** False before the first tap, while asleep, and when the system interrupted the sound. */
+  get running(): boolean {
+    return this.ctx?.state === 'running';
+  }
+
+  /** The id of the music that plays, or null. */
+  get playing(): string | null {
+    return this.track ? this.wantTrack : null;
+  }
+
   /** Call from inside the first tap: creates the context, wakes iOS, plays the "pop". */
   unlock(): void {
     if (this.ctx) {

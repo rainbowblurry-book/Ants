@@ -13,6 +13,7 @@ Updated: 2026-12-15, stage 8 (CP1) on main; stage 9 (CP2) in review. How to use 
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
 | C-08 | Stage 8 checklist: Levels 0–10, rewards, album, comic | test | end of stage 9 |
 | R-09 | Ant redraw: pick a side-pose sketch | pick | final ant art |
+| L-10 | Listen test: sounds and music | test | after stage 10 is live |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | R-02 | Phone speed check (ms) | check | stage 13 |
 
@@ -55,6 +56,17 @@ Updated: 2026-12-15, stage 8 (CP1) on main; stage 9 (CP2) in review. How to use 
 
 
 ## Reviews and checks
+
+### L-10 · Listen test (5 minutes, after stage 10 is live)
+- **Status:** open. The sounds are made in code and checked by tests, but nobody has heard them yet. Only your ears can say if they are good.
+- **Do this** on your phone, sound on:
+  1. Tap the start screen. You should hear a small "pop", then music.
+  2. Play one turn. Does each weapon sound right? Is anything too loud, harsh or annoying?
+  3. Wait until 5 seconds are left. The clock should tick.
+  4. Open Pause. The music should get quieter, not change.
+  5. Turn the phone upright. Everything should go silent.
+  6. On Level 10, listen for a whoosh when Big Mama Leafy's warning appears.
+- **Your answer:**
 
 ### R-07 · Your feel notes after the M1 test (keep for later)
 - **Status:** open. **Needed before:** your decisions once the final UI is in (you asked to wait).

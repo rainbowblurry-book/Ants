@@ -10,6 +10,18 @@
 
 ## Build log
 
+### Stage 10 · Audio (ROUTINE) — built 2026-12-15, review fixes 2026-12-22
+Branch `build/stage-10-audio`, on top of stage 9. Not merged: waits for stage 9 and the owner's OK.
+
+**Built**
+- **Synth:** every sound is made in code (`src/audio/`), no audio files. Effects, ant voices, one music loop per biome with a faster boss version, the Settings sliders and mute, the first-tap unlock.
+- **Logged:** OVR-046.
+
+**Review fixes** (OVR-046): Pause swapped the battle music; the sound could wake behind the rotate screen; no boss cues; no last-5-seconds tick; the lost Preview played the win tune with the wrong biome's music.
+
+**Open**
+- The owner's listen test (L-10 in `ToUser/TODO.md`): no one has heard it yet.
+
 ### Stage 9 batch 1 (CP2) · Biomes 2–3 and the boss loop — built 2026-12-15, review fixes 2026-12-22
 Branch `build/stage-09-biomes`. Not merged: waits for the owner's OK.
 
