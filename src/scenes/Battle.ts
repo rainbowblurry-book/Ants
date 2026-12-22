@@ -64,6 +64,7 @@ import { CameraDirector } from '../render/camera';
 import { FixedStep } from '../render/loop';
 import { AntSprite, PickupSprites, ShotSprites, type Snapshot, snapshot } from '../render/sprites';
 import { TerrainView } from '../render/terrainView';
+import { type ColumnState, ColumnView, columnState } from '../render/updraft';
 import { clearSlot, slotOf, writeSlot } from '../save/matchSlot';
 import { defaultTwoPlayer, type TwoPlayerSetup } from '../save/schema';
 import { REG_SAVE, type SaveService } from '../save/service';
@@ -139,6 +140,8 @@ export interface BattleHook {
    * so an e2e walk reaches Results without playing. It breaks replay determinism on purpose.
    */
   knockOut(team: number): void;
+  /** The Column zones drawn now (DR-125). */
+  columns(): ColumnState;
   /** What started this Battle: `campaign:N`, `versus`, or `dev` (the direct-entry path). */
   mode(): string;
 }
@@ -196,6 +199,8 @@ export class Battle extends Phaser.Scene {
   private s: RenderScale = 1;
   private match!: Match;
   private terrain!: TerrainView;
+  /** The Column zones (DR-125): the Camp's smoke updraft. */
+  private columns!: ColumnView;
   private ants: AntSprite[] = [];
   private shotsView!: ShotSprites;
   private pickups!: PickupSprites;
@@ -347,6 +352,8 @@ export class Battle extends Phaser.Scene {
     }
     const grid = this.match.terrain;
 
+    // Behind the terrain: a Column zone (DR-125) shows in the open air.
+    this.columns = new ColumnView(this);
     this.terrain = new TerrainView(this, grid, this.palette);
     this.dew = this.add.rectangle(0, 540, 960, 0, color.info).setOrigin(0, 0);
     this.pickups = new PickupSprites(this);
@@ -982,6 +989,7 @@ export class Battle extends Phaser.Scene {
     this.shotsView.update(m.shot?.bodies ?? [], this.prev, this.alpha);
     this.pickups.update(m.world.pickups);
     const dewY = m.turns.dewY;
+    this.columns.update(columnState(m.world.wind, m.tick), time);
     this.dew.setPosition(0, dewY).setSize(960, Math.max(0, 540 - dewY));
 
     // Camera (render only).
@@ -1126,6 +1134,7 @@ export class Battle extends Phaser.Scene {
       },
       seamCheck: (world, rgb) => this.seamCheck(world, rgb),
       knockOut: (team) => this.knockOut(team),
+      columns: () => this.columns.shown,
       mode: () =>
         this.start
           ? this.start.kind === 'campaign'

@@ -82,6 +82,7 @@ import { actionOf, type BattleAction, HELD, pickIndex } from '../input/keys';
 import { levelKey } from '../levels/catalog';
 import { loadedLevel } from '../levels/store';
 import { clampCentre } from '../render/camera';
+import { columnState } from '../render/updraft';
 import { REG_SAVE, type SaveService } from '../save/service';
 import { bossView } from '../sim/boss';
 import { FLIP_COST, HOP_COST, isActive } from '../sim/movement';
@@ -175,9 +176,9 @@ export interface HudState {
     active: { trick: string; level: number | null; mul: number; roundsLeft: number } | null;
     /** The ghost level on the wind readout, or null. */
     ghost: number | null;
-    /** The effects row's chips, "next:…" / "solid:…" for boss chips. */
-    chips: string[];
   } | null;
+  /** The effects row's chips: "next:…" / "solid:…" for a boss's, "updraft:…" for a Column's. */
+  chips: string[];
   /** Level 0 (DR-151, DR-152, DR-153), or null. */
   level0: {
     next: boolean;
@@ -1515,6 +1516,13 @@ export class Hud extends Phaser.Scene {
         }),
         style: 'solid',
       });
+    // DR-125: the "Updraft" chip while a Column pulls, "×2" while a boss trick multiplies it.
+    const col = columnState(m.world.wind, m.tick);
+    if (col.zones.some((z) => z.dir < 0))
+      chips.push({
+        text: col.mul === 1 ? t('hud.updraft') : t('hud.updraftMul', { n: col.mul }),
+        style: 'updraft',
+      });
     this.wind.showGhost(boss?.next?.level ?? null);
     const round = turns.round;
     const dewFrom = turns.rules.dewFromRound;
@@ -1792,7 +1800,8 @@ export class Hud extends Phaser.Scene {
           this.notices.push(
             e.kind === 'bossTelegraph'
               ? {
-                  text: t('hud.bossTelegraph', {
+                  // An updraft trick leaves the wind level alone: the banner names what changes.
+                  text: t(e.level === null ? 'hud.bossTelegraphUpdraft' : 'hud.bossTelegraph', {
                     boss: t(b.nameKey as StringKey),
                     cue: t(b.cueKey as StringKey),
                   }),
@@ -2005,10 +2014,10 @@ export class Hud extends Phaser.Scene {
                       }
                     : null,
                   ghost: this.wind.ghost,
-                  chips: [...this.effects.shown],
                 };
               })()
             : null,
+          chips: [...this.effects.shown],
           level0: this.link.level0
             ? {
                 next: this.nextBtn?.visible ?? false,

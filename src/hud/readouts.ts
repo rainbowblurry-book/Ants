@@ -5,6 +5,7 @@
 import * as Phaser from 'phaser';
 import { asset, badgeKey, RASTER } from '../assets/manifest';
 import { FLIP_COST, HOP_COST, WALK_BUDGET } from '../sim/movement';
+import { image } from '../ui/assets';
 import { JellyBox, Panel } from '../ui/components';
 import { fitText } from '../ui/fitText';
 import { type Rect, worldOffset } from '../ui/layout';
@@ -561,9 +562,9 @@ export class WindChip extends Phaser.GameObjects.Container {
 /**
  * A chip of the effects row: plain text, or a boss chip (DR-126): `next` is the dashed plum
  * outline with a clock (a cued trick, from the TurnEnd card until it fires), `solid` the trick
- * in force with its rounds left.
+ * in force with its rounds left. `updraft` is a solid chip led by the updraft icon (DR-125).
  */
-export type EffectChip = string | { text: string; style: 'next' | 'solid' };
+export type EffectChip = string | { text: string; style: 'next' | 'solid' | 'updraft' };
 
 function chipText(c: EffectChip): string {
   return typeof c === 'string' ? c : c.text;
@@ -619,7 +620,7 @@ export class EffectsRow extends Phaser.GameObjects.Container {
     const widths = list.map((c) => {
       const probe = bodyText(this.scene, 0, 0, chipText(c), 'body');
       const w =
-        Math.ceil(probe.width) + 32 + (typeof c !== 'string' && c.style === 'next' ? ICON : 0);
+        Math.ceil(probe.width) + 32 + (typeof c !== 'string' && c.style !== 'solid' ? ICON : 0);
       probe.destroy();
       return w;
     });
@@ -644,9 +645,16 @@ export class EffectsRow extends Phaser.GameObjects.Container {
         this.add([g, label]);
       } else {
         const chip = new Panel(this.scene, r, tokens.shadowY.sm);
-        const label = bodyText(this.scene, 0, -1, chipText(c), 'body', cssOnColor.panel);
+        const icon = typeof c !== 'string' && c.style === 'updraft';
+        const x = icon ? ICON / 2 : 0;
+        const label = bodyText(this.scene, x, -1, chipText(c), 'body', cssOnColor.panel);
         label.setOrigin(0.5, 0.5);
         chip.face.add(label);
+        if (icon) {
+          const g = image(this.scene, 16 + 10 - w / 2, -1, 'ui.icon.updraft');
+          g.setTint(color.ink).setDisplaySize(24, 24);
+          chip.face.add(g);
+        }
         this.add(chip);
       }
       x += w + 8;

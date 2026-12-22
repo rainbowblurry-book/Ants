@@ -10,6 +10,26 @@
 
 ## Build log
 
+### Stage 9 batch 1 (CP2) · Biomes 2–3 and the boss loop — built 2026-12-15, review fixes 2026-12-22
+Branch `build/stage-09-biomes`. Not merged: waits for the owner's OK.
+
+**Built**
+- **Boss loop:** `src/sim/boss.ts` (DR-053 loop, DR-037 cluster, phases), the boss plate, Next chip, ghost arrow and banners (DR-126), and the bot playing boss turns. L10 Big Mama Leafy, L20 Foreman Chip, L30 Captain S'more.
+- **Levels:** The Clearing and The Camp kits, L11–L30, Column wind in level data. Comics, stickers, trinkets, dances, and the Tunnel Grub (L14) and Pill Roller (L24) cards.
+- **Boss screenshots:** `ToUser/checklists/stage-09-boss-L10/L20/L30-telegraph.png` (taken before the updraft was drawn).
+- **Logged:** OVR-044, OVR-045, OVR-047.
+
+**Review fixes**
+- The Camp's updraft was invisible: now a dashed zone with rising chevrons plus an "Updraft" chip.
+- A boss knocked out after its cue left a stale warning up for the rest of the match.
+- S'more's banner spoke of wind; it now names the updraft.
+
+**Open**
+- The boss is drawn like its escorts: the 1.6× boss (DR-053) waits for the stage 12 ant art.
+- Biomes 2–3 still use Biome 1's sky and terrain colours (placeholder palette, art stage).
+- "Gust" and "Vent next" chips (OVR-047) come with the biomes that need them.
+- Q-19: how strong the Level 30 smoke is.
+
 ### Stage 8 · M2 campaign slice (HARD) — built and reviewed 2026-12-15
 Branch `build/stage-08-campaign`. Built by parallel subagents (sim and bot changes; levels, compiler and validator; rewards and screens; Level 0 and the HUD), a 6-lens review by three Opus reviewers, and three fix batches (sim and data; screens; HUD, Level 0 and Dot cards).
 
