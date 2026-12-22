@@ -221,7 +221,7 @@ HTML overlays on top of everything: #rotate (portrait), #fatal (crash)
   - Pager ◀ at 216,16,64,64.
   - Title pill 304,16,352,56 with "N · Biome" (title 40, shrinks to 28).
   - Pager ▶ at 680,16,64,64.
-  - Acorn pill 792,16,152,56 showing "8 / 30" (acorn 32).
+  - Acorn pill 768,16,176,56 (OVR-050) showing "8 / 30" (acorn 32).
 - **Path:** two rows.
   - Row A y 204: L1–L5 at x 184 / 288 / 392 / 496 / 600.
   - Row B y 376: L6–L10 at x 600 / 496 / 392 / 288 / 184, so the boss is bottom-left.

@@ -65,6 +65,10 @@ export interface LevelSelectData {
   skipped?: number;
 }
 
+/** The acorn pill: wide enough for "30 / 30" with 12 px to spare (OVR-050). */
+const ACORN_PILL_W = 176;
+const ACORN_COUNT_X = 52;
+
 type Selected = number; // 0 = the Level 0 sign
 
 export class LevelSelect extends MenuScene {
@@ -110,10 +114,10 @@ export class LevelSelect extends MenuScene {
     new Panel(this, { x: 304, y: 16, w: 352, h: 56 }, 4);
     this.titleLabel = new BitmapLabel(this, 480, 40, '', 'title', color.ink);
     this.titleLabel.setTextOrigin(0.5, 0.5);
-    const ax = this.edgeR - 152;
-    new Panel(this, { x: ax, y: 16, w: 152, h: 56 }, 4);
+    const ax = this.edgeR - ACORN_PILL_W;
+    new Panel(this, { x: ax, y: 16, w: ACORN_PILL_W, h: 56 }, 4);
     image(this, ax + 30, 44, 'ui.acorn.filled').setDisplaySize(32, 32);
-    this.acornLabel = new BitmapLabel(this, ax + 52, 44, '', 'numeral', color.ink);
+    this.acornLabel = new BitmapLabel(this, ax + ACORN_COUNT_X, 44, '', 'numeral', color.ink);
     this.acornLabel.setTextOrigin(0, 0.5);
 
     // Left strip: Wardrobe, Stickers, Story (the comic replay of the biome on the page, J54).
@@ -191,9 +195,12 @@ export class LevelSelect extends MenuScene {
     const locked = this.page > Math.ceil(BUILT_LEVELS / LEVELS_PER_BIOME);
     const biome = t(`biome.${this.page}` as 'biome.1');
     this.titleLabel.fitTo(t('levelSelect.title', { n: this.page, biome }), 320);
-    this.acornLabel.setText(
+    this.acornLabel.fitTo(
       t('levelSelect.acorns', { n: biomeAcorns(save, this.page), max: BIOME_ACORNS_MAX }),
+      ACORN_PILL_W - ACORN_COUNT_X - 12,
     );
+    const b = this.acornLabel.getBounds();
+    this.facts.acorns = { left: b.left, right: b.right, pillRight: this.edgeR };
     this.facts.page = this.page;
     this.storyBtn?.setEnabled(comicDef(this.page) !== null);
     this.facts.story = comicDef(this.page) !== null;

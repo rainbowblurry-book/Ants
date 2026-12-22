@@ -259,6 +259,27 @@ const AFTER_L9 = {
   wardrobe: {},
 };
 
+test('the acorn count stays inside its pill, "30 / 30" too', async ({ page }, info) => {
+  const all = Object.fromEntries(
+    Array.from({ length: 10 }, (_, i) => [
+      String(i + 1),
+      { done: true, goals: 7, skipped: false, losses: 0, bestTurns: 6 },
+    ]),
+  );
+  const errors = await openMenus(page, !!info.project.use.hasTouch, {
+    ...AFTER_L9,
+    progress: all,
+    comicsSeen: ['1', '2'],
+  });
+  await playFromTitle(page, false);
+  await page.keyboard.press('PageUp'); // the map opens on Biome 2; Biome 1 holds the acorns
+  await expect.poll(async () => (await facts(page)).page).toBe(1);
+  const a = (await facts(page)).acorns as { left: number; right: number; pillRight: number };
+  expect(a.right - a.left).toBeGreaterThan(40);
+  expect(a.right).toBeLessThanOrEqual(a.pillRight - 10);
+  expect(errors).toEqual([]);
+});
+
 test.describe('the Pollen card on Level 10 Results (DR-142)', () => {
   test('R is ignored while the card is open; Try it and Later with Level 11 built; Battle back still pauses', async ({
     page,

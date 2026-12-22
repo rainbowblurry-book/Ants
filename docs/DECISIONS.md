@@ -3320,3 +3320,11 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-22.
 - **Revert plan:** remove the row in `src/html/settings.ts`.
+
+## OVR-050 · Wider acorn pill on the level map
+- **Overrides:** the acorn pill rect 792,16,152,56 (UI.md, Level Select) becomes 768,16,176,56.
+- **Reason:** a two-digit count ("11 / 30") touched the pill's right edge and "30 / 30" ran past it; the numeral floor does not allow a smaller size.
+- **Impact:** `src/scenes/LevelSelect.ts`, `e2e/rewards.spec.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-22.
+- **Revert plan:** set the width back to 152.
