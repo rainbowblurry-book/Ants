@@ -6,8 +6,8 @@
  * before that jumps to the end and is consumed. Enter is Next (the first Enter only skips),
  * Esc is Map, R is Retry. Stage 8: the reward row (RewardRow, DR-141) starts when the card goes
  * live, the Pollen weapon card (DR-142) shows first on L10, the hero wears ant 0's trinket
- * (DR-162) and plays its dance once (DR-164). Not built yet (stage 9): the boss sequence and
- * the biome-complete card. Rewards are saved when the match is decided (matchEnd.ts, DR-140).
+ * (DR-162) and plays its dance once (DR-164). A boss win reads "Boss dizzy!" with "Next stop"
+ * (DR-144); the stretcher beat and the biome-complete card are not built yet (OVR-048). Rewards are saved when the match is decided (matchEnd.ts, DR-140).
  *
  * Level 0 (DR-153, DR-154): after Part 1 the Ready card (then the Preview intro card); after the
  * Preview its win or lose card with the one reward (saved in Battle when the match is decided),
@@ -37,7 +37,8 @@ const PV = { x: 128, y: 60, w: 704, h: 420 };
 const PV_HERO = { x: PV.x + 24 + 120, y: PV.y + 24 + 300, w: 240, h: 300 };
 const PREVIEW_ANCHOR = heroAnchor(PV_HERO.x, PV_HERO.y, PV_HERO.w, PV_HERO.h);
 
-import { BUILT_LEVELS, level0Def, levelDef } from '../game/campaign';
+import { BUILT_LEVELS, LEVELS_PER_BIOME, level0Def, levelDef } from '../game/campaign';
+import { needsComic } from '../game/comic';
 import {
   type CampaignResult,
   type PreviewResultData,
@@ -52,6 +53,7 @@ import { newMatchSeed } from '../game/setupRules';
 import { htmlOverlayOpen } from '../html/overlayState';
 import { t } from '../i18n';
 import { Goal, recordSkip } from '../save/schema';
+import type { WeaponId } from '../sim/weapons/types';
 import { image } from '../ui/assets';
 import { modalOpen } from '../ui/ConfirmModal';
 import { JellyBox, Panel } from '../ui/components';
@@ -155,7 +157,7 @@ export class Results extends MenuScene {
 
   private victory(r: CampaignResult): void {
     new Panel(this, { x: 140, y: 40, w: 680, h: 448 });
-    this.title(t('results.victory'), 480, 84, 600);
+    this.title(t(r.boss ? 'results.bossDizzy' : 'results.victory'), 480, 84, 600);
     this.hero = image(this, HERO.x, HERO.y, 'ant.hero.blue.cocky').setDisplaySize(HERO.w, HERO.h);
     this.wearTrinket(r);
     const goalRows: [number, string][] = [
@@ -207,10 +209,11 @@ export class Results extends MenuScene {
       'secondary',
       () => this.retry(r),
     );
-    this.addButton('next', { x: 548, y: 392, w: 248, h: 72 }, t('results.next'), 'primary', () =>
-      next === null
-        ? this.toMap()
-        : this.goTo(SCENE.battle, { kind: 'campaign', level: next }, 'replace'),
+    // DR-144: after a boss the button names the next biome's start, when there is one.
+    const label = r.boss && next !== null ? t('results.nextStop') : t('results.next');
+    this.facts.nextLabel = label;
+    this.addButton('next', { x: 548, y: 392, w: 248, h: 72 }, label, 'primary', () =>
+      next === null ? this.toMap() : this.playNext(next),
     );
   }
 
@@ -300,7 +303,24 @@ export class Results extends MenuScene {
     if (this.res.kind !== 'campaign') return;
     const next = nextLevel(this.res.level, BUILT_LEVELS);
     if (next === null) return;
-    this.goTo(SCENE.battle, { kind: 'campaign', level: next, weapon: w }, 'replace');
+    this.playNext(next, w);
+  }
+
+  /**
+   * Next (or "Try it") into a level: a new biome's first level plays its comic first, once
+   * (UI.md §3, DR-110; the L10 → L11 step, DR-144's "Next stop" opening the comic), then the Battle.
+   */
+  private playNext(level: number, weapon?: WeaponId): void {
+    if (needsComic(this.svc.save.comicsSeen, level)) {
+      const biome = Math.floor((level - 1) / LEVELS_PER_BIOME) + 1;
+      this.goTo(
+        SCENE.comic,
+        { biome, mode: 'first', level, ...(weapon ? { weapon } : {}) },
+        'replace',
+      );
+      return;
+    }
+    this.goTo(SCENE.battle, { kind: 'campaign', level, ...(weapon ? { weapon } : {}) }, 'replace');
   }
 
   private defeat(r: CampaignResult, offer: 'none' | 'tip' | 'offer'): void {

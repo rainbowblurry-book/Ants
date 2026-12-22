@@ -1,13 +1,14 @@
 /**
- * Rewards of Level 0 and Levels 1 to 10 (DR-071, DR-070, DR-141, DR-142, DR-160 to DR-164,
+ * Rewards of Level 0 and Levels 1 to 30 (DR-071, DR-070, DR-141, DR-142, DR-160 to DR-164,
  * J26, J42, J43). Pure: no Phaser, no clock.
  *
  * Everything earned is a string id in `save.unlocks` (DR-071):
- *   weapon.dewdrop, weapon.pollen            kit unlocks (DR-142)
+ *   weapon.dewdrop, weapon.pollen,           kit unlocks (DR-142)
+ *   weapon.grub, weapon.roller
  *   trinket.<name>                           cap trinkets (DR-162)
  *   sticker.page.<n>                         a whole album page (DR-160)
  *   sticker.brave-scout                      the Level 0 sticker, on Page 0
- *   dance.wiggle, dance.spin                 victory dances (DR-164)
+ *   dance.wiggle, dance.spin, ...            victory dances (DR-164)
  *   nickname.picker                          the name picker (DR-163), the L3 reward
  * A 3-acorn clear adds `gold.<id>` next to a trinket or a sticker page (the gold-shimmer
  * variant, DR-071, DR-141): the plain id stays, so the reward ids never change.
@@ -45,13 +46,32 @@ export const POPUP_MS: Record<number, number> = {
   8: 1500,
   9: 1800,
   10: 2800,
+  // L11 on (DR-071 rhythm): each length is DR-071's for the same kind of reward (sticker page
+  // 1200, weapon 2200, dance 1500, the rest-level trinket 1800 like L9's, a trinket 1500).
+  11: 1200,
+  14: 2200,
+  15: 1500,
+  19: 1800,
+  20: 1500,
+  21: 1200,
+  24: 2200,
+  25: 1500,
+  29: 1800,
+  30: 1500,
 };
 export const GOLD_EXTRA_MS = 600;
 
 export const NICKNAME_COUNT = 12;
 export const nickId = (n: number): string => `nick.${String(n).padStart(2, '0')}`;
 
-/** DR-071's table: the reward(s) of each level. Level 0 is `previewReward`. */
+/**
+ * DR-071's table: the reward(s) of each level. Level 0 is `previewReward`.
+ *
+ * From L11 (DR-071 rhythm, J26): a biome's sticker page on its first level, a dance on its L5
+ * (a nickname is the L3 picker already), a trinket on its rest level (L9) and a big trinket on
+ * its boss (L10); the weapon unlocks at L14 and L24 (DR-009, DR-142) add to that. The docs name
+ * none of the B2/B3 trinkets or dances: their names are the builder's (en.json).
+ */
 export const LEVEL_REWARDS: Readonly<Record<number, readonly RewardDef[]>> = {
   1: [{ id: 'trinket.leaf-feather', kind: 'trinket' }],
   2: [{ id: 'sticker.page.1', kind: 'sticker' }],
@@ -66,6 +86,18 @@ export const LEVEL_REWARDS: Readonly<Record<number, readonly RewardDef[]>> = {
     { id: 'weapon.pollen', kind: 'weapon' },
     { id: 'sticker.page.3', kind: 'sticker' },
   ],
+  // Biome 2 · The Clearing (album page 4).
+  11: [{ id: 'sticker.page.4', kind: 'sticker' }],
+  14: [{ id: 'weapon.grub', kind: 'weapon' }],
+  15: [{ id: 'dance.shuffle', kind: 'dance' }],
+  19: [{ id: 'trinket.wood-chip-charm', kind: 'trinket' }],
+  20: [{ id: 'trinket.bottle-cap-badge', kind: 'trinket' }],
+  // Biome 3 · The Camp (album page 5).
+  21: [{ id: 'sticker.page.5', kind: 'sticker' }],
+  24: [{ id: 'weapon.roller', kind: 'weapon' }],
+  25: [{ id: 'dance.bounce', kind: 'dance' }],
+  29: [{ id: 'trinket.marshmallow-charm', kind: 'trinket' }],
+  30: [{ id: 'trinket.smore-pin', kind: 'trinket' }],
 };
 
 /** Level 0 Part 2 (DR-070): the win card's trinket and the lose card's sticker. */
@@ -161,7 +193,11 @@ export interface TrinketDef {
     | 'trinket.leafFeather'
     | 'trinket.seedPin'
     | 'trinket.coconutCharm'
-    | 'trinket.brassDoorknobPin';
+    | 'trinket.brassDoorknobPin'
+    | 'trinket.woodChipCharm'
+    | 'trinket.bottleCapBadge'
+    | 'trinket.marshmallowCharm'
+    | 'trinket.smorePin';
   /** Where it comes from: a level (shown as "Clear Level N"), or 0 for the Level 0 Preview. */
   level: number;
 }
@@ -170,22 +206,33 @@ export const TRINKETS: readonly TrinketDef[] = [
   { id: 'trinket.leaf-feather', name: 'trinket.leafFeather', level: 1 },
   { id: 'trinket.seed-pin', name: 'trinket.seedPin', level: 6 },
   { id: 'trinket.coconut-charm', name: 'trinket.coconutCharm', level: 9 },
+  { id: 'trinket.wood-chip-charm', name: 'trinket.woodChipCharm', level: 19 },
+  { id: 'trinket.bottle-cap-badge', name: 'trinket.bottleCapBadge', level: 20 },
+  { id: 'trinket.marshmallow-charm', name: 'trinket.marshmallowCharm', level: 29 },
+  { id: 'trinket.smore-pin', name: 'trinket.smorePin', level: 30 },
   { id: 'trinket.brass-doorknob-pin', name: 'trinket.brassDoorknobPin', level: 0 },
 ];
 
 export interface DanceDef {
   id: string;
-  name: 'dance.wiggle' | 'dance.spin';
+  name: 'dance.wiggle' | 'dance.spin' | 'dance.shuffle' | 'dance.bounce';
   level: number;
 }
 
 export const DANCES: readonly DanceDef[] = [
   { id: 'dance.wiggle', name: 'dance.wiggle', level: 5 },
   { id: 'dance.spin', name: 'dance.spin', level: 8 },
+  { id: 'dance.shuffle', name: 'dance.shuffle', level: 15 },
+  { id: 'dance.bounce', name: 'dance.bounce', level: 25 },
 ];
 
 /** The weapons a level reward adds to the kit (DR-142). */
-export const WEAPON_REWARDS = { 'weapon.dewdrop': 'dewdrop', 'weapon.pollen': 'pollen' } as const;
+export const WEAPON_REWARDS = {
+  'weapon.dewdrop': 'dewdrop',
+  'weapon.pollen': 'pollen',
+  'weapon.grub': 'grub',
+  'weapon.roller': 'roller',
+} as const;
 
 /** The level that gives an id ("Clear Level N" in a locked cell). */
 export function sourceLevel(id: string): number {
@@ -304,6 +351,16 @@ export function tabWidths(
   const spare = room - sum(base);
   const out = base.map((w, i) => w + Math.floor(spare / n) + (i < spare % n ? 1 : 0));
   return out;
+}
+
+/**
+ * The Wardrobe's dance rows (DR-161, DR-164): up to 4 rows (None plus 3 dances) are 72 tall and
+ * 80 apart from y 168. With more (4 dances by L25) they are 64 tall and 68 apart from y 160, so 5
+ * rows fit the DR-161 item area (y 160..496) without the (unbuilt) scroll, and every hit rect stays
+ * 64 (DR-082).
+ */
+export function danceRowBand(i: number, rows: number): { y: number; h: number } {
+  return rows > 4 ? { y: 160 + i * 68, h: 64 } : { y: 168 + i * 80, h: 72 };
 }
 
 /** What an ant wears: an owned trinket id, a gold one when the player chose it. */

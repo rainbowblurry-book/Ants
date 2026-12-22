@@ -1,0 +1,47 @@
+{
+  "id": 18,
+  "biome": 2,
+  "slot": "twist",
+  "name": null,
+  "seed": 18,
+  "size": [960, 540],
+  "mask": "levels/018.mask",
+  "checksum": "0691408d",
+  "terrain": {
+    "kit": "clearing",
+    "base": { "preset": "ridge", "baseY": 296, "amp": 28, "rough": 300 },
+    "stamps": [
+      { "id": "sawdustPile", "x": 300, "y": 240, "flip": false, "w": 160, "h": 50 },
+      { "id": "pit", "x": 600, "y": 306, "flip": false, "w": 140, "h": 100 },
+      { "id": "leafBridge", "x": 600, "y": 278, "flip": false, "w": 170, "h": 8 },
+      { "id": "hollowLog", "x": 420, "y": 236, "flip": false, "w": 140, "h": 76 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 100 },
+    { "team": 0, "x": 200 },
+    { "team": 1, "x": 740 },
+    { "team": 1, "x": 830 },
+    { "team": 1, "x": 910 }
+  ],
+  "rival": { "colony": "sawdust-sappers", "ai": 18 },
+  "wind": { "fields": [{ "type": "level", "max": 4, "step": 3, "every": 2 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 3, "pollen": 2, "grub": 2 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 8,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Clearing: Level field max 4, step 3, rolled every 2 turns (a new wind each round).",
+    "Twist (DR-051): sawdust plus a tearing bridge over a pit, a hollow log on the player's side."
+  ]
+}

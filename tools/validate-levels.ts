@@ -40,7 +40,8 @@
  *    (`src/ai/solver.ts`, the real shot physics) run for the shooter alone
  *    against that one target on the starting terrain, Seed Spitter only, no
  *    walking, at the level's strongest wind blowing each way (and calm when
- *    the level has no wind): its best shot must deal at least
+ *    the level has no wind), plus the level's Column fields (The Camp's smoke
+ *    updraft) switched on: its best shot must deal at least
  *    REACH_MIN_DAMAGE. Seed only is the weakest case: every kit has it.
  *
  * The Level 70 Preview odds (ai-cap assert 9, OVR-023) are a separate test:
@@ -53,7 +54,7 @@ import { compileMask, maskChecksum } from '../src/levels/compile.ts';
 import { groundY, levelAnts, levelGrid } from '../src/levels/match.ts';
 import { LEVEL_SIZE } from '../src/levels/schema.ts';
 import type { LoadedLevel } from '../src/levels/store.ts';
-import { maxWindAbs } from '../src/levels/wind.ts';
+import { columnFields, maxWindAbs } from '../src/levels/wind.ts';
 import {
   type Ant,
   FEET,
@@ -68,7 +69,7 @@ import {
 import { ANT_CAPSULE } from '../src/sim/physics.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { isSolidMaterial, Material, type TerrainGrid } from '../src/sim/terrain.ts';
-import { LevelWind } from '../src/sim/wind.ts';
+import { CompositeWind, LevelWind, type WindField } from '../src/sim/wind.ts';
 import {
   computeMargins,
   fitCanvas,
@@ -373,7 +374,9 @@ export function bestSeedScore(level: LoadedLevel, from: number, to: number, wind
   const grid = levelGrid(level);
   const all = levelAnts(level.file, grid);
   const ants = [all[from] as Ant, all[to] as Ant].map((a, i) => ({ ...a, id: i }));
-  const w = new LevelWind({ maxAbs: Math.abs(wind), maxStep: 0, everyNTurns: 1, start: wind });
+  const lw = new LevelWind({ maxAbs: Math.abs(wind), maxStep: 0, everyNTurns: 1, start: wind });
+  const cols = columnFields(level.file.wind);
+  const w: WindField = cols.length > 0 ? new CompositeWind([lw, ...cols]) : lw;
   const res = solve({
     world: {
       grid,

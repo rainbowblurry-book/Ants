@@ -3230,3 +3230,83 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-15.
 - **Revert plan:** level JSON and the constants above; re-run assert 9 after any Preview change.
+
+## OVR-044 · CP2 content: Biomes 2–3 (The Clearing, The Camp) authoring choices
+- **Overrides:** fills gaps in DR-022, DR-032, DR-053, DR-056, DR-071 and PLAN §6 for L11–L30.
+- **Reason:** the docs give no value for these; each uses the nearest doc value or the stage 8 convention (OVR-037/038).
+- **Change:**
+  - **Kits:** Clearing = stump (HARD), sawdust (SOFT), hollow log (HARD shell, 10 px, tunnel ≥ 48 px), leaf bridge, pit, stump fort. Camp = tent (BOUNCY, apex blunted to 10 px), marshmallow (SOFT), peg (ROCK, 12x40), sawdust, pit, s'more fort (HARD shell, SOFT core). Forts reuse Biome 1's leaf-fort shape; both biomes reuse the Jungle terrain presets (stand-ins).
+  - **Wind:** Clearing = Level wind max 4, step 3, every 2 rounds. Camp = Level wind max 1 (step 1 every turn, Biome 1's values) plus a new `column` field (500 px/s², half-width 70), placed per level; spawns stay ≥ 70 px clear and the J50 validator counts the column as always on.
+  - **Levels:** terrain lifts for J50; rest levels L19/L29 copy the L9 drop pattern; boss levels L20/L30 copy L10's drop positions and carry `boss.id` `boss.biome2` / `boss.biome3`.
+  - **Bosses (data):** L20 HP 330, trick `sawdustStorm` (wind 3 for 2 rounds), cluster 5 wood chips × 8; L30 HP 360, 2 phases, trick `smokeThickens` read as DR-053's ×2. **Doc conflict:** DR-032 says the column "grows to 700" instead; ×2 is used until the owner or a judge rules (listed in TODO as a question when the boss loop lands).
+  - **Rewards:** L11 sticker page 4, L14 Tunnel Grub (card and Dot card), L15 Shuffle dance, L19 Wood Chip Charm, L20 Bottle Cap Badge; L21 page 5, L24 Pill Roller, L25 Bounce dance, L29 Marshmallow Charm, L30 S'more Pin. Names are builder wording; boss levels give a big trinket, not a dance. Pop-up lengths copy DR-071 for the same reward kind.
+  - **UI:** Wardrobe dance rows go compact (64 tall, 68 apart) above 4 rows; Results Next / Try it on a biome's last level plays the next biome's comic first, carrying the chosen weapon.
+- **Impact:** `src/levels/{schema,wind,catalog}.ts`, `src/levels/kits/{clearing,camp}.ts`, `public/levels/011..030`, `src/game/{rewards,comic}.ts`, `src/ui/{comicArt,standins,dance}.ts`, `src/scenes/{Results,Wardrobe}.ts`, `tools/{validate-levels,contact-sheet}.ts`.
+- **Tier:** T (the L30 updraft value is a doc conflict, Tier G until ruled).
+- **Status:** applied 2026-12-15.
+- **Revert plan:** level JSON and the constants above.
+
+## OVR-045 · CP2 boss loop: data shape, cue timing and trick rules
+- **Overrides:** PLAN §8 (boss data in the level file), fills gaps in DR-037, DR-053, DR-126.
+- **Reason:** one boss table keeps HP, phases, loop, trick, cue, cluster and escorts in one checked place; the docs leave timing and edge cases open.
+- **Change:**
+  - **Data:** a level's boss block is id-only, `{ "id": "boss.biomeN" }`; everything else comes from `src/sim/boss.ts` (`bossDef`). The level needs one team-1 boss spawn and exactly the table's escort spawns. L10 Big Mama Leafy 300 HP, L20 Foreman Chip 330, L30 Captain S'more 360 with 2 phases.
+  - **Cue timing:** the cue fires in TurnEnd before the boss's telegraph turn, so every player gets one full aim turn with the cue shown before the trick (HANDOFF stage 9 acceptance). The trick holds the wind for 2×rounds turns from the boss's trick turn and ends early on the cluster turn.
+  - **Tricks:** "away from the boss" is judged by the boss's x against the world centre; a flip blows 3 against the wind at cue time (away from the boss when calm), clamped to ±5; S'more's updraft multiplies the level's smoke column ×2, and the phase-2 "+1" is read as ×3. The gauge shows the next wind and column multiplier ahead.
+  - **Cluster and phases:** the plain shot is Seed; the cluster arms the next shot as a DR-037 Pod (wind factor 0.8 × the flavour: seed 0.8, wood-chip and puff 0.96; ±4°/±8% jitter, 0.5× impact, pellets 18° apart, ±36° for 5); a phase change refills escorts at their spawns with starting HP and restarts the loop. Boss and phase cards count inside the 1800 ms TurnEnd cap; the phase banner is one line "PHASE {n}!".
+  - **Wording:** "the giant leaf lifts", "the dust swirls", "dark smoke puffs", and the "{trick} · {n} left" chip are builder wording.
+- **Impact:** `src/sim/{boss,turn,match,wind}.ts`, `src/sim/weapons/*`, `src/levels/{schema,match}.ts`, `public/levels/{010,020,030}.json`, `src/hud/*` (BossPlate), `src/scenes/Hud.ts`, `src/ai/*`, `tests/boss.test.ts`, `e2e/boss.spec.ts`.
+- **Tier:** T, except the L30 updraft strength (Tier G, owner question Q-19).
+- **Status:** applied 2026-12-15.
+- **Revert plan:** the table in `src/sim/boss.ts`.
+
+## OVR-046 · Stage 10 audio wiring, and the review's fixes
+- **Overrides:** nothing; fills gaps in DR-053, DR-092, DR-094, DR-127, DR-171 and CREATIVE §5.
+- **Reason:** the docs say what sounds, not where the game calls it. Two review rounds then found faults in the first wiring.
+- **Change:**
+  - **Wiring points:** `wireAudio(game, save)` once in `src/main.ts`; `audioBattle`, `audioFrame` and `audioBattleEnd` in `src/scenes/Battle.ts`. `src/audio/` only reads the match, so sound never changes a replay.
+  - **Pause:** the battle's track goes on, ducked. Before, it was swapped for the menu theme and restarted on Resume.
+  - **Asleep:** the context sleeps while the rotate overlay holds the game or the page is hidden, read from their state, not from events. When the system stops the sound (a call), a running match lands on Pause (DR-171), cues in between are dropped instead of bursting out later, and the next touch starts it again. A browser that refuses to start or stop its audio device costs the sound only; before, it raised the fatal screen.
+  - **Limiter:** both buses run through a compressor used as a limiter (`LIMITER` in `src/audio/mix.ts`; the numbers are the builder's). Five cluster impacts, knock-outs and a roar over boss music peaked at 1.99 of full scale at the default volume and 3.13 at the top; now 0.87 and 0.91, with nothing clipped.
+  - **Cues brought in line with the docs:** Dewdrop lands with a "splosh" (CREATIVE §5), Roller boings when it unrolls (DR-009), defeat is a "bonk-boing" (DR-140), a knock-out by a blast yelps once, a track switch fades for 30 ms.
+  - **Bosses (DR-053):** one cue per trick at the telegraph, "cluster loading" as the trick fires, a roar at a new phase. A later boss needs its own `cue.<trick>` in `src/audio/sfx.ts`; until then it gets the whoosh.
+  - **Clock (DR-127):** one tick a second from 5 s to 1 s, in Aim only.
+  - **Level 0:** the Preview plays Biome 7's music, and a lost Preview plays the lose sting (it played the win sting).
+- **Not checked:** nobody has listened to it. The tests prove which sound is asked for and when, not that it is pleasant. The owner's listen test is L-10 in `ToUser/TODO.md`.
+- **Impact:** `src/audio/`, `src/main.ts`, `src/scenes/Battle.ts`, `tests/audio*.test.ts`, `e2e/{boss,level0,menus}.spec.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-22.
+- **Revert plan:** drop the `wireAudio` call; every other call is then silent.
+
+## OVR-047 · CP2 review fixes: the Column on screen, the updraft banner, a knocked-out boss's cue
+(OVR-046 is reserved for the stage 10 audio wiring.)
+- **Overrides:** fills gaps in DR-125 and DR-126; the DR-126 banner text for updraft tricks.
+- **Reason:** the CP2 review found that the Camp's Column (L21–L30) bent shots with nothing on screen showing it (DR-125 and pillar 2 ask for a chip and zone edges); that S'more's banner said "Wind changes next round" though the wind level stays; and that a boss knocked out after its cue left the Next chip and the ghost arrow up for the rest of the match.
+- **Change:**
+  - **Zone:** `src/render/updraft.ts` draws dashed edges at ± the half-width and rising chevrons, behind the terrain. The colour is `info-shade`, because `info` is too light on the sky for the non-text contrast rule. A boss multiplier packs the chevrons that many times closer and moves them that many times faster. Reduced motion holds them still. The chevron gap (72 px) and speed (48 px/s) are the builder's.
+  - **Chip:** "Updraft" with its icon while a Column pulls, "Updraft ×2" while a boss trick multiplies it.
+  - **Banner:** a trick that is not a wind level reads "{boss}: {cue}. Updraft grows next round" (builder wording).
+  - **Knocked-out boss:** `bossView` drops the cued trick. The sim state and the replay hash are unchanged. A trick already blowing still runs out by itself.
+- **Not built:** the "Vent next" dashed chip (DR-125; it comes with Biome 9's vent) and the "Gust" chip with the chevron shake (DR-125; due with Biome 4's gusts, and the Level 70 Preview's door gust lacks it too).
+- **Impact:** `src/render/updraft.ts`, `src/scenes/{Battle,Hud}.ts`, `src/hud/readouts.ts`, `src/sim/boss.ts`, `src/i18n/en.json`, `tests/{updraft,boss}.test.ts`, `e2e/{updraft,boss}.spec.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-22.
+- **Revert plan:** drop the `ColumnView` line in Battle and the chip in Hud.
+
+## OVR-048 · CP2 review fixes, second pass: turn counts, boss plate, fort edge, boss victory text
+- **Overrides:** the banner and chip wording and the plate layout of DR-126; the ghost arrow drawn over the live wind (DR-126). Changes the boss fort stamps (level data). Builds part of DR-144.
+- **Reason:** two independent CP2 reviews. With escorts alive the cued trick comes 2 or 3 player turns after the cue, not "next round". Boss names shrank to about 12 px (floor: 18, DR-087). Ghost and live chevrons shared one lane. Ants knocked behind a boss fort fell into a 16 px slot at the world's edge and shot each other.
+- **Change:**
+  - **Counts:** the banner reads "Wind changes in 2 turns" and the Next chip "Leaf gust · in 2". The number is the player turns left before the trick, from the turn order as it stands now, so it drops when an escort is knocked out. The rounds left on a running trick stop at the boss's cluster turn, which ends the trick (OVR-045).
+  - **Plate:** the name has the top row to itself (22, floor 18, then "…"); the HP numeral sits right of the bar, so the bar is narrower than 200 on small plates.
+  - **Wind gauge:** while a ghost arrow shows, the live chevrons hide; the number stays the live wind.
+  - **Forts (L10, L20, L30):** the fort now runs to the world's edge (x 820, w 280).
+  - **Boss victory:** "Boss dizzy!" and "Next stop" on Results.
+  - **Small fixes:** a cut-off dance no longer deforms the Wardrobe ant; the "In battle" tag shows its text; the Biome 3 comic art keeps clear of its captions.
+- **Not built:** the rest of DR-144 (the 3300 ms stretcher beat with its banner, the biome-complete card with the postcard).
+- **Side effect:** the bosses are harder now that they no longer hit their own side. Bot at aim level 60 on the player side, 24 seeds, wins before → after: L10 14 → 12, L20 18 → 12, L30 11 → 4. Boss numbers unchanged (owner question Q-21).
+- **Known, left alone:** a shot can still hit an own-team ant standing on the same spot as the shooter (a general sim rule, owner question Q-20). A phase 2 refill on the round-40 cap turn can flip the result (rare).
+- **Impact:** `src/sim/boss.ts` (view numbers only, the rules and the hash are unchanged), `public/levels/{010,020,030}`, `src/hud/readouts.ts`, `src/scenes/{Hud,Results,Wardrobe}.ts`, `src/ui/{dance,comicArt}.ts`, `src/i18n/en.json`, tests.
+- **Tier:** T.
+- **Status:** applied 2026-12-22.
+- **Revert plan:** revert the commit; recompile the three masks with `npm run levels`.

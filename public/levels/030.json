@@ -1,0 +1,66 @@
+{
+  "id": 30,
+  "biome": 3,
+  "slot": "boss",
+  "name": null,
+  "seed": 30,
+  "size": [960, 540],
+  "mask": "levels/030.mask",
+  "checksum": "7ae3e6b5",
+  "terrain": {
+    "kit": "camp",
+    "base": { "preset": "rolling", "baseY": 282, "amp": 16, "rough": 300 },
+    "stamps": [
+      { "id": "marshmallow", "x": 430, "y": 226, "flip": false, "w": 120, "h": 60 },
+      { "id": "smoreFort", "x": 820, "y": 218, "flip": false, "w": 280, "h": 150 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 180 },
+    { "team": 0, "x": 270 },
+    { "team": 1, "x": 720 },
+    { "team": 1, "x": 800, "boss": true },
+    { "team": 1, "x": 880 }
+  ],
+  "rival": { "colony": "marshmallow-marauders", "ai": 35 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 1, "step": 1, "every": 1 },
+      { "type": "column", "x": 560, "halfWidth": 70, "strength": 500, "dir": -1 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4, "pollen": 3, "grub": 3, "roller": 3 },
+  "pickups": [
+    { "kind": "seeds", "x": 300, "round": 3 },
+    { "kind": "seeds", "x": 480, "round": 6 },
+    { "kind": "seeds", "x": 620, "round": 9 },
+    { "kind": "seeds", "x": 300, "round": 12 },
+    { "kind": "seeds", "x": 480, "round": 15 },
+    { "kind": "seeds", "x": 620, "round": 18 },
+    { "kind": "seeds", "x": 300, "round": 21 },
+    { "kind": "seeds", "x": 480, "round": 24 },
+    { "kind": "seeds", "x": 620, "round": 27 },
+    { "kind": "seeds", "x": 300, "round": 30 },
+    { "kind": "seeds", "x": 480, "round": 33 },
+    { "kind": "seeds", "x": 620, "round": 36 },
+    { "kind": "seeds", "x": 300, "round": 39 }
+  ],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 14,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": { "id": "boss.biome3" },
+  "notes": [
+    "DR-032 The Camp: Level max 1 (step 1 every turn, Jungle Home's, the docs give none) plus the campfire smoke updraft, a Column of 500 px/s² with half-width 70 at x 560.",
+    "Boss (DR-053, PLAN §7): Captain S'more, 360 HP, 2 phases, 2 escorts, on a marshmallow mountain (HARD toasted shell, SOFT marshmallow core, the weak seam facing the player). Seed Bundle every 3rd round at x 300/480/620 as on L10.",
+    "BOSS LOOP (stage 9 batch 1): the boss block is just the table id; HP, phases, loop, trick, cue, cluster and escorts come from 'boss.biome3' in src/sim/boss.ts (360 HP, 2 phases from 50% HP, 'smokeThickens': the smoke Column pulls x2 (x3 in phase 2) for 2 rounds, puff cluster 5 x 9, 2 escorts). DR-032's 'boss grows it to 700' conflicts with DR-053's x2 (OVR-044); x2 is the table's until ruled. The 1.6x boss art is not drawn yet."
+  ]
+}

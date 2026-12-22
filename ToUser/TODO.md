@@ -1,6 +1,6 @@
 # To do for you (owner)
 
-Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
+Updated: 2026-12-22, stages 9 (CP2) and 10 (audio) are live. The new ants go live next, for your phone check (R-09). How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
 
 **Your stage 6 answers are in** (D13 A, D14 A, D15 A, D16 redraw). The stage 6 test marks (T16–T21, T09, T13, T14) were not saved on the page, so they move to the stage 7 checklist. The ant redraw plan is R-09 below.
 
@@ -9,14 +9,40 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 | ID | Short name | Type | Needed before |
 |---|---|---|---|
 | Q-18 | Seed Bundle on Levels 9–10: give Pollen or not? | pick | stage 9 |
+| Q-19 | Level 30 boss smoke: how strong? | pick | stage 9 review |
+| Q-20 | Ants on the same spot: may a shot hit the teammate? | pick | before v1.0 |
+| Q-21 | Are the first three bosses too hard? | play, then pick | before v1.0 |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
+| C-08 | Stage 8 checklist: Levels 0–10, rewards, album, comic | test | end of stage 9 |
 | R-09 | Ant redraw: check the new ants on your phone (Gate C) | check | final ant art |
+| L-10 | Listen test: sounds and music | test | after stage 10 is live |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | R-02 | Phone speed check (ms) | check | stage 13 |
 
 ---
 
 ## Checklist
+
+### Q-19 · Level 30 boss smoke strength (non-blocking)
+- **Status:** open. The game uses option A until you answer.
+- **The question:** two design notes disagree on Captain S'more's smoke trick on Level 30. One says the smoke column doubles (and triples in his second phase); the other says it grows from 500 to 700. Gravity is 600, so at "doubles" a shot in the middle of the smoke floats up; at 700 it only just lifts.
+- **A (built now):** doubles (×2), triples in phase 2. A big, visible trick.
+- **B:** grows to 700 (×1.4). Gentler; shots barely rise.
+- **Your answer:**
+
+### Q-20 · Ants standing on the same spot (non-blocking)
+- **Status:** open. The game uses option A until you answer.
+- **The question:** when two teammates stand on the same spot, the shot leaves the shooter and hits the other one at once. It is rare now that the boss forts have no gap behind them.
+- **A (built now):** the shot hits. Simple, and the player can walk away first.
+- **B:** the shot ignores a teammate it starts inside, until it has left them. Kinder, but it changes a rule for every weapon and needs a full retest.
+- **Your answer:**
+
+### Q-21 · Boss difficulty after the fort fix (non-blocking)
+- **Status:** open. The game uses option A until you answer.
+- **The question:** bosses used to shoot their own side behind the fort. That is fixed, so they are harder. A strong bot (aim level 60) playing your side won this many of 24 matches, before → after: Level 10: 14 → 12, Level 20: 18 → 12, Level 30: 11 → 4. A bot is not a person, so play Level 30 before you decide.
+- **A (built now):** keep the boss strength from the plan.
+- **B:** make Level 30 easier (one escort less, or less HP for Captain S'more). Your answer to Q-19 (gentler smoke) changes this level too.
+- **Your answer:**
 
 ### Q-18 · Seed Bundle on Levels 9–10 (non-blocking)
 - **Status:** open. **Needed before:** stage 9. The game keeps option A until you answer.
@@ -28,9 +54,13 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 - **Status:** open. **Page:** https://claude.ai/artifact/66hrqfr9oVHp71oZpgS8Kd (page source `checklists/stage-07.html`). **Needed before:** the end of stage 8, but nothing waits on it.
 - **What it is:** play through the new menus (Title, Level Select, Two-player Setup, Results, Settings, Pause) on your phone and mark each test. It also carries the stage 6 tests that didn't save (T09, T14, T16–T20) and two small picks (D17 team name presets, D18 Results capitals). Your marks save on the page; if saving fails, use **Copy my answers** and paste them in the chat.
 
+### C-08 · Stage 8 checklist (Levels 1–10, M2)
+- **Status:** open. **Page:** https://claude.ai/artifact/2piUkvfAjBce7TecpxWayV (page source `checklists/stage-08.html`). **Needed before:** the end of stage 9, but nothing waits on it.
+- **What it is:** play Level 0 training, the Level 70 Preview and Levels 1–10 on your phone at https://rainbowblurry-book.github.io/Ants/ (landscape), check rewards, the sticker album, the wardrobe and the first comic, and mark each test. It also has one small pick. Your marks save on the page; if saving fails, use **Copy my answers** and paste them in the chat.
+
 ### R-09 · Ant redraw (your D16 answer)
 - **Status:** open, **waiting for your phone check.** You chose Little Adventurer 2.0 (DR-007b), passed Gate A, and approved the 24-frame set as a development candidate at Gate B. The set is in the real atlas on `build/stage-12-art`, with CI green. You passed the Gate C visual review on 2026-12-16, and the art is frozen.
-- **Phone check:** the branch is not on GitHub Pages, because it isn't merged or deployed on its own. Check it once it reaches `main` after the stage 9 and 10 review, or earlier on a build you run yourself.
+- **Phone check:** you asked on 2026-12-22 to put the new ants live so you can check them. Open https://rainbowblurry-book.github.io/Ants/ on your phone and play a few turns: can you read the ants, do the feet touch the ground, are they cute? Live does not mean approved: the old ants stay in `art/ants/` and can come back.
 - **What to look at:** `ToUser/checklists/ant-v2-gate-c/REPORT.md`, with desktop and phone screenshots of real battles using the new ants.
 - **Your answer:** approve the integrated result, or name the frames to change. Only your approval sets `ANT_ART_APPROVED = true`, with a Status line on DR-007b in the same commit.
 - **Answer:**
@@ -39,6 +69,17 @@ Updated: 2026-12-15, stage 7 (CP0) closing. How to use this file: see `README.md
 
 
 ## Reviews and checks
+
+### L-10 · Listen test (5 minutes, after stage 10 is live)
+- **Status:** open. The sounds are made in code and checked by tests, but nobody has heard them yet. Only your ears can say if they are good.
+- **Do this** on your phone, sound on:
+  1. Tap the start screen. You should hear a small "pop", then music.
+  2. Play one turn. Does each weapon sound right? Is anything too loud, harsh or annoying?
+  3. Wait until 5 seconds are left. The clock should tick.
+  4. Open Pause. The music should get quieter, not change.
+  5. Turn the phone upright. Everything should go silent.
+  6. On Level 10, listen for a whoosh when Big Mama Leafy's warning appears.
+- **Your answer:**
 
 ### R-07 · Your feel notes after the M1 test (keep for later)
 - **Status:** open. **Needed before:** your decisions once the final UI is in (you asked to wait).

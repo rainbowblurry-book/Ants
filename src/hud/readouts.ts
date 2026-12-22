@@ -5,11 +5,12 @@
 import * as Phaser from 'phaser';
 import { asset, badgeKey, RASTER } from '../assets/manifest';
 import { FLIP_COST, HOP_COST, WALK_BUDGET } from '../sim/movement';
+import { image } from '../ui/assets';
 import { JellyBox, Panel } from '../ui/components';
 import { fitText } from '../ui/fitText';
 import { type Rect, worldOffset } from '../ui/layout';
 import { motionMs, reducedMotion } from '../ui/motion';
-import { BitmapLabel, bodyText } from '../ui/text';
+import { BitmapLabel, bodyFit, bodyText } from '../ui/text';
 import { type ColorToken, color, cssColor, cssOnColor, onColor, tokens } from '../ui/theme';
 
 const teamFill = (team: number): ColorToken => (team === 0 ? 'team-a' : 'team-b');
@@ -102,6 +103,134 @@ export class TeamPill extends Phaser.GameObjects.Container {
       this.notch.setVisible(active);
       this.box.setY(this.rect.y - (active ? 4 : 0));
     }
+  }
+}
+
+/**
+ * Boss plate (DR-126, UI.md §4.5): replaces the Team B pill on a boss level, 72 tall. The
+ * boss's name (22) has the top row to itself; below it a segmented HP bar (one segment per phase,
+ * 200x20, narrower in a narrow plate) and the HP numeral. The bar drains over 400 ms like a team bar; a new
+ * phase pops the plate and shakes it (no shake, no pop in reduced motion).
+ */
+export class BossPlate extends Phaser.GameObjects.Container {
+  private bar: Phaser.GameObjects.Graphics;
+  private num: BitmapLabel;
+  private notch: Phaser.GameObjects.Graphics;
+  private shown = -1;
+  private drawn = -1;
+  private tween: Phaser.Tweens.Tween | null = null;
+  private isActive = false;
+  private phaseShown = 1;
+  readonly box: JellyBox;
+
+  constructor(
+    scene: Phaser.Scene,
+    readonly rect: Rect,
+    readonly team: number,
+    name: string,
+    private readonly maxHp: number,
+    readonly segments: number,
+  ) {
+    super(scene, 0, 0);
+    this.box = new Panel(scene, rect, tokens.shadowY.sm);
+    const top = -rect.h / 2 + 18;
+    const b = badge(scene, 12 + 12 - rect.w / 2, top, team, 24);
+    // The name shrinks to the 18 px floor at most (DR-087).
+    const room = rect.w - 38 - 6;
+    const label = bodyFit(
+      scene,
+      38 - rect.w / 2,
+      top,
+      name,
+      'body',
+      cssOnColor.panel,
+      room,
+      1,
+      true,
+    );
+    label.setOrigin(0, 0.5);
+    this.num = new BitmapLabel(scene, rect.w / 2 - 12, rect.h / 2 - 22, '0', 'numeral', color.ink);
+    this.num.setTextOrigin(1, 0.5).setFontSize(26);
+    this.bar = scene.add.graphics();
+    this.notch = scene.add.graphics();
+    this.notch
+      .fillStyle(color.ink, 1)
+      .fillTriangle(rect.w / 2 + 6, -8, rect.w / 2 + 6, 8, rect.w / 2 + 16, 0);
+    this.notch.setVisible(false);
+    this.box.face.add([b, label, this.bar, this.num, this.notch]);
+    this.add(this.box);
+    scene.add.existing(this);
+  }
+
+  private drawBar(hp: number): void {
+    this.drawn = hp;
+    // Left of the numeral (about 48 px at the right).
+    const w = Math.min(200, this.rect.w - 24 - 56);
+    const h = 20;
+    const x = 12 - this.rect.w / 2;
+    const y = this.rect.h / 2 - 12 - h;
+    const f = Math.max(0, Math.min(1, hp / this.maxHp));
+    this.bar.clear();
+    this.bar.fillStyle(color.ink, 1).fillRoundedRect(x - 2, y - 2, w + 4, h + 4, 8);
+    this.bar.fillStyle(color.disabled, 1).fillRoundedRect(x, y, w, h, 6);
+    if (f > 0) {
+      const fw = Math.max(12, w * f);
+      this.bar.fillStyle(color[teamShade(this.team)], 1).fillRoundedRect(x, y, fw, h, 6);
+      this.bar
+        .fillStyle(color[teamFill(this.team)], 1)
+        .fillRoundedRect(x, y, fw, h - 4, { tl: 6, tr: 6, bl: 0, br: 0 });
+    }
+    // One segment per phase (DR-126): ink dividers.
+    for (let k = 1; k < this.segments; k++) {
+      const sx = Math.round(x + (w * k) / this.segments);
+      this.bar.fillStyle(color.ink, 1).fillRect(sx - 1, y, 3, h);
+    }
+  }
+
+  /** The HP numeral and bar, the active notch, and the phase (a change pops the plate). */
+  sync(hp: number, active: boolean, phase: number): void {
+    if (hp !== this.shown) {
+      const from = this.shown < 0 ? hp : this.drawn;
+      this.shown = hp;
+      this.num.setText(String(hp));
+      this.tween?.stop();
+      if (from === hp || reducedMotion()) this.drawBar(hp);
+      else {
+        const o = { v: from };
+        this.tween = this.scene.tweens.add({
+          targets: o,
+          v: hp,
+          duration: 400,
+          onUpdate: () => {
+            if (this.scene) this.drawBar(Math.round(o.v));
+          },
+        });
+      }
+    }
+    if (active !== this.isActive) {
+      this.isActive = active;
+      this.notch.setVisible(active);
+      this.box.setY(this.rect.y - (active ? 4 : 0));
+    }
+    if (phase !== this.phaseShown) {
+      this.phaseShown = phase;
+      if (!reducedMotion()) {
+        // DR-126: the plate's segment pops and shakes.
+        this.box.face.setScale(1.08);
+        this.scene.tweens.add({
+          targets: this.box.face,
+          scale: 1,
+          x: { from: this.box.face.x - 4, to: this.box.face.x },
+          duration: 320,
+          ease: 'Back.easeOut',
+        });
+      }
+    }
+  }
+
+  /** The phase the plate shows now (tests). */
+  get shownPhase(): number {
+    return this.phaseShown;
   }
 }
 
@@ -329,6 +458,9 @@ export class WindChip extends Phaser.GameObjects.Container {
   private phase = { t: 0 };
   private drift: Phaser.Tweens.Tween | null = null;
   private readonly lane: { x0: number; w: number; y: number };
+  /** DR-126 ghost arrow: dashed hollow chevrons of the coming wind (a boss cue), or none. */
+  private ghostG: Phaser.GameObjects.Graphics;
+  private ghostLevel: number | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -354,8 +486,59 @@ export class WindChip extends Phaser.GameObjects.Container {
     this.num = new BitmapLabel(scene, rect.w * 0.3, y + 1, '', 'numeral', color['meaning-white']);
     this.num.setTextOrigin(0.5, 0.5);
     this.calm = bodyText(scene, 0, y, calmText, 'body', cssOnColor.info).setOrigin(0.5, 0.5);
-    this.box.face.add([...this.chevrons, this.num, this.calm]);
+    this.ghostG = scene.add.graphics();
+    this.box.face.add([this.ghostG, ...this.chevrons, this.num, this.calm]);
     scene.add.existing(this);
+  }
+
+  /** The ghost level shown, or null. */
+  get ghost(): number | null {
+    return this.ghostLevel;
+  }
+
+  /**
+   * DR-126: dashed hollow chevrons on the lane for the coming wind, with its own sign; the
+   * number keeps the real wind. Null (or a calm ghost) clears it.
+   */
+  showGhost(level: number | null): void {
+    const lv = level === null ? null : Math.round(level);
+    if (lv === this.ghostLevel) return;
+    this.ghostLevel = lv;
+    this.syncLive();
+    const g = this.ghostG;
+    g.clear();
+    if (lv === null || lv === 0) return;
+    const side = Math.sign(lv);
+    const n = Math.min(5, Math.abs(lv));
+    const { x0, w, y } = this.lane;
+    const step = w / 5;
+    g.lineStyle(2, color['meaning-white'], 1);
+    for (let i = 0; i < n; i++) {
+      // Hollow chevron ">" (or "<"), drawn as short dashes: "not yet" (DR-126).
+      const cx = side > 0 ? x0 + step * (i + 0.5) : x0 + w - step * (i + 0.5);
+      const tip = cx + side * 5;
+      const back = cx - side * 5;
+      for (const [ax, ay, bx, by] of [
+        [back, y - 9, tip, y],
+        [tip, y, back, y + 9],
+      ] as const) {
+        g.lineBetween(ax, ay, ax + (bx - ax) * 0.4, ay + (by - ay) * 0.4);
+        g.lineBetween(ax + (bx - ax) * 0.6, ay + (by - ay) * 0.6, bx, by);
+      }
+    }
+  }
+
+  /**
+   * What the live wind shows. The ghost takes the lane while it is up (two sets of chevrons in one
+   * lane read as noise when they point apart), and the number keeps the real wind (DR-126).
+   */
+  private syncLive(): void {
+    const lv = this.level;
+    const ghost = this.ghostLevel !== null && this.ghostLevel !== 0;
+    const calm = lv === 0;
+    this.calm.setVisible(calm && !ghost);
+    this.num.setVisible(!calm || ghost).setText(lv > 0 ? `+${lv}` : calm ? '0' : `−${-lv}`);
+    for (const img of this.chevrons) img.setVisible(!calm && !ghost).setFlipX(lv < 0);
   }
 
   /** Places the chevrons along the lane for a phase 0..1, fading at both ends. */
@@ -375,9 +558,7 @@ export class WindChip extends Phaser.GameObjects.Container {
     const first = Number.isNaN(this.level);
     this.level = lv;
     const side = Math.sign(lv);
-    this.calm.setVisible(side === 0);
-    this.num.setVisible(side !== 0).setText(lv > 0 ? `+${lv}` : `−${-lv}`);
-    for (const img of this.chevrons) img.setVisible(side !== 0).setFlipX(side < 0);
+    this.syncLive();
     this.drift?.stop();
     this.drift = null;
     this.phase.t = 0;
@@ -400,9 +581,43 @@ export class WindChip extends Phaser.GameObjects.Container {
   }
 }
 
+/**
+ * A chip of the effects row: plain text, or a boss chip (DR-126): `next` is the dashed plum
+ * outline with a clock (a cued trick, from the TurnEnd card until it fires), `solid` the trick
+ * in force with its rounds left. `updraft` is a solid chip led by the updraft icon (DR-125).
+ */
+export type EffectChip = string | { text: string; style: 'next' | 'solid' | 'updraft' };
+
+function chipText(c: EffectChip): string {
+  return typeof c === 'string' ? c : c.text;
+}
+
+function chipKey(c: EffectChip): string {
+  return typeof c === 'string' ? c : `${c.style}:${c.text}`;
+}
+
+/** Dashes along a rounded rect's straight edges (corners left open), for the Next chip. */
+function dashedRect(g: Phaser.GameObjects.Graphics, r: Rect, radius: number): void {
+  const dash = 8;
+  const gap = 6;
+  const edge = (x0: number, y0: number, x1: number, y1: number) => {
+    const len = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let d = 0; d < len; d += dash + gap) {
+      const e = Math.min(len, d + dash);
+      const fx = (x1 - x0) / len;
+      const fy = (y1 - y0) / len;
+      g.lineBetween(x0 + fx * d, y0 + fy * d, x0 + fx * e, y0 + fy * e);
+    }
+  };
+  edge(r.x + radius, r.y, r.x + r.w - radius, r.y);
+  edge(r.x + radius, r.y + r.h, r.x + r.w - radius, r.y + r.h);
+  edge(r.x, r.y + radius, r.x, r.y + r.h - radius);
+  edge(r.x + r.w, r.y + radius, r.x + r.w, r.y + r.h - radius);
+}
+
 /** One chip of the effects row (DR-125, DR-127): 40 tall, body 22. */
 export class EffectsRow extends Phaser.GameObjects.Container {
-  private texts: string[] = [];
+  private keys: string[] = [];
 
   constructor(
     scene: Phaser.Scene,
@@ -412,28 +627,58 @@ export class EffectsRow extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
-  show(chips: string[]): void {
-    if (chips.join('|') === this.texts.join('|')) return;
-    this.texts = chips.slice(0, 4);
+  /** The chips shown now, as "style:text" (plain chips are just their text). */
+  get shown(): readonly string[] {
+    return this.keys;
+  }
+
+  show(chips: EffectChip[]): void {
+    const list = chips.slice(0, 4);
+    const keys = list.map(chipKey);
+    if (keys.join('|') === this.keys.join('|')) return;
+    this.keys = keys;
     this.removeAll(true);
-    const widths = this.texts.map((t) => {
-      const probe = bodyText(this.scene, 0, 0, t, 'body');
-      const w = Math.ceil(probe.width) + 32;
+    const ICON = 28;
+    const widths = list.map((c) => {
+      const probe = bodyText(this.scene, 0, 0, chipText(c), 'body');
+      const w =
+        Math.ceil(probe.width) + 32 + (typeof c !== 'string' && c.style !== 'solid' ? ICON : 0);
       probe.destroy();
       return w;
     });
     const total = widths.reduce((a, b) => a + b, 0) + Math.max(0, widths.length - 1) * 8;
     let x = this.rect.x + (this.rect.w - total) / 2;
-    this.texts.forEach((t, i) => {
+    list.forEach((c, i) => {
       const w = widths[i] as number;
-      const chip = new Panel(
-        this.scene,
-        { x, y: this.rect.y, w, h: this.rect.h },
-        tokens.shadowY.sm,
-      );
-      const label = bodyText(this.scene, 0, -1, t, 'body', cssOnColor.panel).setOrigin(0.5, 0.5);
-      chip.face.add(label);
-      this.add(chip);
+      const r = { x, y: this.rect.y, w, h: this.rect.h };
+      if (typeof c !== 'string' && c.style === 'next') {
+        // DR-126: dashed plum outline ("not yet"), a clock icon and the trick's name.
+        const g = this.scene.add.graphics();
+        g.fillStyle(color.panel, 1).fillRoundedRect(r.x, r.y, r.w, r.h, 16);
+        g.lineStyle(3, color['ink-soft'], 1);
+        dashedRect(g, r, 16);
+        const cx = r.x + 16 + 10;
+        const cy = r.y + r.h / 2;
+        g.strokeCircle(cx, cy, 10);
+        g.lineBetween(cx, cy, cx, cy - 7);
+        g.lineBetween(cx, cy, cx + 5, cy);
+        const label = bodyText(this.scene, cx + 14, cy - 1, c.text, 'body', cssOnColor.panel);
+        label.setOrigin(0, 0.5);
+        this.add([g, label]);
+      } else {
+        const chip = new Panel(this.scene, r, tokens.shadowY.sm);
+        const icon = typeof c !== 'string' && c.style === 'updraft';
+        const x = icon ? ICON / 2 : 0;
+        const label = bodyText(this.scene, x, -1, chipText(c), 'body', cssOnColor.panel);
+        label.setOrigin(0.5, 0.5);
+        chip.face.add(label);
+        if (icon) {
+          const g = image(this.scene, 16 + 10 - w / 2, -1, 'ui.icon.updraft');
+          g.setTint(color.ink).setDisplaySize(24, 24);
+          chip.face.add(g);
+        }
+        this.add(chip);
+      }
       x += w + 8;
     });
   }

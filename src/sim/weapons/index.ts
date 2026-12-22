@@ -24,6 +24,7 @@ import type {
   Blast,
   Body,
   BodyBase,
+  ClusterSpec,
   ShotEvent,
   StepCtx,
   WeaponDef,
@@ -57,15 +58,27 @@ export function muzzle(ant: Ant): { x: number; y: number } {
   return { x: ant.x, y: ant.y - ANT_CAPSULE.centreUp };
 }
 
-/** Creates the shot for one FIRE. Angle in 0.1° above horizontal toward facing; power ‰. */
+/** The cluster the shooter fires this turn instead of its weapon (a boss's R4, DR-053), or null. */
+export function armedCluster(world: World, shooter: number): ClusterSpec | null {
+  const arm = world.cluster;
+  return arm && arm.ant === shooter ? arm.spec : null;
+}
+
+/**
+ * Creates the shot for one FIRE. Angle in 0.1° above horizontal toward facing; power ‰.
+ * On a boss's cluster turn (`world.cluster` names the shooter) the shot is the cluster pod,
+ * flown with the Pod's launch (DR-037: the same class as the Pod), whatever was commanded.
+ */
 export function fire(
   world: World,
   shooter: number,
-  weapon: WeaponId,
+  commanded: WeaponId,
   angleDeci: number,
   powerMille: number,
 ): Shot {
   const ant = world.ants[shooter] as Ant;
+  const cl = armedCluster(world, shooter);
+  const weapon: WeaponId = cl ? 'pollen' : commanded;
   const def = WEAPONS[weapon];
   const v = launchVelocity(angleDeci, powerMille, def.wMul, ant.facing);
   const m = muzzle(ant);
@@ -80,7 +93,7 @@ export function fire(
       body = { ...base, kind: 'dewdrop', bounces: 0, resting: false };
       break;
     case 'pollen':
-      body = { ...base, kind: 'pollen' };
+      body = cl ? { ...base, kind: 'pollen', cl } : { ...base, kind: 'pollen' };
       break;
     case 'grub':
       body = { ...base, kind: 'grub', digging: false, hx: 0, hy: 0, digTicks: 0 };

@@ -1,24 +1,24 @@
-# Handoff: ANTS! build → CP1 gate (stage 8) + CP2 (stage 9 batch 1) in parallel; roadmap to v1.0.0 approved
-Seq: 21 | Date: 2026-12-15 | Branch@commit: build/stage-08-campaign (CP1, awaiting green desktop CI on the frame-wait fix) · build/stage-09-biomes @fc5ec56 (CP2: biomes 2–3 + boss loop joined) · audio/stage-10 @9ab6bbd | main@f6b4667 | Status: in progress; after any stop WAIT FOR THE OWNER'S GO-AHEAD (no auto-resume)
-Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
-Active session: https://claude.ai/code/session_01MKXPHavThvVvHyWsn23YSk. The hourly self-nudge (trig_01CsA2ddotqh3WCWDJSmQkxc) is DISABLED by the owner's request (2026-12-15): after a usage-limit stop, do nothing until the owner says go.
+# Handoff: ANTS! build → stage 8 live; stages 9 and 10 reviewed and fixed, waiting for the owner's OK to merge
+Seq: 24 | Date: 2026-12-22 | main @881750b (= stage 8, live) · build/stage-09-biomes @b1d3529 · build/stage-10-audio = stage 9 + audio + this handoff (tip) · build/stage-12-art @9101364 (FROZEN) | Status: read the CI of the two tips before merging anything; WAIT FOR THE OWNER'S OK for every merge (no auto-resume).
+Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md on build/stage-10-audio (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
+Active session: https://claude.ai/code/session_01MKXPHaXSMhdPjzdYP8Ft67.
 
 ## Goal
 Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Completion Mission", 2026-12-14), following `docs/ROADMAP.md` (CP0–CP11 = HANDOFF stages 7–13). Work continuously; stop only for real owner decisions, real-device tests, irreversible actions or missing access.
 
 ## State
-- **Resume point (everything is on GitHub):**
-  - `build/stage-08-campaign`: CP1 (stage 8) built, reviewed, fixed. Unit 834, lint, tsc, local e2e 209/209. CI on 61b626e: test + both phones green; desktop 1 fail + 2 flaky, all the same cause: Phaser adds a new button to its hit list on the NEXT game step (InputPlugin preUpdate `_pendingInsertion`), and slow CI clicked a just-opened card's button in the same frame. Fixed in the test helper (`settledTarget` waits two game steps). Merge to main waits only for a green desktop job on that commit.
-  - `build/stage-09-biomes` @fc5ec56: stage 8 (up to 75e8793) + Biomes 2–3 (L11–L30; OVR-044) + the boss loop joined (199cdff; OVR-045; Q-19 in TODO). Unit 908 passed / 1 skipped, lint, tsc, levels:validate, build green. e2e NOT run yet (incl. `e2e/boss.spec.ts`). Needs stage 8's later commits (61b626e.., this handoff) merged in.
-  - `wip/cp2-boss-loop` @4803150: redundant (joined into stage 9). Deleting it from here fails (proxy 403): the owner may delete it.
-  - `audio/stage-10` @9ab6bbd: stage 10 audio on top of stage 9 @37ec6c0's parent line (cherry-picked onto 75e8793-based stage 9); unit 868 green. Integrates only at a checkpoint boundary (owner refinement 3). It uses two wiring points (main.ts + 3 lines in Battle.ts): log as an OVR at integration. Not listened to by ear yet.
-- Logged this session: OVR-037..045. PROGRESS has the stage 8 entry. The M2 checklist page `ToUser/checklists/stage-08.html` is written, not yet published (publish after the merge to main, add C-08 to TODO.md). Contact sheet for L11–L30: `ToUser/checklists/stage-09-b1-levels.png`.
-- Waiting on owner (non-blocking): C-07, Q-18, R-09, R-07, R-02, branch deletion (incl. wip/cp2-boss-loop), Q-19 (L30 smoke strength).
+- **main** @881750b: stage 8, live on Pages. Each push to main deploys.
+- **build/stage-09-biomes** @b1d3529: Levels 11–30, bosses 1–3. Two independent reviews done, all findings fixed or logged (OVR-047, OVR-048). Contains main, so it fast-forwards.
+- **build/stage-10-audio**: contains stage 9 @b1d3529 plus the audio, its review fixes (OVR-046) and this file. Fast-forwards after stage 9.
+- **build/stage-12-art** @9101364: the Little Adventurer 2.0 ants. Owner's rule: no art changes, no merge, no deploy, `ANT_ART_APPROVED` stays false until the owner has checked the game on their own phone. It branches from stage 8, so bring main into it after 9 and 10. Known conflict: only the summary table of `ToUser/TODO.md` (keep both sides).
+- **Local machine:** the ai-cap CPU budget (30 s) fails here on main too; CI decides. Tests near the 5 s default fail under load; run suites one at a time.
+- **Not built:** Levels 31–100 (biomes 4–10, 7 bosses), stage 11, the rest of stage 12 (weapons, pickups, trinkets, stickers, biome colours, the 1.6× boss), stage 13.
+- Logged: OVR-037..048 (next free OVR-049). Waiting on the owner: merge OKs, C-07, C-08, L-10 (listen test), Q-18 to Q-21, R-09 phone check, R-07, R-02, deleting old branches.
 
 ## Decisions (with why)
 - Owner 2026-12-14: Q-01 A, Q-02 A, Q-03 A, Q-17 B (OVR-031..034). D16 stays a visible gate (`ANT_ART_APPROVED = false`); never claim owner approval or a device test.
 - M2: publish the playtest checklist and keep building (owner). Reviews: 6-lens at M2, after all biomes, at the RC; 2-reviewer focused review after other stages.
-- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-046). No paid services.
+- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-049). No paid services.
 
 ## Do
 - Recovery = the repo: push every green chunk; update this file at every checkpoint.
@@ -42,21 +42,20 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - `levels:validate` / `levels:sheet` need `node --experimental-transform-types`.
 
 ## Next steps (only after the owner's go-ahead)
-1. Stage 8 CI: `gh api repos/rainbowblurry-book/Ants/commits/<stage-08 head>/check-runs`. If desktop e2e still fails, read its log (`presses`, `leaving`, `hits`) and fix the cause. When green: ff-merge `build/stage-08-campaign` → main, check the Pages deploy, publish the stage 8 checklist (publish_files + declare_capabilities db `answers`), add C-08 to TODO.md, PROGRESS "Next step" → CP2.
-2. CP2: merge `build/stage-08-campaign` into `build/stage-09-biomes`; build + full local e2e (incl. `e2e/boss.spec.ts` and the comic routing after L10); save a screenshot of each boss fight (HANDOFF stage 9 acceptance); 2-reviewer review; CI; ff-merge to main.
-3. Integrate `audio/stage-10` at the CP2 boundary; add a listen test to the next checklist.
-4. Then CP3 (biomes 4–5) per ROADMAP.
+1. Owner OK → ff `build/stage-09-biomes` to main, watch CI and the deploy.
+2. Owner OK → ff `build/stage-10-audio` to main, watch CI and the deploy.
+3. CP3 (biomes 4–5, Levels 31–50) per ROADMAP and `docs/CP3_OUTLINE.md`, on a new branch from main.
+4. When the owner has checked the ants on a phone: merge main into `build/stage-12-art`, CI, set `ANT_ART_APPROVED`, owner OK, ff to main.
 
 ## Key files & links
-- `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-045 last logged).
+- `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-048 last logged).
 - `ToUser/TODO.md` (C-07, R-09). Live: https://rainbowblurry-book.github.io/Ants/ · CI: https://github.com/rainbowblurry-book/Ants/actions
 
 ## Previous handoffs
+- seq 23 (2026-12-15): paused before the CP2 review.
+- seq 22 (2026-12-15): stage 8 CI green on desktop, stage 9 e2e running.
+- seq 21 (2026-12-15): desktop CI cause found (same-frame click); test fix pushed.
 - seq 20 (2026-12-15): resume point stored; no auto-resume (owner).
 - seq 19 (2026-12-15): CP1 gate pending desktop CI; CP2 builders started.
 - seq 18 (2026-12-15): CP1 in progress on build/stage-08-campaign.
 - seq 17 (2026-12-14): CP0 in progress on build/stage-07-menus.
-- seq 16 (2026-12-14): owner answered C-06 (redraw ants); on build/stage-06-bot-ai only.
-- seq 15 (2026-12-10): stage 6 done and deployed, waiting on C-06.
-- seq 14 (2026-11-24): stage 5 (M1) closed; next stage 6.
-- seq 13 (2026-11-24): stage 5b live, waiting for the owner's phone test.

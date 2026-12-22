@@ -1,4 +1,6 @@
 import * as Phaser from 'phaser';
+import { type AudioEngine, engine } from './audio';
+import { wireAudio } from './audio/wire';
 import { buildGameConfig, REG_RENDER_SCALE } from './boot/config';
 import { LOGICAL_H, parseScaleOverride, pickRenderScale } from './boot/renderScale';
 import { SCENE } from './game/flow';
@@ -37,6 +39,7 @@ declare global {
       nav: NavHost;
       save: SaveService;
       rotate: RotateGate;
+      audio: AudioEngine;
     };
   }
 }
@@ -127,6 +130,11 @@ function pickScenes(): Phaser.Types.Scenes.SceneType[] {
   ];
 }
 
+/** A running Battle lands on Pause (DR-171); anywhere else nothing happens. */
+function pauseBattle(game: Phaser.Game): void {
+  if (game.scene.isActive(SCENE.battle)) (game.scene.getScene(SCENE.battle) as Battle).openPause();
+}
+
 /**
  * DR-094: the rotate overlay is HTML; here the game freezes behind it. Input is
  * ignored from portrait until 400 ms after the overlay hides. OVR-035: back in
@@ -139,8 +147,7 @@ function startRotate(game: Phaser.Game): RotateGate {
     pause: () => game.pause(),
     resume: () => {
       game.resume();
-      if (game.scene.isActive(SCENE.battle))
-        (game.scene.getScene(SCENE.battle) as Battle).openPause();
+      pauseBattle(game);
     },
     blockInput: (on) => {
       if (on === (release !== null)) return;
@@ -206,7 +213,16 @@ async function boot(): Promise<void> {
     game.events.once('battle-ready', hideSplash);
     game.events.once('uilab-ready', hideSplash);
   }
-  window.__ants = { game, renderScale: s, layout, nav, save, rotate: startRotate(game) };
+  wireAudio(game, save, () => pauseBattle(game));
+  window.__ants = {
+    game,
+    renderScale: s,
+    layout,
+    nav,
+    save,
+    rotate: startRotate(game),
+    audio: engine,
+  };
 }
 
 boot().catch((err: unknown) => {

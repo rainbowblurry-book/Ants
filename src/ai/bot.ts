@@ -17,6 +17,7 @@
  * tick by tick on a copy of the ant.
  */
 
+import { bossWeapons } from '../sim/boss.ts';
 import { AIM_MAX_DECI, AIM_MIN_DECI, type CommandBody, POWER_MAX_MILLE } from '../sim/commands.ts';
 import type { Match } from '../sim/match.ts';
 import { WALK_SPEED } from '../sim/movement.ts';
@@ -226,6 +227,9 @@ export function startBotTurn(input: BotTurnInput): BotPlanJob {
   const timing = botTiming(input.params);
   const ammo = match.ammo[me.team];
   if (!ammo) throw new RangeError('startBotTurn: no ammo pool for the team');
+  // DR-072 (b): a boss fires its plain shot (and, on its cluster turn, the cluster through the
+  // same FIRE: the frozen world carries `cluster`, src/sim/boss.ts); escorts use the kit.
+  const only = bossWeapons(match.boss, input.ant);
   const solverInput: SolverInput = {
     world,
     shooter: input.ant,
@@ -237,6 +241,7 @@ export function startBotTurn(input: BotTurnInput): BotPlanJob {
     allowMove: input.allowMove,
     dewY: match.turns.dewY,
     scratch: grids?.scratch ?? undefined,
+    ...(only ? { weapons: only } : {}),
   };
   const solver: SolverJob = startSolver(solverInput);
   let plan: BotPlan | null = null;

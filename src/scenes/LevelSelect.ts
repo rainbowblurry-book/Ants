@@ -2,13 +2,13 @@
  * Level select (UI.md §4.3, DR-100 to DR-105, J36, J37, J41): a header with the pager, a
  * two-row path of ten nodes, a left strip, the Level 0 sign and the info card.
  *
- * STAGE 7 STAND-INS (OVR-028): only Biome 1 has levels, and those ten are stand-ins
- * (`BUILT_LEVELS`, src/game/campaign.ts). Biomes 2 to 10 are viewable locked pages. Level 0
+ * Built levels (`BUILT_LEVELS`, src/game/campaign.ts): Biomes 1 to 3 (L1 to L30, stage 9); the
+ * pages of Biomes 4 to 10 are viewable and locked. Level 0
  * (stage 8, DR-150): the sign shows its states (new: a wiggle and a bobbing arrow; Part 1 done:
  * a check; Preview tried: the reward badge; a saved Preview match: a raspberry dot) and its card
  * offers Practice (straight to Battle, never the comic), the Level 70 Preview (the DR-153 intro
  * card first) and, on a new save, "Skip to Level 1". Stage 8 (rewards): the left strip opens the
- * Wardrobe, the Sticker album and the Story comic replay (Biome 1's panels so far).
+ * Wardrobe, the Sticker album and the Story comic replay (Biomes 1 to 3 so far).
  * Level names, taglines and hints are level data (stage 8): the card shows "Level N".
  */
 import * as Phaser from 'phaser';

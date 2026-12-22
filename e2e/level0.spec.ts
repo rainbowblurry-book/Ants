@@ -207,6 +207,8 @@ test.describe('Level 0', () => {
     await page.keyboard.press('Enter'); // Let's go!
     await battleReady(page);
     expect(await page.evaluate(() => window.__battle?.mode())).toBe('level0:preview');
+    // Level 70 is in Biome 7: its music plays, not Biome 1's.
+    await expect.poll(() => page.evaluate(() => window.__ants?.audio.playing)).toBe('biome-7');
     const s = await page.evaluate(() => (window.__hud as HudHook).state());
     expect(s.level0?.oneTry).toBe(true);
     expect(s.timer).not.toBeNull();
@@ -268,6 +270,27 @@ test.describe('Level 0', () => {
     const save = await saveOf(page);
     expect(save.level0.previewResult).toBe('lose');
     expect(save.unlocks).toEqual(['sticker.brave-scout']);
+
+    // Again, and lost this time: the losing tune plays, not the winning one (OVR-046).
+    await tapId(page, 'again', touch);
+    await battleReady(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { heard: string[] };
+      w.heard = [];
+      const engine = window.__ants?.audio;
+      if (!engine) return;
+      const play = engine.playSfx.bind(engine);
+      engine.playSfx = (name) => {
+        w.heard.push(name);
+        play(name);
+      };
+    });
+    await page.evaluate(() => window.__battle?.knockOut(0));
+    await scene(page, 'results');
+    const heard = await page.evaluate(() => (window as unknown as { heard: string[] }).heard);
+    expect(heard).toContain('lose');
+    expect(heard).not.toContain('win');
+    await page.waitForFunction(() => window.__menu?.facts().live === true);
     await page.keyboard.press('Enter'); // Back to map
     await scene(page, 'levelSelect');
     expect(errors).toEqual([]);

@@ -4,9 +4,9 @@
  * - Teach levels (DR-051, PLAN §6): a turn-1 highlight on the wind gauge; L1 also gets its
  *   tutorial Dot card (DR-071: "no Dot card after L1 unless something is new"). The card's text
  *   is the DR-143 wind tip, the one Dot line the docs give about the wind gauge.
- * - A weapon's first level (DR-052, DR-072, DR-142): the weapon card at level start (only the
- *   weapons with card copy: Dewdrop at L4), then its Dot card, and a "New!" tag on its tray slot
- *   until it is first picked (DR-124).
+ * - A weapon's first level (DR-052, DR-072, DR-142): the weapon card at level start (Dewdrop at
+ *   L4, Tunnel Grub at L14, Pill Roller at L24), then its Dot card, and a "New!" tag on its tray
+ *   slot until it is first picked (DR-124).
  * - "Retry with a hint" (J41, DR-104, DR-143): the level's `hint` as a turn-1 Dot card (the
  *   DR-143 general tip of the loss run when the level has none) and the suggested weapon
  *   pulsing (the newest weapon of the kit).
@@ -28,8 +28,11 @@ export const FIRST_LEVEL: Readonly<Partial<Record<WeaponId, number>>> = {
   plop: 34,
 };
 
-/** The weapons whose level-start card has copy (DR-142: Grub, Roller, Plop have none yet). */
-const CARD_AT_START: readonly WeaponId[] = ['dewdrop'];
+/**
+ * The weapons whose card shows at the start of their first level (DR-142: Dewdrop L4, Grub L14,
+ * Roller L24; Plop L34 comes with Biome 4). Pollen's card is on the L10 Results instead.
+ */
+export const CARD_AT_START: readonly WeaponId[] = ['dewdrop', 'grub', 'roller'];
 
 /** The `unlocks` marks of what was seen (OVR-036's `tip.` prefix). */
 export const SEEN = {
@@ -41,7 +44,7 @@ export const SEEN = {
 /** The DR-143 tip on the wind (also the L1 tutorial card, see above). */
 export const WIND_TIP = 'results.tipWind';
 
-export type CampaignCard = 'teach' | 'hint' | 'dewdrop';
+export type CampaignCard = 'teach' | 'hint' | 'dewdrop' | 'grub' | 'roller';
 
 export interface CampaignLevel {
   id: number;
@@ -126,6 +129,7 @@ export function campaignPlan(i: CampaignInput): CampaignPlan {
   const teach = level.slot === 'teach';
   plan.gaugeRing = teach;
   if (teach && level.id === 1 && !seen(SEEN.teach)) plan.cards.push('teach');
-  if (plan.weaponCard === 'dewdrop') plan.cards.push('dewdrop');
+  const w = plan.weaponCard;
+  if (w === 'dewdrop' || w === 'grub' || w === 'roller') plan.cards.push(w);
   return plan;
 }

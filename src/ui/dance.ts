@@ -25,12 +25,21 @@ export function playDance(
   baseScaleX: number,
 ): number {
   scene.tweens.killTweensOf(hero);
+  // A tap restarts the dance (DR-164): start from the pose the hero had before its first one, not
+  // from the middle of the clip that was just cut off.
+  const home = (hero.getData('danceHome') as { y: number; sx: number; sy: number } | undefined) ?? {
+    y: hero.y,
+    sx: baseScaleX,
+    sy: hero.scaleY,
+  };
+  hero.setData('danceHome', home);
+  hero.setAngle(0).setScale(home.sx, home.sy).setY(home.y);
   const rest = asset(keys.rest);
   const peak = asset(keys.peak);
   const restore = (): void => {
     // The screen may have rebuilt (and destroyed) the hero while the clip played.
     if (!hero.scene) return;
-    hero.setAngle(0).setScale(baseScaleX < 0 ? baseScaleX : Math.abs(baseScaleX), hero.scaleY);
+    hero.setAngle(0).setScale(home.sx, home.sy).setY(home.y);
     hero.setTexture(rest.atlas, rest.frame);
   };
   if (reducedMotion()) {
@@ -42,12 +51,37 @@ export function playDance(
     scene.time.delayedCall(REDUCED_DANCE_STEPS[2], restore);
     return REDUCED_DANCE_MS;
   }
-  const sx = Math.abs(baseScaleX);
+  const sx = Math.abs(home.sx);
   if (id === 'dance.spin') {
     scene.tweens.add({
       targets: hero,
       scaleX: { from: sx, to: -sx },
       duration: motionMs(250),
+      repeat: 2,
+      yoyo: true,
+      onComplete: restore,
+    });
+    return 3 * 2 * 250; // 1500 ms
+  }
+  if (id === 'dance.shuffle') {
+    // Shuffle: six quick squashes on the spot (stand-in clip, 6 x 2 x 125 = 1500 ms).
+    scene.tweens.add({
+      targets: hero,
+      scaleY: { from: home.sy, to: home.sy * 0.86 },
+      duration: motionMs(125),
+      repeat: 5,
+      yoyo: true,
+      onComplete: restore,
+    });
+    return 6 * 2 * 125; // 1500 ms
+  }
+  if (id === 'dance.bounce') {
+    // Bounce: three hops on the spot (3 x 2 x 250 = 1500 ms).
+    scene.tweens.add({
+      targets: hero,
+      y: { from: home.y, to: home.y - 18 },
+      duration: motionMs(250),
+      ease: 'Quad.easeOut',
       repeat: 2,
       yoyo: true,
       onComplete: restore,

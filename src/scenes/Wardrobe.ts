@@ -18,6 +18,7 @@ import type * as Phaser from 'phaser';
 import { SCENE } from '../game/flow';
 import {
   DANCES,
+  danceRowBand,
   equipDance,
   equipTrinket,
   goldId,
@@ -181,6 +182,8 @@ export class Wardrobe extends MenuScene {
     );
     cap.setPosition(tag.x + 8, tag.y + tag.h / 2);
     this.keep(cap);
+    // The label was made first, to measure it: put it back over its tag.
+    this.children.bringToTop(cap);
     this.facts.inBattleTag = tag;
     this.side = this.keep(image(this, SIDE.x, SIDE.y, 'ant.side.blue.idle'));
     if (w.trinket) {
@@ -329,7 +332,8 @@ export class Wardrobe extends MenuScene {
     const w = this.slot();
     const rows: (string | null)[] = [null, ...DANCES.map((d) => d.id)];
     rows.forEach((id, i) => {
-      const rect = { x: OPT.x + 12, y: 168 + i * 80, w: DANCE_ROW.w, h: DANCE_ROW.h };
+      const band = danceRowBand(i, rows.length);
+      const rect = { x: OPT.x + 12, y: band.y, w: DANCE_ROW.w, h: band.h };
       const cid = id === null ? 'dance-none' : `dance-${id.slice('dance.'.length)}`;
       const have = id === null || owns(this.save, id);
       const selected = (w.dance ?? null) === id;

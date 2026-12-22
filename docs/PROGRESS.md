@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage:** **stage 6 (Bot AI) built and reviewed**, 2026-12-10. The owner's stage 6 checklist (`ToUser/TODO.md` C-06) decides D13–D16, including the ant art. Next: **stage 7, menus, Setup and the campaign map**, after that checklist.
+**Current stage:** **stage 9 batch 1 (CP2, Levels 11–30 and three bosses)** and **stage 10 (audio)**: reviewed, on `main` and live, 2026-12-22. The R-09 ants (stage 12 part) go to `main` next for the owner's phone check. Then CP3 (Biomes 4–5, `docs/CP3_OUTLINE.md`).
 
 **Owner's to-do list:** `ToUser/TODO.md` is the one place for questions, reviews and checks for the owner. This file does not copy them.
 
@@ -11,16 +11,53 @@
 ## Build log
 
 ### Stage 12 (part) · R-09 ant redraw, Gates A–C — integrated 2026-12-16, CI green, waiting for the owner's phone check
-Branch `build/stage-12-art`, from `claude/determined-heisenberg-cilspz` (`main` 881750b plus the R-09 commits). The unmerged stage 9 and 10 branches merge with it without conflicts.
+Branch `build/stage-12-art`, from `claude/determined-heisenberg-cilspz` (`main` 881750b plus the R-09 commits).
 
 - **Gates A and B** (DR-007b): the Little Adventurer 2.0 master and the full 24-frame set, drawn by `tools/draw-ants-v2.ts` with its own palette `art/ants-v2/palette.json`. The owner approved the set as a development candidate; Gate B revision 2 fixed the cocky eyes, the back-flip and the hero lose hands. DR-007c records the owner's permission for original, commercially compliant AI-assisted art; C11 records the verified OpenAI Europe terms.
 - **Gate C:** the manifest's ant sources point at `art/ants-v2/`, and `tools/build-ui.ts` resolves the ant-only colours first. The keys, frames, origins and hurtboxes are unchanged, and a test pins them. The renderer is unchanged. The old `art/ants/` set stays on disk until approval.
 - **Checks:** lint, typecheck, unit tests (847 passed, 1 skipped), assets and the build pass; e2e 209 passed, 4 skipped. Real-gameplay screenshots at 3 sizes: `ToUser/checklists/ant-v2-gate-c/`.
 - **CI:** green on `d6974ec` (https://github.com/rainbowblurry-book/Ants/actions/runs/49799393852): test, e2e on desktop-1280x720, phone-844x390 and phone-667x375. Build and deploy are skipped on `build/**` branches, so nothing was deployed.
 - **Owner (2026-12-16):** Gate C looks good in the visual review. No more art changes and no scope growth. `ANT_ART_APPROVED` stays `false` until the owner checks the integrated game on their own phone.
-- **Branch rules:** `build/stage-12-art` is kept as it is. It is not merged into `main` and not deployed on its own. It goes to `main` after the stage 9 and 10 branches have their independent review and merge.
-- **Known merge conflict:** with `build/stage-09-biomes` and `build/stage-10-audio`, only the summary table in `ToUser/TODO.md` conflicts (neighbouring rows: Q-19 and C-08 there, the R-09 row here). Keep both sides. All code and the other docs merge cleanly (`git merge-tree`).
+- **Merge (2026-12-22):** the owner asked to put the ants live for the phone check. `main` (stages 9 and 10) is merged into this branch; no art file changed. `ANT_ART_APPROVED` stays `false`.
 - **Open:** the owner's phone check and approval (R-09 / D16), which flips `ANT_ART_APPROVED` and adds a Status line to DR-007b. The rest of stage 12 (weapon, pickup and trinket art, the trinket anchor and overlap test) is still to do.
+
+### Stage 10 · Audio (ROUTINE) — built 2026-12-15, review fixes 2026-12-22
+Branch `build/stage-10-audio`, on `main` and live since 2026-12-22 (54d3734).
+
+**Built**
+- **Synth:** every sound is made in code (`src/audio/`), no audio files. Effects, ant voices, one music loop per biome with a faster boss version, the Settings sliders and mute, the first-tap unlock.
+- **Logged:** OVR-046.
+
+**Review fixes** (OVR-046): Pause swapped the battle music; the sound could wake behind the rotate screen; no boss cues; no last-5-seconds tick; the lost Preview played the win tune with the wrong biome's music. Second pass: a refused sound restart could end in the error screen, a phone call now opens Pause, a limiter stops clipping, and the sound tests catch broken sound.
+
+**Open**
+- The owner's listen test (L-10 in `ToUser/TODO.md`): no one has heard it yet.
+
+### Stage 9 batch 1 (CP2) · Biomes 2–3 and the boss loop — built 2026-12-15, review fixes 2026-12-22
+Branch `build/stage-09-biomes`, on `main` and live since 2026-12-22 (b1d3529).
+
+**Built**
+- **Boss loop:** `src/sim/boss.ts` (DR-053 loop, DR-037 cluster, phases), the boss plate, Next chip, ghost arrow and banners (DR-126), and the bot playing boss turns. L10 Big Mama Leafy, L20 Foreman Chip, L30 Captain S'more.
+- **Levels:** The Clearing and The Camp kits, L11–L30, Column wind in level data. Comics, stickers, trinkets, dances, and the Tunnel Grub (L14) and Pill Roller (L24) cards.
+- **Boss screenshots:** `ToUser/checklists/stage-09-boss-L10/L20/L30-telegraph.png` (taken before the updraft was drawn).
+- **Logged:** OVR-044, OVR-045, OVR-047, OVR-048.
+
+**Review fixes**
+- The Camp's updraft was invisible: now a dashed zone with rising chevrons plus an "Updraft" chip.
+- A boss knocked out after its cue left a stale warning up for the rest of the match.
+- S'more's banner spoke of wind; it now names the updraft.
+- The boss warning said "next round" when the trick was 2 or 3 turns off; banner and chip now give the real count.
+- Boss names were too small on phones; ghost and live wind arrows overlapped; both fixed.
+- Rivals knocked behind a boss fort shot their own side; the forts now reach the world's edge.
+- Dances cut short left the Wardrobe ant squashed; "In battle" tag and Biome 3 comic art fixed.
+- Boss wins read "Boss dizzy!" with "Next stop" (part of DR-144).
+
+**Open**
+- The boss is drawn like its escorts: the 1.6× boss (DR-053) waits for the stage 12 ant art.
+- Biomes 2–3 still use Biome 1's sky and terrain colours (placeholder palette, art stage).
+- "Gust" and "Vent next" chips (OVR-047) come with the biomes that need them.
+- Q-19: how strong the Level 30 smoke is. Q-20: shots hitting a teammate on the same spot.
+- DR-144's stretcher beat and biome-complete card are not built (OVR-048).
 
 ### Stage 8 · M2 campaign slice (HARD) — built and reviewed 2026-12-15
 Branch `build/stage-08-campaign`. Built by parallel subagents (sim and bot changes; levels, compiler and validator; rewards and screens; Level 0 and the HUD), a 6-lens review by three Opus reviewers, and three fix batches (sim and data; screens; HUD, Level 0 and Dot cards).
@@ -496,4 +533,4 @@ These are AI-generated (Gemini) images, used **as reference only**. They are nev
 - **GitHub Pages:** done by the user (Settings → Pages → Source: "GitHub Actions").
 
 ## Next step
-**Stage 8 (CP1), the M2 campaign slice:** the level mask compiler and validator (J50 spawn rule) with the `levels` test, Level 0 practice and the L70 Preview (ai-cap assert 9, OVR-023), the Jungle kit and L1–L10, rewards (album, Wardrobe, nicknames) and the Comic scene, the Q-01..03 sim changes (OVR-031..033) with new replay fixtures, and the OVR-021 late-solve fix. The owner's stage 7 checklist (C-07) is non-blocking.
+**Stage 9 (CP2), batch 1 review:** stage 8 is on `main` (881750b, CI green, 2026-12-15) and its checklist C-08 is published. On `build/stage-09-biomes` (Biomes 2–3, L11–L30, the boss loop): fix the two CI time-outs on the `test` job (the ai-cap suite measured 31.3 s against its 30 s budget while the new boss tests ran beside it; one boss test passed its 5 s limit), run the full e2e, save a screenshot of each boss fight, 2-reviewer review, then ff-merge to main. Then integrate `audio/stage-10` at the CP2 boundary.

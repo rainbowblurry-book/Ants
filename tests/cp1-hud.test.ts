@@ -138,6 +138,24 @@ describe('A1: the campaign scripted Dot moments', () => {
     expect(picked.newWeapon).toBeNull();
   });
 
+  it('L14 and L24: the Tunnel Grub and Pill Roller cards at the start, then "New!" (DR-142)', () => {
+    for (const [id, w] of [
+      [14, 'grub'],
+      [24, 'roller'],
+    ] as const) {
+      expect(campaignPlan(input(id))).toMatchObject({ cards: [w], weaponCard: w, newWeapon: w });
+      const seen = campaignPlan(input(id, { unlocks: [SEEN.card(w)] }));
+      expect(seen).toMatchObject({ cards: [], weaponCard: null, newWeapon: w });
+    }
+    // The next levels carry the weapon in the kit, with no card and no tag.
+    for (const id of [15, 25])
+      expect(campaignPlan(input(id))).toMatchObject({
+        cards: [],
+        weaponCard: null,
+        newWeapon: null,
+      });
+  });
+
   it('"Show tips" off: no teach card or highlight; the weapon card (a milestone) stays', () => {
     expect(campaignPlan(input(1, { showTips: false }))).toMatchObject({
       cards: [],
@@ -176,7 +194,7 @@ describe('A1: the campaign scripted Dot moments', () => {
   });
 
   it('no built level carries a hint, tagline or wind hint key yet (the docs give none)', () => {
-    for (let id = 1; id <= 10; id++) {
+    for (let id = 1; id <= 30; id++) {
       const f = fileOf(id);
       expect(f.hint ?? null).toBeNull();
     }
@@ -189,6 +207,12 @@ describe('A1: the campaign scripted Dot moments', () => {
       'wcard.ribbon',
       'weaponDesc.dewdrop',
       'tip.dewdrop.title',
+      'weaponDesc.grub',
+      'tip.grub.title',
+      'tip.grub.body',
+      'weaponDesc.roller',
+      'tip.roller.title',
+      'tip.roller.body',
     ])
       expect(k in en).toBe(true);
   });

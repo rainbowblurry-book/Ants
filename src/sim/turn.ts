@@ -56,6 +56,9 @@ export const TURN_END_MAX_TICKS = ms(1800);
 export const TURN_END_KO_TICKS = ms(1200);
 export const TURN_END_DEW_TICKS = ms(800);
 export const TURN_END_DROP_TICKS = ms(700);
+/** The boss telegraph card (DR-042: 1200 ms, only when due) and the phase banner (DR-126: 1600 ms). */
+export const TURN_END_BOSS_CARD_TICKS = ms(1200);
+export const TURN_END_BOSS_PHASE_TICKS = ms(1600);
 /** Sudden death (DR-044). The warning comes this many rounds before the dew (OVR-012). */
 export const SD_WARN_BEFORE = 3;
 export const SD_DEW_ROUND = 21;
@@ -160,6 +163,23 @@ export type MatchEvent =
   | { tick: number; kind: 'popBack'; ant: number; hp: number }
   | { tick: number; kind: 'bonusAmmo'; team: number }
   | { tick: number; kind: 'forceSettle' }
+  /** A boss cue (DR-053 R2, DR-126): the trick `trick` fires on the boss's next own turn. */
+  | {
+      tick: number;
+      kind: 'bossTelegraph';
+      turn: number;
+      trick: string;
+      /** The coming horizontal wind level, or null for a trick that is not a wind level. */
+      level: number | null;
+      /** The coming updraft multiplier (1 when the trick is a wind level). */
+      mul: number;
+    }
+  /** The telegraphed trick fires at the start of the boss's own turn (DR-053 R3). */
+  | { tick: number; kind: 'bossTrick'; turn: number; trick: string }
+  /** The boss's cluster turn (DR-053 R4): its FIRE launches the cluster; the trick wind ends. */
+  | { tick: number; kind: 'bossCluster'; turn: number }
+  /** A new boss phase (DR-053 phases, DR-126 phase banner). */
+  | { tick: number; kind: 'bossPhase'; phase: number }
   | { tick: number; kind: 'end'; result: MatchResult };
 
 export type RejectWhy = 'phase' | 'ammo' | 'budget' | 'late' | 'overflow';
@@ -178,6 +198,19 @@ export interface TurnHost {
   events: MatchEvent[];
   /** The level's kit: a Seed Bundle restocks only these (DR-052, DR-072). Absent: every weapon. */
   kit?: readonly WeaponId[];
+  /** A boss level's fight (src/sim/boss.ts), or null. */
+  boss?: TurnBoss | null;
+}
+
+/**
+ * A boss fight's hooks into the machine (src/sim/boss.ts, DR-053). `beforeJudge` and
+ * `afterJudge` run when TurnEnd begins (around the win check) and return the ticks of their
+ * card (0 = none); `turnBegin` runs once the turn's ant is picked.
+ */
+export interface TurnBoss {
+  beforeJudge(host: TurnHost, m: TurnMachine): number;
+  afterJudge(host: TurnHost, m: TurnMachine): number;
+  turnBegin(host: TurnHost, m: TurnMachine): void;
 }
 
 /** The team's next ant in fixed order after `last`, skipping knocked-out ants (DR-041). */
@@ -193,10 +226,11 @@ export function nextAnt(ants: readonly Ant[], team: number, last: number): numbe
 
 /**
  * TurnEnd length (PLAN §3: 700 to 1800 ms). The knock-out beat runs alongside
- * the others; the dew rise and the pickup drop run one after the other.
+ * the others; the dew rise, the pickup drop and a boss card (`bossCard` ticks) run one after
+ * the other.
  */
-export function turnEndTicks(ko: boolean, dew: boolean, drop: boolean): number {
-  const serial = (dew ? TURN_END_DEW_TICKS : 0) + (drop ? TURN_END_DROP_TICKS : 0);
+export function turnEndTicks(ko: boolean, dew: boolean, drop: boolean, bossCard = 0): number {
+  const serial = (dew ? TURN_END_DEW_TICKS : 0) + (drop ? TURN_END_DROP_TICKS : 0) + bossCard;
   const want = Math.max(ko ? TURN_END_KO_TICKS : 0, serial);
   return Math.min(TURN_END_MAX_TICKS, Math.max(TURN_END_MIN_TICKS, want));
 }
@@ -287,6 +321,14 @@ export class TurnMachine {
   /** True while the active ant may walk, hop and flip. */
   get canMove(): boolean {
     return this.phase === 'aim' || (this.phase === 'resolve' && this.phaseTick < this.retreatLen);
+  }
+
+  /**
+   * Ant `i` is back in play (a boss phase refills its escorts, DR-053): a later knock-out is
+   * counted again.
+   */
+  markActive(i: number): void {
+    this.wasActive[i] = true;
   }
 
   /** Every number that is sim state here, for the replay hash (DR-011). */
@@ -512,6 +554,8 @@ export class TurnMachine {
       }
     }
     this.enter(host, 'turnStart');
+    // DR-053: the boss's trick fires (or its cluster is armed) once its turn's ant is known.
+    host.boss?.turnBegin(host, this);
   }
 
   private advance(host: TurnHost): void {
@@ -687,8 +731,12 @@ export class TurnMachine {
       }
     }
     this.level0TurnEnd(host);
+    // DR-053: a boss phase (escorts refill) counts before the win check; the telegraph card
+    // plays only when the match goes on.
+    let card = host.boss ? host.boss.beforeJudge(host, this) : 0;
     this.result = this.judge(host, closesRound && round >= this.rules.capRound);
-    this.turnEndLen = turnEndTicks(this.koThisTurn > 0, dew, drop);
+    if (host.boss && !this.result) card += host.boss.afterJudge(host, this);
+    this.turnEndLen = turnEndTicks(this.koThisTurn > 0, dew, drop, card);
     this.enter(host, 'turnEnd');
   }
 

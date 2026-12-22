@@ -28,6 +28,13 @@ export interface WindGauge {
   gust: boolean;
   /** Next turn's horizontal level, when known (exact telegraph). */
   next?: number;
+  /**
+   * The level's Column fields (updrafts) are multiplied by this now (a boss trick, DR-053);
+   * absent means ×1. Set only by the boss wrapper (src/sim/boss.ts `BossWind`).
+   */
+  columnMul?: number;
+  /** The Column multiplier next turn, when a boss trick changes it (exact telegraph); absent: ×1 or unknown. */
+  nextColumnMul?: number;
 }
 
 export interface WindField {

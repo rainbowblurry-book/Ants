@@ -9,9 +9,9 @@
  * "the same map, the same wind" (DR-140), and a saved match rebuilds from its
  * levelId and seed (DR-047).
  *
- * Biome 1 (L1–L10) and Level 0 (Practice, Level 70 Preview) exist now;
- * biomes 2–10 arrive in stage 9. Names: the docs give none for L1–L10, so
- * `name` is null there.
+ * Biomes 1 to 3 (L1–L30) and Level 0 (Practice, Level 70 Preview) exist now;
+ * biomes 4–10 arrive in later stage 9 batches. Names: the docs give none for
+ * L1–L30, so `name` is null there.
  *
  * Pure: no Phaser.
  */
@@ -26,8 +26,8 @@ import { BOT_TEAM } from './botConfig.ts';
 
 export const LEVELS_PER_BIOME = 10;
 export const BIOME_COUNT = 10;
-/** How many campaign levels exist now (Biome 1). Level 0 is apart. Stage 9 raises it to 100. */
-export const BUILT_LEVELS = 10;
+/** How many campaign levels exist now (Biomes 1 to 3). Level 0 is apart. Stage 9 raises it to 100. */
+export const BUILT_LEVELS = 30;
 
 export type Slot = 'teach' | 'test' | 'twist' | 'rest' | 'boss';
 
@@ -50,7 +50,7 @@ export interface LevelDef {
   timer: number;
   /** The match seed, fixed per level (DR-140). */
   seed: number;
-  /** Only a name the docs give; null for L1–L10. */
+  /** Only a name the docs give; null for L1–L30. */
   name: string | null;
   /** The level file key (src/levels/catalog.ts). */
   key: string;
