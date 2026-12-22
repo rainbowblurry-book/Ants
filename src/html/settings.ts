@@ -6,6 +6,7 @@
  * All copy comes from the locale file (`settings.*`, `credits.*`).
  */
 import type * as Phaser from 'phaser';
+import { FEEDBACK_URL } from '../game/feedback.ts';
 import { type StringKey, t } from '../i18n';
 import type { SaveService } from '../save/service.ts';
 import { canInstall, openInstallSheet, startInstall } from './installSheet';
@@ -139,6 +140,23 @@ export function openSettings(opts: OpenSettingsOptions): void {
       h('h2', { id: 'settings-title' }, t('settings.title')),
       close,
     );
+
+    // Feedback (OVR-049): a plain link to the game's page. It sends nothing by itself.
+    const feedback: HTMLElement[] = [];
+    if (FEEDBACK_URL) {
+      const link = h(
+        'a',
+        {
+          class: 'btn',
+          href: FEEDBACK_URL,
+          target: '_blank',
+          rel: 'noopener noreferrer',
+          'data-role': 'feedback',
+        },
+        t('settings.feedback'),
+      );
+      feedback.push(h('div', { class: 'row' }, h('span', {}, t('settings.feedbackAsk')), link));
+    }
 
     // Sound
     const sound = [
@@ -304,7 +322,7 @@ export function openSettings(opts: OpenSettingsOptions): void {
       confirm,
     ];
 
-    dialog.replaceChildren(head, ...sound, ...play, ...display, ...about, ...danger);
+    dialog.replaceChildren(head, ...feedback, ...sound, ...play, ...display, ...about, ...danger);
     // Escape inside the confirm closes only the confirm.
     onEscapeHook = () => {
       if (confirmOpen) {

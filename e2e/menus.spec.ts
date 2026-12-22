@@ -6,6 +6,7 @@
  * ends a match.
  */
 import { expect, type Page, test } from '@playwright/test';
+import { FEEDBACK_URL } from '../src/game/feedback';
 import type { BattleHook } from '../src/scenes/Battle';
 import type { MenuHook } from '../src/ui/menu';
 import { cssPoint, explained, pageErrors, settledTarget } from './helpers';
@@ -589,6 +590,10 @@ test.describe('CP0 overlay and back fixes', () => {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     await expect(page.locator('#settings')).toBeVisible();
+    // "Send feedback" (OVR-049) shows only when the game has a page to send players to.
+    const feedback = page.locator('#settings [data-role="feedback"]');
+    await expect(feedback).toHaveCount(FEEDBACK_URL ? 1 : 0);
+    if (FEEDBACK_URL) await expect(feedback).toHaveAttribute('href', FEEDBACK_URL);
     await page.evaluate(() => window.history.back());
     await expect(page.locator('#settings')).toBeHidden();
     expect(await page.evaluate(() => !!window.__pause?.ready)).toBe(true);

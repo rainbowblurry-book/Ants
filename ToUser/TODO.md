@@ -15,6 +15,7 @@ Updated: 2026-12-22, stages 9 (CP2) and 10 (audio) are live. The new ants go liv
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
 | C-08 | Stage 8 checklist: Levels 0–10, rewards, album, comic | test | end of stage 9 |
 | R-09 | Ant redraw: check the new ants on your phone (Gate C) | check | final ant art |
+| F-01 | Your game page's address, for "Send feedback" | send a link | sharing the game |
 | L-10 | Listen test: sounds and music | test | after stage 10 is live |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | R-02 | Phone speed check (ms) | check | stage 13 |
@@ -69,6 +70,11 @@ Updated: 2026-12-22, stages 9 (CP2) and 10 (audio) are live. The new ants go liv
 
 
 ## Reviews and checks
+
+### F-01 · Your game page's address
+- **Status:** open. The "Send feedback" button in Settings is built, and stays hidden until it has a page to open.
+- **Do this:** create the page (for example on itch.io, with comments on) and send its link in the chat. Then the game and the upload file are rebuilt with it.
+- **Your answer:**
 
 ### L-10 · Listen test (5 minutes, after stage 10 is live)
 - **Status:** open. The sounds are made in code and checked by tests, but nobody has heard them yet. Only your ears can say if they are good.

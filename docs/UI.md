@@ -405,6 +405,7 @@ HTML overlays on top of everything: #rotate (portrait), #fatal (crash)
 ### 4.10 Settings (HTML), modals, saves, credits (DR-170, DR-172–DR-174, J34)
 - **Settings dialog:**
   - Max 600 CSS wide, `panel`, radius 24, ink border 4, shadow `0 8px 0 ink`. Headings Lilita 28 CSS, body Nunito 18 CSS. Controls at least 44 CSS.
+  - **Feedback (OVR-049):** "Send feedback", first row, opens the game's page in a new tab. Hidden while no page is set.
   - **Sound:** Music (default 70), SFX (default 80).
   - **Play:** Assist aim preview, Relaxed turns 60 s, Show tips + Reset tips, Left-handed HUD.
   - **Display:** Reduced motion (Auto / On / Off), **Text size (Normal / Large)**, Performance mode ("Reloads the game…"), Fullscreen, Install, and Language (English only).
