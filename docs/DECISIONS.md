@@ -3183,7 +3183,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
   - **Kits:** Clearing = stump (HARD), sawdust (SOFT), hollow log (HARD shell, 10 px, tunnel ≥ 48 px), leaf bridge, pit, stump fort. Camp = tent (BOUNCY, apex blunted to 10 px), marshmallow (SOFT), peg (ROCK, 12x40), sawdust, pit, s'more fort (HARD shell, SOFT core). Forts reuse Biome 1's leaf-fort shape; both biomes reuse the Jungle terrain presets (stand-ins).
   - **Wind:** Clearing = Level wind max 4, step 3, every 2 rounds. Camp = Level wind max 1 (step 1 every turn, Biome 1's values) plus a new `column` field (500 px/s², half-width 70), placed per level; spawns stay ≥ 70 px clear and the J50 validator counts the column as always on.
   - **Levels:** terrain lifts for J50; rest levels L19/L29 copy the L9 drop pattern; boss levels L20/L30 copy L10's drop positions and carry `boss.id` `boss.biome2` / `boss.biome3`.
-  - **Bosses (data):** L20 HP 330, trick `sawdustStorm` (wind 3 for 2 rounds), cluster 5 wood chips × 8; L30 HP 360, 2 phases, trick `smokeUpdraft` read as DR-053's ×2. **Doc conflict:** DR-032 says the column "grows to 700" instead; ×2 is used until the owner or a judge rules (listed in TODO as a question when the boss loop lands).
+  - **Bosses (data):** L20 HP 330, trick `sawdustStorm` (wind 3 for 2 rounds), cluster 5 wood chips × 8; L30 HP 360, 2 phases, trick `smokeThickens` read as DR-053's ×2. **Doc conflict:** DR-032 says the column "grows to 700" instead; ×2 is used until the owner or a judge rules (listed in TODO as a question when the boss loop lands).
   - **Rewards:** L11 sticker page 4, L14 Tunnel Grub (card and Dot card), L15 Shuffle dance, L19 Wood Chip Charm, L20 Bottle Cap Badge; L21 page 5, L24 Pill Roller, L25 Bounce dance, L29 Marshmallow Charm, L30 S'more Pin. Names are builder wording; boss levels give a big trinket, not a dance. Pop-up lengths copy DR-071 for the same reward kind.
   - **UI:** Wardrobe dance rows go compact (64 tall, 68 apart) above 4 rows; Results Next / Try it on a biome's last level plays the next biome's comic first, carrying the chosen weapon.
 - **Impact:** `src/levels/{schema,wind,catalog}.ts`, `src/levels/kits/{clearing,camp}.ts`, `public/levels/011..030`, `src/game/{rewards,comic}.ts`, `src/ui/{comicArt,standins,dance}.ts`, `src/scenes/{Results,Wardrobe}.ts`, `tools/{validate-levels,contact-sheet}.ts`.
@@ -3198,9 +3198,24 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
   - **Data:** a level's boss block is id-only, `{ "id": "boss.biomeN" }`; everything else comes from `src/sim/boss.ts` (`bossDef`). The level needs one team-1 boss spawn and exactly the table's escort spawns. L10 Big Mama Leafy 300 HP, L20 Foreman Chip 330, L30 Captain S'more 360 with 2 phases.
   - **Cue timing:** the cue fires in TurnEnd before the boss's telegraph turn, so every player gets one full aim turn with the cue shown before the trick (HANDOFF stage 9 acceptance). The trick holds the wind for 2×rounds turns from the boss's trick turn and ends early on the cluster turn.
   - **Tricks:** "away from the boss" is judged by the boss's x against the world centre; a flip blows 3 against the wind at cue time (away from the boss when calm), clamped to ±5; S'more's updraft multiplies the level's smoke column ×2, and the phase-2 "+1" is read as ×3. The gauge shows the next wind and column multiplier ahead.
-  - **Cluster and phases:** the plain shot is Seed; the cluster arms the next shot as a DR-037 Pod (wind ×1.0, ±4°/±8% jitter, 0.5× impact, pellet fan ±36° in 18° steps); a phase change refills escorts at their spawns with starting HP and restarts the loop. Boss and phase cards count inside the 1800 ms TurnEnd cap; the phase banner is one line "PHASE {n}!".
+  - **Cluster and phases:** the plain shot is Seed; the cluster arms the next shot as a DR-037 Pod (wind factor 0.8 × the flavour: seed 0.8, wood-chip and puff 0.96; ±4°/±8% jitter, 0.5× impact, pellets 18° apart, ±36° for 5); a phase change refills escorts at their spawns with starting HP and restarts the loop. Boss and phase cards count inside the 1800 ms TurnEnd cap; the phase banner is one line "PHASE {n}!".
   - **Wording:** "the giant leaf lifts", "the dust swirls", "dark smoke puffs", and the "{trick} · {n} left" chip are builder wording.
 - **Impact:** `src/sim/{boss,turn,match,wind}.ts`, `src/sim/weapons/*`, `src/levels/{schema,match}.ts`, `public/levels/{010,020,030}.json`, `src/hud/*` (BossPlate), `src/scenes/Hud.ts`, `src/ai/*`, `tests/boss.test.ts`, `e2e/boss.spec.ts`.
 - **Tier:** T, except the L30 updraft strength (Tier G, owner question Q-19).
 - **Status:** applied 2026-12-15.
 - **Revert plan:** the table in `src/sim/boss.ts`.
+
+## OVR-047 · CP2 review fixes: the Column on screen, the updraft banner, a knocked-out boss's cue
+(OVR-046 is reserved for the stage 10 audio wiring.)
+- **Overrides:** fills gaps in DR-125 and DR-126; the DR-126 banner text for updraft tricks.
+- **Reason:** the CP2 review found that the Camp's Column (L21–L30) bent shots with nothing on screen showing it (DR-125 and pillar 2 ask for a chip and zone edges); that S'more's banner said "Wind changes next round" though the wind level stays; and that a boss knocked out after its cue left the Next chip and the ghost arrow up for the rest of the match.
+- **Change:**
+  - **Zone:** `src/render/updraft.ts` draws dashed edges at ± the half-width and rising chevrons, behind the terrain. The colour is `info-shade`, because `info` is too light on the sky for the non-text contrast rule. A boss multiplier packs the chevrons that many times closer and moves them that many times faster. Reduced motion holds them still. The chevron gap (72 px) and speed (48 px/s) are the builder's.
+  - **Chip:** "Updraft" with its icon while a Column pulls, "Updraft ×2" while a boss trick multiplies it.
+  - **Banner:** a trick that is not a wind level reads "{boss}: {cue}. Updraft grows next round" (builder wording).
+  - **Knocked-out boss:** `bossView` drops the cued trick. The sim state and the replay hash are unchanged. A trick already blowing still runs out by itself.
+- **Not built:** the "Vent next" dashed chip (DR-125; it comes with Biome 9's vent) and the "Gust" chip with the chevron shake (DR-125; due with Biome 4's gusts, and the Level 70 Preview's door gust lacks it too).
+- **Impact:** `src/render/updraft.ts`, `src/scenes/{Battle,Hud}.ts`, `src/hud/readouts.ts`, `src/sim/boss.ts`, `src/i18n/en.json`, `tests/{updraft,boss}.test.ts`, `e2e/{updraft,boss}.spec.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-22.
+- **Revert plan:** drop the `ColumnView` line in Battle and the chip in Hud.

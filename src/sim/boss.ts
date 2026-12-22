@@ -291,11 +291,15 @@ export function trickValue(trick: TrickDef, away: 1 | -1, windNow: number): Tric
 
 // --------------------------------------------------------------------- wind
 
-/** The Column fields of a wind (a Column, or the Columns of a Composite, at any depth). */
+/**
+ * The Column fields of a wind: a Column, the Columns of a Composite, or those inside a wrapper
+ * with an `inner` field (`BossWind`, src/levels/wind.ts `FlipWind`), at any depth.
+ */
 export function columnsOf(w: WindField): ColumnWind[] {
   if (w instanceof ColumnWind) return [w];
   if (w instanceof CompositeWind) return w.children.flatMap(columnsOf);
-  return [];
+  const inner = (w as { inner?: WindField }).inner;
+  return inner ? columnsOf(inner) : [];
 }
 
 /**
@@ -606,7 +610,9 @@ export function bossWeapons(
 /** The boss plate and telegraph state (DR-126). */
 export function bossView(fight: BossFight): BossView {
   const boss = fight.world.ants[fight.ant] as Ant;
-  const p = fight.pending;
+  // A knocked-out boss never fires its cued trick: the warning goes with it. (The sim keeps
+  // `pending`; a trick already blowing runs out by itself.)
+  const p = isActive(boss) ? fight.pending : null;
   const t = fight.active;
   return {
     id: fight.def.id,

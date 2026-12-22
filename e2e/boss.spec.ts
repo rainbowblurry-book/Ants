@@ -50,6 +50,7 @@ async function scene(page: Page, key: string): Promise<void> {
 }
 
 const bossState = (page: Page) => page.evaluate(() => window.__hud?.state().boss ?? null);
+const chips = (page: Page) => page.evaluate(() => window.__hud?.state().chips ?? []);
 
 test('Level 10: boss plate, then the cue: banner, Next chip and ghost arrow a turn ahead (DR-126)', async ({
   page,
@@ -111,7 +112,7 @@ test('Level 10: boss plate, then the cue: banner, Next chip and ghost arrow a tu
   expect(cued, 'the boss cues her trick').toBe(true);
   // The leaf gust blows 3 away from her (she is on the right): −3, shown as the ghost arrow and
   // the dashed Next chip; the banner names her and the cue.
-  await expect.poll(async () => (await bossState(page))?.chips ?? []).toContain('next:Leaf gust');
+  await expect.poll(() => chips(page)).toContain('next:Leaf gust');
   const s = await bossState(page);
   expect(s?.next).toEqual({ trick: 'leafGust', level: -3, mul: 1 });
   expect(s?.ghost).toBe(-3);
@@ -138,8 +139,6 @@ test('Level 10: boss plate, then the cue: banner, Next chip and ghost arrow a tu
   expect(seen?.playerTurnTicks.every(Boolean)).toBe(true);
   expect(seen?.active).toMatchObject({ trick: 'leafGust', level: -3, roundsLeft: 1 });
   expect(seen?.wind).toBe(-3);
-  await expect
-    .poll(async () => (await bossState(page))?.chips ?? [])
-    .toContain('solid:Leaf gust · 1 left');
+  await expect.poll(() => chips(page)).toContain('solid:Leaf gust · 1 left');
   expect(errors).toEqual([]);
 });

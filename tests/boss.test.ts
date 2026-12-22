@@ -262,6 +262,25 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     expect(seen[0]?.ax).toBe(level.current * WIND_K);
   });
 
+  it('a boss knocked out with a trick cued takes the warning with it (no stale Next chip)', () => {
+    const m = new Match(bossConfig('boss.biome1'));
+    const fight = m.boss as NonNullable<Match['boss']>;
+    while (!fight.pending) m.step();
+    expect(bossView(fight).next).toMatchObject({ name: 'leafGust', level: -3 });
+    const boss = m.ants[fight.ant] as NonNullable<Match['ants'][number]>;
+    boss.hp = 0;
+    boss.state = 'ko';
+    boss.koBy = 'hp';
+    // The escort plays on: no trick ever fires and the warning never comes back.
+    const until = m.turns.turn + 8;
+    while (!m.over && m.turns.turn < until) {
+      expect(bossView(fight).next).toBeNull();
+      m.step();
+    }
+    expect(m.over).toBe(false);
+    expect(eventsOf(m, 'bossTrick')).toHaveLength(0);
+  });
+
   it('phase 2 (boss.biome3 at 50% HP): own banner event, escorts back at full HP, 3-step loop, trick +1', () => {
     const m = new Match(bossConfig('boss.biome3'));
     play(m, 1);
