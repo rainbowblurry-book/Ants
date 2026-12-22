@@ -7,7 +7,7 @@
  * runs inside the user gesture; every call before that is remembered or dropped.
  */
 import { envelope, type Layer } from './layers';
-import { DUCK_RAMP_S, levels, type MixSettings } from './mix';
+import { DUCK_RAMP_S, LIMITER, levels, type MixSettings } from './mix';
 import { buildTrack, loopSeconds, scheduleLoop, type Track } from './music';
 import { type SfxName, sfxLayers, UI_SFX } from './sfx';
 
@@ -41,9 +41,17 @@ export interface SourceN extends Node {
   start(t: number): unknown;
   stop(t: number): unknown;
 }
+export interface LimiterN extends Node {
+  threshold: Param;
+  knee: Param;
+  ratio: Param;
+  attack: Param;
+  release: Param;
+}
 export interface Ctx {
   readonly currentTime: number;
   readonly state: string;
+  onstatechange: ((e: never) => unknown) | null;
   readonly destination: Node;
   resume(): Promise<void>;
   suspend(): Promise<void>;
@@ -51,6 +59,7 @@ export interface Ctx {
   createOscillator(): OscN;
   createBiquadFilter(): FilterN;
   createBufferSource(): SourceN;
+  createDynamicsCompressor(): LimiterN;
   createBuffer(
     channels: number,
     length: number,
@@ -67,6 +76,11 @@ export const LOOKAHEAD_S = 1.5;
 export const PUMP_MS = 250;
 const SFX_RAMP_S = 0.02;
 const NOISE_SECONDS = 1;
+/** An old track fades this long before it is cut, so a switch does not click. */
+export const FADE_S = 0.03;
+
+/** A browser may refuse to start or stop its audio device; the game goes on without sound. */
+const quiet = (p: Promise<void>) => void p.catch(() => {});
 
 export class AudioEngine {
   private ctx: Ctx | null = null;
@@ -80,6 +94,15 @@ export class AudioEngine {
   private trackBus: GainN | null = null;
   private nextLoopAt = 0;
   private timer: unknown = null;
+  /** The last track's bus, fading out until `fadeEnd`. */
+  private fading: GainN | null = null;
+  private fadeEnd = 0;
+  /** We put the context to sleep ourselves (`suspend`). */
+  private asleep = false;
+  /** The context has run once, so a stop now is the system's doing. */
+  private hasRun = false;
+  /** The system stopped the sound: a call, or another app took it (DR-171 "audio interruption"). */
+  onInterrupted: (() => void) | null = null;
 
   constructor(
     private readonly make: () => Ctx | null,
@@ -107,13 +130,17 @@ export class AudioEngine {
   /** Call from inside the first tap: creates the context, wakes iOS, plays the "pop". */
   unlock(): void {
     if (this.ctx) {
-      void this.ctx.resume();
+      quiet(this.ctx.resume());
       return;
     }
     const ctx = this.make();
     if (!ctx) return;
     this.ctx = ctx;
-    void ctx.resume();
+    ctx.onstatechange = () => {
+      if (ctx.state === 'running') this.hasRun = true;
+      else if (this.hasRun && !this.asleep) this.onInterrupted?.();
+    };
+    quiet(ctx.resume());
     // iOS needs a buffer played inside the gesture before it will make sound.
     const wake = ctx.createBufferSource();
     wake.buffer = ctx.createBuffer(1, 1, 22050);
@@ -121,8 +148,12 @@ export class AudioEngine {
     wake.start(0);
     this.sfxBus = ctx.createGain();
     this.musicBus = ctx.createGain();
-    this.sfxBus.connect(ctx.destination);
-    this.musicBus.connect(ctx.destination);
+    // A cluster over boss music sums past full scale: the limiter keeps it from crackling.
+    const limiter = ctx.createDynamicsCompressor();
+    for (const [p, v] of Object.entries(LIMITER)) limiter[p as keyof typeof LIMITER].value = v;
+    limiter.connect(ctx.destination);
+    this.sfxBus.connect(limiter);
+    this.musicBus.connect(limiter);
     this.noiseBuf = this.makeNoise(ctx);
     this.applyLevels(0);
     this.playSfx('pop');
@@ -153,6 +184,8 @@ export class AudioEngine {
 
   playLayers(layers: readonly Layer[], bus: GainN | null = this.sfxBus): void {
     if (!this.ctx || !bus) return;
+    // A stopped context's clock stands still: cues queued now would all burst out at the restart.
+    if (this.hasRun && !this.running) return;
     this.start(this.ctx, layers, bus, this.ctx.currentTime);
   }
 
@@ -175,11 +208,13 @@ export class AudioEngine {
 
   /** Rotate overlay or a hidden page: the whole context sleeps. */
   suspend(): void {
-    if (this.ctx) void this.ctx.suspend();
+    this.asleep = true;
+    if (this.ctx) quiet(this.ctx.suspend());
   }
 
   wake(): void {
-    if (this.ctx) void this.ctx.resume();
+    this.asleep = false;
+    if (this.ctx) quiet(this.ctx.resume());
   }
 
   /** Schedules whole loops until `LOOKAHEAD_S` ahead. Public so tests can drive it. */
@@ -187,6 +222,7 @@ export class AudioEngine {
     const ctx = this.ctx;
     const track = this.track;
     const bus = this.trackBus;
+    if (this.fading && ctx && ctx.currentTime >= this.fadeEnd) this.cutFading();
     if (!ctx || !track || !bus) return;
     const len = loopSeconds(track);
     while (this.nextLoopAt < ctx.currentTime + LOOKAHEAD_S) {
@@ -212,9 +248,22 @@ export class AudioEngine {
   private endTrack(): void {
     if (this.timer !== null) this.timers.clear(this.timer);
     this.timer = null;
-    this.trackBus?.disconnect();
+    this.cutFading();
+    const old = this.trackBus;
+    if (old && this.ctx) {
+      const now = this.ctx.currentTime;
+      old.gain.setValueAtTime(1, now);
+      old.gain.linearRampToValueAtTime(0, now + FADE_S);
+      this.fading = old;
+      this.fadeEnd = now + FADE_S;
+    }
     this.trackBus = null;
     this.track = null;
+  }
+
+  private cutFading(): void {
+    this.fading?.disconnect();
+    this.fading = null;
   }
 
   private applyLevels(ramp: number): void {
@@ -292,5 +341,9 @@ export function browserContext(): Ctx | null {
     webkitAudioContext?: new () => Ctx;
   };
   const C = w.AudioContext ?? w.webkitAudioContext;
-  return C ? new C() : null;
+  try {
+    return C ? new C() : null;
+  } catch {
+    return null;
+  }
 }

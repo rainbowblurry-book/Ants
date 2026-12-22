@@ -130,6 +130,11 @@ function pickScenes(): Phaser.Types.Scenes.SceneType[] {
   ];
 }
 
+/** A running Battle lands on Pause (DR-171); anywhere else nothing happens. */
+function pauseBattle(game: Phaser.Game): void {
+  if (game.scene.isActive(SCENE.battle)) (game.scene.getScene(SCENE.battle) as Battle).openPause();
+}
+
 /**
  * DR-094: the rotate overlay is HTML; here the game freezes behind it. Input is
  * ignored from portrait until 400 ms after the overlay hides. OVR-035: back in
@@ -142,8 +147,7 @@ function startRotate(game: Phaser.Game): RotateGate {
     pause: () => game.pause(),
     resume: () => {
       game.resume();
-      if (game.scene.isActive(SCENE.battle))
-        (game.scene.getScene(SCENE.battle) as Battle).openPause();
+      pauseBattle(game);
     },
     blockInput: (on) => {
       if (on === (release !== null)) return;
@@ -209,7 +213,7 @@ async function boot(): Promise<void> {
     game.events.once('battle-ready', hideSplash);
     game.events.once('uilab-ready', hideSplash);
   }
-  wireAudio(game, save);
+  wireAudio(game, save, () => pauseBattle(game));
   window.__ants = {
     game,
     renderScale: s,

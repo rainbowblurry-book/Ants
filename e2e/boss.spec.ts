@@ -111,6 +111,17 @@ test('Level 10: boss plate, then the cue: banner, Next chip and ghost arrow a tu
   await page.waitForFunction(() => window.__ants?.game.scene.isActive('pause'));
   await page.keyboard.press('Escape');
   await expect.poll(audio).toEqual({ playing: 'boss-1', ducked: false });
+  // The system takes the sound away (a call): the match lands on Pause (DR-171), and the next
+  // key brings the sound back.
+  await page.waitForFunction(() => window.__ants?.game.scene.isActive('battle'));
+  await page.evaluate(() =>
+    (window.__ants?.audio as unknown as { ctx: AudioContext } | undefined)?.ctx.suspend(),
+  );
+  await page.waitForFunction(() => window.__ants?.game.scene.isActive('pause'));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(
+    () => window.__ants?.audio.running && window.__ants.game.scene.isActive('battle'),
+  );
 
   // Step the sim until the cue: the TurnEnd just before her telegraph turn.
   const cued = await page.evaluate(() => {

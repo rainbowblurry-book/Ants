@@ -54,6 +54,8 @@ export class MatchObserver {
   private phase = 'turnStart';
   /** The second the clock last ticked on. */
   private ticked = 0;
+  /** An ant already said "eep" this tick: a knock-out by a blast is one yelp, not two. */
+  private yelped = false;
 
   /** Starts at the current end of the log, so a resumed match is not replayed. */
   constructor(
@@ -69,6 +71,7 @@ export class MatchObserver {
   }
 
   observe(m: MatchLike): void {
+    this.yelped = false;
     const rng = m.streams.cosmetic;
     for (; this.eventIndex < m.events.length; this.eventIndex++) {
       const e = m.events[this.eventIndex] as MatchEvent;
@@ -104,7 +107,7 @@ export class MatchObserver {
         break;
       case 'ko':
         this.sink.sfx('ko');
-        this.sink.voice('eep', rng);
+        this.eep(rng);
         break;
       case 'pickup':
         this.sink.sfx('pickup');
@@ -134,10 +137,18 @@ export class MatchObserver {
     }
   }
 
+  private eep(rng: IntRng): void {
+    if (this.yelped) return;
+    this.yelped = true;
+    this.sink.voice('eep', rng);
+  }
+
   private onShotEvent(e: ShotEvent, rng: IntRng): void {
     if (e.kind === 'blast') {
-      this.sink.sfx('impact');
-      if (e.hits.some((h) => h.dmg > 0)) this.sink.voice('eep', rng);
+      // CREATIVE §5: Dewdrop goes "splosh"; Roller unrolls with a "boing" as its fuse ends (DR-009).
+      if (e.weapon === 'roller') this.sink.sfx('boing');
+      this.sink.sfx(e.weapon === 'dewdrop' ? 'splash' : 'impact');
+      if (e.hits.some((h) => h.dmg > 0)) this.eep(rng);
     } else if (e.kind === 'fizzle' && e.why === 'water') {
       this.sink.sfx('splash');
     }

@@ -47,7 +47,8 @@ export class Boot extends MenuScene {
     const ctx = sound.context;
     if (!ctx) return;
     const wasRunning = ctx.state === 'running';
-    void ctx.resume();
+    // A refused start only costs the sound; unhandled, it would raise the fatal screen.
+    ctx.resume().catch(() => {});
     if (wasRunning) return;
     const src = ctx.createBufferSource();
     src.buffer = ctx.createBuffer(1, 1, 22050);

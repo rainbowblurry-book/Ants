@@ -4,10 +4,13 @@
  */
 export const DUCK_LEVEL = 0.25;
 export const DUCK_RAMP_S = 0.15;
-/** Headroom so layered cues never clip. */
+/** Headroom for a few cues at once; the limiter catches the pile-ups. */
 export const MASTER_GAIN = 0.6;
 /** Music sits under the effects. */
 export const MUSIC_TRIM = 0.5;
+
+/** The limiter both buses run through (dB and seconds). */
+export const LIMITER = { threshold: -6, knee: 0, ratio: 20, attack: 0.001, release: 0.12 };
 
 export interface MixSettings {
   music: number;

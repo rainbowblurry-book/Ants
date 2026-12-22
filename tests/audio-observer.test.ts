@@ -73,10 +73,28 @@ describe('match observer', () => {
       'pickup',
       'deny',
       'fire.seed',
-      'impact',
-      'voice:eep',
+      'impact', // no second "eep": the knock-out already yelped this tick
       'splash',
     ]);
+  });
+
+  it('Dewdrop goes splosh and Roller boings as it unrolls (CREATIVE §5, DR-009)', () => {
+    const { m, o, cues } = rig();
+    const blast = (weapon: string) =>
+      shot(weapon, [
+        {
+          tick: 1,
+          kind: 'blast',
+          weapon: weapon as never,
+          blast: {} as never,
+          hits: [{ ant: 0, dmg: 9 }],
+        },
+      ]);
+    m.shots = [blast('dewdrop')];
+    o.observe(m);
+    m.shots = [...m.shots, blast('roller')];
+    o.observe(m);
+    expect(cues).toEqual(['splash', 'voice:eep', 'boing', 'impact', 'voice:eep']);
   });
 
   it('a harmless blast has no yelp', () => {

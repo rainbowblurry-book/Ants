@@ -11,7 +11,13 @@ import { applySettings, audioScenes, engine, playSfx } from './index';
 const BATTLE = 'battle';
 const PAUSE = 'pause';
 
-export function wireAudio(game: Phaser.Game, save: SaveService): void {
+/** `onInterrupted`: the system stopped the sound while the game was in view (DR-171: Pause). */
+export function wireAudio(
+  game: Phaser.Game,
+  save: SaveService,
+  onInterrupted: () => void = () => {},
+): void {
+  engine.onInterrupted = onInterrupted;
   applySettings(save.settings);
   let sfx = save.settings.sfx;
   save.onSettings((s) => {

@@ -5,7 +5,7 @@
  */
 import type * as Phaser from 'phaser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { audioBattle, audioBattleEnd, engine } from '../src/audio/index.ts';
+import { audioBattle, audioBattleEnd, audioFrame, engine } from '../src/audio/index.ts';
 import type { MatchLike } from '../src/audio/observer.ts';
 import { wireAudio } from '../src/audio/wire.ts';
 import type { SaveService } from '../src/save/service.ts';
@@ -30,6 +30,8 @@ class FakeElement {
   }
 }
 
+const SAVED = { music: 40, sfx: 90, muted: true };
+
 function rig() {
   const page = emitter();
   const events = emitter();
@@ -47,8 +49,16 @@ function rig() {
       isPaused: (k: string) => status[k] === 'paused',
     },
   };
-  const save = { settings: { music: 70, sfx: 80, muted: false }, onSettings: () => () => {} };
-  wireAudio(game as unknown as Phaser.Game, save as unknown as SaveService);
+  let changed: ((s: typeof SAVED) => void) | null = null;
+  const save = {
+    settings: SAVED,
+    onSettings: (l: typeof changed) => {
+      changed = l;
+    },
+  };
+  const mix = vi.spyOn(engine, 'setSettings');
+  const interrupted = vi.fn();
+  wireAudio(game as unknown as Phaser.Game, save as unknown as SaveService, interrupted);
   const calls: string[] = [];
   let made = false;
   let running = false;
@@ -74,6 +84,9 @@ function rig() {
     canvas,
     game,
     calls,
+    mix,
+    interrupted,
+    change: (s: Partial<typeof SAVED>) => changed?.({ ...SAVED, ...s }),
     running: () => running,
     interrupt: () => {
       running = false;
@@ -117,6 +130,36 @@ describe('audio wiring', () => {
     r.status.battle = 'active';
     r.status.pause = undefined;
     expect(r.frame()).toEqual({ track: 'boss-2', ducked: false });
+  });
+
+  it('starts from the saved volumes and mute, and follows Settings with a blip (DR-170)', () => {
+    expect(r.mix.mock.calls).toEqual([[SAVED]]);
+    r.change({ muted: false });
+    expect(r.mix.mock.calls.at(-1)).toEqual([{ ...SAVED, muted: false }]);
+    expect(r.calls).toEqual([]);
+    r.change({ sfx: 50 });
+    expect(r.mix.mock.calls.at(-1)).toEqual([{ ...SAVED, sfx: 50 }]);
+    expect(r.calls).toEqual(['tap']);
+  });
+
+  it('sleeps on a hidden page, and tells the game when the system stops the sound', () => {
+    r.page.fire('keydown', { type: 'keydown', target: null });
+    r.doc.visibilityState = 'hidden';
+    r.page.fire('visibilitychange');
+    expect(r.running()).toBe(false);
+    r.doc.visibilityState = 'visible';
+    r.page.fire('visibilitychange');
+    expect(r.running()).toBe(true);
+    engine.onInterrupted?.();
+    expect(r.interrupted).toHaveBeenCalledOnce();
+  });
+
+  it("a match's cues reach the engine", () => {
+    const m = { ...MATCH, events: [] as object[] };
+    audioBattle(m as unknown as MatchLike, 1, false, true);
+    m.events.push({ tick: 1, kind: 'pickup', ant: 0, pickup: 'honey' });
+    audioFrame(m as unknown as MatchLike);
+    expect(r.calls).toEqual(['pickup']);
   });
 
   it('stays silent behind the rotate overlay, whatever the page does', () => {

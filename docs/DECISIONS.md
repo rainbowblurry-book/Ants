@@ -3207,11 +3207,13 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 
 ## OVR-046 · Stage 10 audio wiring, and the review's fixes
 - **Overrides:** nothing; fills gaps in DR-053, DR-092, DR-094, DR-127, DR-171 and CREATIVE §5.
-- **Reason:** the docs say what sounds, not where the game calls it. The review then found five faults in the first wiring.
+- **Reason:** the docs say what sounds, not where the game calls it. Two review rounds then found faults in the first wiring.
 - **Change:**
   - **Wiring points:** `wireAudio(game, save)` once in `src/main.ts`; `audioBattle`, `audioFrame` and `audioBattleEnd` in `src/scenes/Battle.ts`. `src/audio/` only reads the match, so sound never changes a replay.
   - **Pause:** the battle's track goes on, ducked. Before, it was swapped for the menu theme and restarted on Resume.
-  - **Asleep:** the context sleeps while the rotate overlay holds the game or the page is hidden, read from their state, not from events. A context the system stopped starts again on the next touch.
+  - **Asleep:** the context sleeps while the rotate overlay holds the game or the page is hidden, read from their state, not from events. When the system stops the sound (a call), a running match lands on Pause (DR-171), cues in between are dropped instead of bursting out later, and the next touch starts it again. A browser that refuses to start or stop its audio device costs the sound only; before, it raised the fatal screen.
+  - **Limiter:** both buses run through a compressor used as a limiter (`LIMITER` in `src/audio/mix.ts`; the numbers are the builder's). Five cluster impacts, knock-outs and a roar over boss music peaked at 1.99 of full scale at the default volume and 3.13 at the top; now 0.87 and 0.91, with nothing clipped.
+  - **Cues brought in line with the docs:** Dewdrop lands with a "splosh" (CREATIVE §5), Roller boings when it unrolls (DR-009), defeat is a "bonk-boing" (DR-140), a knock-out by a blast yelps once, a track switch fades for 30 ms.
   - **Bosses (DR-053):** one cue per trick at the telegraph, "cluster loading" as the trick fires, a roar at a new phase. A later boss needs its own `cue.<trick>` in `src/audio/sfx.ts`; until then it gets the whoosh.
   - **Clock (DR-127):** one tick a second from 5 s to 1 s, in Aim only.
   - **Level 0:** the Preview plays Biome 7's music, and a lost Preview plays the lose sting (it played the win sting).
