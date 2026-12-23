@@ -465,7 +465,7 @@ export class LevelSelect extends MenuScene {
       );
       head.setTextOrigin(0, 0.5);
       head.fitTo(t('levelSelect.trainingGrounds'), inner);
-      push(bodyFit(this, ix, 166, t('level0.body'), 'caption', cssColor.ink, inner, 1));
+      push(bodyFit(this, ix, 164, t('level0.body'), 'caption', cssColor.ink, inner, 2));
       // Nothing is ever disabled: Play / Replay, and Play / Resume / Replay for the Preview.
       const pvSub =
         st.preview === 'resume'
@@ -493,12 +493,12 @@ export class LevelSelect extends MenuScene {
           () => this.openPreview(),
         ],
       ];
-      let y = 198;
+      let y = 212;
       for (const [id, label, icon, sub, act] of rows) {
         const b = push(this.button(id, { x: ix, y, w: inner, h: 64 }, label, 'primary', act, true));
         if (icon) this.iconBeside(b, icon);
         push(bodyFit(this, ix + 4, y + 72, sub, 'caption', cssColor.ink, inner - 8, 2));
-        y += 106;
+        y += 100;
       }
       if (st.skip) {
         push(

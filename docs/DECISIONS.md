@@ -3378,7 +3378,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 ## OVR-055 · A backdrop in battle, a roomier Level 0 card, dew costs that fit
 - **Overrides:** brings a stand-in for the CREATIVE §1 parallax layers forward from stage 12; the Level 0 card's row positions (DR-150); the corner spot of the Hop and Flip costs (DR-122).
 - **Reason:** the same owner comment as OVR-054: the battle was a flat cream sheet, the Level 0 card's lines touched each other, and the costs ran into the button's edge and icon.
-- **Change:** each biome 1–5 has its own pale sky, two rows of hills and a few faint shapes; other places keep the cream sky with faint hills. The sky is one flat colour above y 206, so shots and wind signs stay readable. The Level 0 body is one caption line with more room between the rows. The costs sit centred above a slightly smaller icon.
+- **Change:** each biome 1–5 has its own pale sky, two rows of hills and a few faint shapes; other places keep the cream sky with faint hills. The sky is one flat colour above y 206, so shots and wind signs stay readable. The Level 0 body is caption-sized (one line in English, room for two), with more space between the rows. The costs sit centred above a slightly smaller icon.
 - **Impact:** `src/render/backdrop.ts`, `src/ui/tint.ts`, `src/scenes/{Battle,LevelSelect}.ts`, `src/hud/controls.ts`, `tests/backdrop.test.ts`.
 - **Tier:** T.
 - **Status:** applied 2026-12-23. The final biome art, the terrain colours and real parallax stay in stage 12.
