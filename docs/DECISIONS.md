@@ -3333,10 +3333,10 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Overrides:** fills gaps in DR-032, DR-026, DR-037, DR-053 and DR-054; the plan's "puddle rain" (L47–48).
 - **Reason:** the docs give the numbers but not how a puddle on ordinary ground behaves when its wall breaks, how often the bell rings, where a swirl starts, or how a boss trick works on a swirl.
 - **Change:**
-  - **Puddles:** WATER cells now work on any level, not only over a water bottom: the ant swims back and loses its next turn. A blast that opens a puddle's wall or bed drains it down to the lowest opening, at once.
+  - **Puddles:** WATER cells now work on any level, not only over a water bottom: the ant swims back and loses its next turn. A blast that opens a puddle's wall or bed drains it at once: water that can run sideways or down to the opening goes; water below it or behind a ridge stays.
   - **Bell gust (L31–39):** a 25% chance each turn, +2 in the level's own direction, told one turn ahead. L40 has none: Sergeant Gravel's trick is the gust there.
   - **Swirl (L41–50):** magnitude 3, 45° clockwise each turn, both parts rounded; each level starts at its own angle (L49 and L50 at 0).
-  - **Puddle rain (L47–48):** two puddles stand on the level from the start. Nothing falls during play.
+  - **Puddle rain (L47–48):** puddles stand on the level from the start (two on L47, a wide one on L48). Nothing falls during play.
   - **Sergeant Gravel (L40):** 390 HP, "bike gust" 5 for 1 round, gravel cluster 6 × 9. **Rancher Rosa (L50):** 420 HP, "weather vane" sets the wind to level 4 with no up or down part for 2 rounds, pea cluster 6 × 10. A pea pellet bounces once.
   - **Validator:** reach is checked in all 8 swirl directions.
 - **Impact:** `src/sim/{terrain,movement,wind,boss,match}.ts`, `src/sim/weapons/{types,pollen}.ts`, `src/levels/{wind,schema,compile}.ts`, `src/levels/kits/{trail,garden}.ts`, `public/levels/031–050`, `tools/validate-levels.ts`.

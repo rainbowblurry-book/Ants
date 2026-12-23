@@ -197,8 +197,8 @@ export class TerrainGrid {
 
   /**
    * Water does not flow, so a puddle whose wall or bed this erase opened would hang in the air.
-   * Instead it runs out (OVR-051): from the lowest opening up, every WATER cell of that puddle
-   * at or above the opening is removed. A `water` bottom is the sea (DR-026) and never drains.
+   * Instead it runs out (OVR-051): every WATER cell that can flow to an opening, sideways or
+   * down, is removed. Water below the opening stays, and so does water behind a ridge. A `water` bottom is the sea (DR-026) and never drains.
    * Openings are looked for around `box` only: nothing else changed. Deterministic: rows from
    * the bottom up, columns left to right.
    */
@@ -220,12 +220,10 @@ export class TerrainGrid {
           if (cx > 0 && cells[i - 1] === Material.WATER) seen.add(i - 1);
           if (cx < w - 1 && cells[i + 1] === Material.WATER) seen.add(i + 1);
           if (cy > 0 && cells[i - w] === Material.WATER) seen.add(i - w);
-          if (cy < h - 1 && cells[i + w] === Material.WATER) seen.add(i + w);
         }
         for (const i of seen) {
           const cx = i % w;
           const cy = (i - cx) / w;
-          if (cy > y) continue;
           cells[i] = Material.EMPTY;
           box.add(cx, cy);
         }

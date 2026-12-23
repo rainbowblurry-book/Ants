@@ -23,6 +23,7 @@ import { Match, type MatchConfig } from '../src/sim/match.ts';
 import { createAnt } from '../src/sim/movement.ts';
 import { WIND_K } from '../src/sim/physics.ts';
 import { runLog } from '../src/sim/replay.ts';
+import { Material } from '../src/sim/terrain.ts';
 import {
   ColumnWind,
   CompositeWind,
@@ -370,6 +371,34 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     expect([gravel.blasts, gravel.bounces]).toEqual([6, 0]);
   });
 
+  it('a pea that lands on a slope bounces away from the slope, not straight up (DR-037)', () => {
+    const terrain = flatGrid('floor');
+    // A roof-shaped hill, 0.4 px up per px, between the two sides.
+    for (let x = 260; x < 740; x++) {
+      const up = Math.round(0.4 * Math.min(x - 260, 740 - x));
+      terrain.fillRect(x, GROUND_Y - up, 1, up, Material.SOIL);
+    }
+    const m = new Match({ ...bossConfig('boss.biome5', { escorts: 0 }), terrain });
+    while (!(m.phase === 'aim' && m.boss?.current === 'cluster')) m.step();
+    m.push({ kind: 'fire', weapon: 'seed', angleDeci: 600, powerMille: 500 });
+    while (m.shot === null) m.step();
+    const turned: number[] = [];
+    let last: number[] = [];
+    while (m.shot !== null) {
+      const puffs = m.shot.bodies.filter((x) => x.kind === 'puff') as unknown as {
+        p: { vx: number };
+        bounced?: boolean;
+      }[];
+      const now = m.shot.events.filter((e) => e.kind === 'bounce').length;
+      if (now > turned.length && puffs.length === last.length)
+        turned.push(Math.max(...puffs.map((b, i) => Math.abs(b.p.vx - (last[i] as number)))));
+      last = puffs.map((b) => b.p.vx);
+      m.step();
+    }
+    expect(turned.length).toBeGreaterThan(0);
+    expect(Math.max(...turned)).toBeGreaterThan(40);
+  });
+
   it('a boss knocked out with a trick cued takes the warning with it (no stale Next chip)', () => {
     const m = new Match(bossConfig('boss.biome1'));
     const fight = m.boss as NonNullable<Match['boss']>;
@@ -397,6 +426,8 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     escort.koBy = 'hp';
     escort.hp = 0;
     escort.y = 900;
+    // It went down in a puddle: the lost turn goes with it.
+    escort.skipNextTurn = true;
     (m.ants[4] as NonNullable<Match['ants'][number]>).hp = 40;
     (m.ants[2] as NonNullable<Match['ants'][number]>).hp = 180;
     while (eventsOf(m, 'bossPhase').length === 0) m.step();
@@ -406,6 +437,7 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     expect(escort.state).not.toBe('ko');
     expect(escort.hp).toBe(100);
     expect(escort.x).toBe(840);
+    expect(escort.skipNextTurn).toBe(false);
     expect(m.ants[4]?.hp).toBe(100);
     play(m, 2);
     const cues = eventsOf(m, 'bossTelegraph');

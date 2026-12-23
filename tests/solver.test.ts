@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { bisectPower } from '../src/ai/bisect.ts';
 import { BOT_SIMS_PER_FRAME, BotDriver, botScript, startBotTurn } from '../src/ai/bot.ts';
 import { botParams } from '../src/ai/botParams.ts';
-import { isLethalHit } from '../src/ai/error.ts';
+import { drawErrors, isLethalHit, perceivedWind } from '../src/ai/error.ts';
 import { simulateShot } from '../src/ai/shotSim.ts';
 import {
   MANY_WEAPONS,
@@ -30,11 +30,12 @@ import { versusMatch } from '../src/game/twoPlayer.ts';
 import type { TwoPlayerSetup } from '../src/save/schema.ts';
 import { defaultAmmo, Match, type MatchConfig } from '../src/sim/match.ts';
 import { type Ant, createAnt } from '../src/sim/movement.ts';
+import { WIND_K } from '../src/sim/physics.ts';
 import type { Ammo } from '../src/sim/pickups.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { Material, TerrainGrid } from '../src/sim/terrain.ts';
 import type { WeaponId, World } from '../src/sim/weapons/index.ts';
-import { CALM, type WindField } from '../src/sim/wind.ts';
+import { CALM, SwirlWind, type WindField } from '../src/sim/wind.ts';
 import { buildScenarios } from './helpers/aiCapSuite.ts';
 
 const GROUND = 400;
@@ -576,5 +577,19 @@ describe('late solve: re-aim at the real fire tick (OVR-021 known limit)', () =>
     const dp = (late.chosen?.powerMille ?? 0) - (plan.chosen?.powerMille ?? 0);
     expect(late.powerMille - plan.powerMille).toBe(dp);
     expect(late.angleDeci).toBe(plan.angleDeci);
+  });
+});
+
+describe('the wind a bot believes in (DR-061)', () => {
+  it('misreads the level part only: the up and down part of a swirl is exact, so bots can aim in it', () => {
+    const e = drawErrors(Rng.fromString('bot-wind'), botParams(45));
+    expect(e.windScale !== 1 || e.windOffset !== 0).toBe(true);
+    for (let start = 0; start < 8; start++) {
+      const swirl = new SwirlWind({ magnitude: 3, start });
+      const real = swirl.accel();
+      const seen = perceivedWind(swirl, e).accel(480, 200, 0);
+      expect(seen.y, `start ${start}`).toBe(real.y);
+      expect(seen.x).toBeCloseTo(real.x * e.windScale + e.windOffset * WIND_K, 9);
+    }
   });
 });

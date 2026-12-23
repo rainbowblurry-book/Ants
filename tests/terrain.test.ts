@@ -107,6 +107,14 @@ describe('terrain grid (DR-021, DR-022)', () => {
     const deep = make();
     deep.erase(240, 340, 14);
     expect(count(deep, 200, 304, 330)).toBeLessThan(80 * 26);
+    // A ridge just under the surface holds back the water behind it: only the skin over it runs off.
+    const ridge = make();
+    for (let y = 308; y < 330; y++) for (let x = 236; x < 244; x++) ridge.set(x, y, Material.SOIL);
+    ridge.erase(196, 312, 14);
+    const right = (y: number) => ridge.materialAt(270, y);
+    expect([right(306), right(307)]).toEqual([Material.EMPTY, Material.EMPTY]);
+    expect([right(308), right(329)]).toEqual([Material.WATER, Material.WATER]);
+    expect(ridge.materialAt(210, 316)).toBe(Material.EMPTY);
     // The sea (a water bottom) never drains.
     const sea = new TerrainGrid(WORLD_W, WORLD_H, 'water');
     for (let y = 400; y < WORLD_H; y++)

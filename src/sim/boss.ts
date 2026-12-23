@@ -655,6 +655,7 @@ export class BossFight implements TurnBoss {
         a.bounced = false;
         a.ownJump = false;
         a.waterTicks = 0;
+        a.skipNextTurn = false;
         a.koBy = undefined;
         m.markActive(i);
       }

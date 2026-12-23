@@ -11,7 +11,7 @@ Updated: 2026-12-23. You approved the new ants (R-09, done). Levels 31–50 are 
 | Q-18 | Seed Bundle on Levels 9–10: give Pollen or not? | pick | stage 9 |
 | Q-19 | Level 30 boss smoke: how strong? | pick | stage 9 review |
 | Q-20 | Ants on the same spot: may a shot hit the teammate? | pick | before v1.0 |
-| Q-21 | Are the first three bosses too hard? | play, then pick | before v1.0 |
+| Q-21 | Are the bosses too hard (Levels 30, 40, 50)? | play, then pick | before v1.0 |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
 | C-08 | Stage 8 checklist: Levels 0–10, rewards, album, comic | test | end of stage 9 |
 | L-10 | Listen test: sounds and music | test | after stage 10 is live |
@@ -39,8 +39,9 @@ Updated: 2026-12-23. You approved the new ants (R-09, done). Levels 31–50 are 
 ### Q-21 · Boss difficulty after the fort fix (non-blocking)
 - **Status:** open. The game uses option A until you answer.
 - **The question:** bosses used to shoot their own side behind the fort. That is fixed, so they are harder. A strong bot (aim level 60) playing your side won this many of 24 matches, before → after: Level 10: 14 → 12, Level 20: 18 → 12, Level 30: 11 → 4. A bot is not a person, so play Level 30 before you decide.
+- **New (2026-12-23), Levels 40 and 50:** a reviewer let strong bots play your side, 10 matches each. At aim level 70 they won 0 on Level 30, 0 on Level 40 and 0 on Level 50; at aim level 95 they won 2, 0 and 0. The bots never use Mound Plop, but this is a strong warning. Please try these two bosses early.
 - **A (built now):** keep the boss strength from the plan.
-- **B:** make Level 30 easier (one escort less, or less HP for Captain S'more). Your answer to Q-19 (gentler smoke) changes this level too.
+- **B:** make Levels 30, 40 and 50 easier (for example, the escorts come back with half their HP in the boss's second phase, or the boss has less HP). Your answer to Q-19 (gentler smoke) changes this level too.
 - **Your answer:**
 
 ### Q-18 · Seed Bundle on Levels 9–10 (non-blocking)
