@@ -9,6 +9,7 @@ import { runBotMatch } from '../src/ai/botMatch.ts';
 import { simulateOnScratch } from '../src/ai/solver.ts';
 import { campaignMatch, levelDef } from '../src/game/campaign.ts';
 import { bossErrors } from '../src/levels/schema.ts';
+import { GustWind } from '../src/levels/wind.ts';
 import {
   BOSS_IDS,
   type BossId,
@@ -298,6 +299,32 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     expect([before?.g.next, before?.g.nextVertical]).toEqual([-4, 0]);
     // The swirl itself blew up or down on other turns.
     expect(rows.some((r) => !r.on && r.g.vertical !== 0 && r.a.y !== 0)).toBe(true);
+  });
+
+  it('a trick that holds the wind level holds a gust turn too: no "Gust" chip under the vane (OVR-052)', () => {
+    // A bell that rings every turn, under Rosa's vane.
+    const gusty = () =>
+      new CompositeWind([
+        new LevelWind({ maxAbs: 0, maxStep: 0, everyNTurns: 1 }),
+        new GustWind(100, 2),
+      ]);
+    const m = new Match(bossConfig('boss.biome5', { wind: gusty() }));
+    const rows: { turn: number; g: WindGauge; on: boolean }[] = [];
+    const record = (mm: Match) =>
+      rows.push({
+        turn: mm.turns.turn,
+        g: mm.world.wind.gauge(mm.tick),
+        on: mm.boss?.active != null,
+      });
+    play(m, 1, record);
+    for (let i = 0; i < 600; i++) {
+      m.step();
+      record(m);
+    }
+    const trick = eventsOf(m, 'bossTrick')[0] as Ev<'bossTrick'>;
+    expect(rows.some((r) => !r.on && r.g.gust && r.g.nextGust)).toBe(true);
+    for (const r of rows.filter((x) => x.on)) expect(r.g.gust).toBe(false);
+    expect(rows.filter((r) => r.turn === trick.turn - 1).at(-1)?.g.nextGust).toBe(false);
   });
 
   it('peas bounce once at half the speed, then pop; gravel pops on the first hit (DR-037)', () => {
