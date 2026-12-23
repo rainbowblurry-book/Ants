@@ -65,6 +65,7 @@ import {
 } from '../hud/readouts';
 import { trayWeapons } from '../hud/tray';
 import { WeaponIntro, type WeaponIntroResult } from '../hud/weaponIntro';
+import { windChips } from '../hud/windChips';
 import { type StringKey, t } from '../i18n';
 import {
   type Aim,
@@ -123,6 +124,8 @@ export interface HudState {
   coin: boolean;
   plate: string;
   wind: number;
+  /** The wind's vertical level, up positive (the Garden's swirl). */
+  windUp: number;
   timer: number | null;
   /** False while the turn timer waits for the first input (OVR-014). */
   timerStarted: boolean;
@@ -177,7 +180,8 @@ export interface HudState {
     /** The ghost level on the wind readout, or null. */
     ghost: number | null;
   } | null;
-  /** The effects row's chips: "next:…" / "solid:…" for a boss's, "updraft:…" for a Column's. */
+  /** The effects row's chips: "next:…" / "solid:…" for a boss's, "updraft:…" for a Column's,
+   *  "gust:…", "up:…" and "down:…" for the wind (DR-125). */
   chips: string[];
   /** Level 0 (DR-151, DR-152, DR-153), or null. */
   level0: {
@@ -721,6 +725,7 @@ export class Hud extends Phaser.Scene {
       case 'pollen':
       case 'grub':
       case 'roller':
+      case 'plop':
       case 'sneak':
       case 'hint':
         return 'weapon';
@@ -1143,7 +1148,7 @@ export class Hud extends Phaser.Scene {
     this.startTimer();
     this.link.weapon[this.team] = w;
     if (this.team === L0_PLAYER) this.clearNew(w);
-    if (w === 'dewdrop' || w === 'pollen' || w === 'grub' || w === 'roller') this.tipInput(w);
+    if (w !== 'seed') this.tipInput(w);
   }
 
   /** The Sneak Shot chip state of a weapon for the player in Practice, or null. */
@@ -1491,19 +1496,25 @@ export class Hud extends Phaser.Scene {
       );
 
     // Wind and effects (DR-125, DR-127). A change pops the gauge and shows a notice (OVR-018, D10).
-    const windLv = Math.round(m.world.wind.gauge(m.tick).level);
+    const gauge = m.world.wind.gauge(m.tick);
+    const windLv = Math.round(gauge.level);
     // Only a TurnStart change is news; a wind that moves within a turn (Oscillate) is not.
     if (!Number.isNaN(this.lastWind) && windLv !== this.lastWind && phase === 'turnStart') {
       const sign = windLv > 0 ? `+${windLv}` : windLv < 0 ? `−${-windLv}` : '0';
+      const up = Math.round(gauge.vertical);
+      const text =
+        windLv === 0 && up !== 0
+          ? t(up > 0 ? 'hud.windUp' : 'hud.windDown', { n: Math.abs(up) })
+          : t('hud.wind', { v: sign });
       this.notices.push({
-        text: t('hud.wind', { v: sign }),
+        text,
         priority: 'info',
         kind: 'toast',
         ms: NOTICE.toastMs,
       });
     }
     this.lastWind = windLv;
-    this.wind.show(windLv);
+    this.wind.show(windLv, gauge.vertical, gauge.gust);
     const chips: EffectChip[] = [];
     // DR-126: the boss's Next chip leads the row until the trick fires, then a solid chip.
     if (boss?.next)
@@ -1522,6 +1533,12 @@ export class Hud extends Phaser.Scene {
         }),
         style: 'solid',
       });
+    // DR-125: the "Gust" chip on a gust turn (dashed the turn before), "Up" / "Down" in a swirl.
+    for (const c of windChips(gauge)) {
+      if (c.kind === 'gust') chips.push({ text: t('hud.gust'), style: 'gust' });
+      else if (c.kind === 'gustNext') chips.push({ text: t('hud.gustNext'), style: 'next' });
+      else chips.push({ text: t(`hud.${c.kind}`), style: c.kind, n: c.level });
+    }
     // DR-125: the "Updraft" chip while a Column pulls, "×2" while a boss trick multiplies it.
     const col = columnState(m.world.wind, m.tick);
     if (col.zones.some((z) => z.dir < 0))
@@ -1969,6 +1986,7 @@ export class Hud extends Phaser.Scene {
           coin: this.time.now < this.coinUntil,
           plate: this.plateText,
           wind: m.world.wind.gauge(m.tick).level,
+          windUp: m.world.wind.gauge(m.tick).vertical,
           timer: m.turns.timerLeft === null ? null : Math.ceil(m.turns.timerLeft / 60),
           timerStarted: m.turns.timerStarted,
           tags: this.tags.map((tg) => tg.visible),

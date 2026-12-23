@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILT_LEVELS, campaignMatch, levelDef } from '../src/game/campaign.ts';
+import { windChips } from '../src/hud/windChips.ts';
 import { FlipWind } from '../src/levels/wind.ts';
 import { CHEVRON_GAP, chevronShift, columnState } from '../src/render/updraft.ts';
 import { Match } from '../src/sim/match.ts';
@@ -13,12 +14,21 @@ const matchOf = (n: number) =>
   new Match(campaignMatch(levelDef(n) as NonNullable<ReturnType<typeof levelDef>>, false));
 
 describe('column zones (DR-125)', () => {
-  it('no level pulls a shot up or down outside a zone the player can see', () => {
+  it('no level pulls a shot up or down without a sign the player can see', () => {
     let withZone = 0;
+    let withChip = 0;
     for (let n = 1; n <= BUILT_LEVELS; n++) {
       const m = matchOf(n);
       const { zones } = columnState(m.world.wind, m.tick);
       if (zones.length > 0) withZone++;
+      // The Garden's swirl pulls everywhere: the "Up" / "Down" chip says so, each turn.
+      const gauge = m.world.wind.gauge(m.tick);
+      if (gauge.nextVertical !== undefined) {
+        withChip++;
+        const chip = windChips(gauge).some((c) => c.kind === 'up' || c.kind === 'down');
+        expect(m.world.wind.accel(480, 200, m.tick).y !== 0, `L${n}`).toBe(chip);
+        continue;
+      }
       for (let x = 0; x < 960; x += 5) {
         const pull = m.world.wind.accel(x, 200, m.tick).y;
         const seen = zones.some((z) => Math.abs(x - z.x) < z.halfWidth);
@@ -27,6 +37,8 @@ describe('column zones (DR-125)', () => {
     }
     // The Camp, L21–L30.
     expect(withZone).toBe(10);
+    // The Village Garden, L41–L50.
+    expect(withChip).toBe(10);
   });
 
   it("Captain S'more's trick shows as ×2 while it blows, and ×1 before", () => {

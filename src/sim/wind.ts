@@ -8,7 +8,7 @@
  */
 import { WIND_K } from './physics.ts';
 import type { Rng } from './rng.ts';
-import { sinDeci } from './trig.ts';
+import { cosDeci, sinDeci } from './trig.ts';
 
 /** The horizontal wind level is clamped to ±5 (DR-031, DR-032). */
 export const WIND_MAX_LEVEL = 5;
@@ -28,6 +28,10 @@ export interface WindGauge {
   gust: boolean;
   /** Next turn's horizontal level, when known (exact telegraph). */
   next?: number;
+  /** Next turn is a gust turn (a gust field tells it a turn ahead, DR-032). */
+  nextGust?: boolean;
+  /** Next turn's vertical level, when a field has one (the Garden's swirl); absent: none. */
+  nextVertical?: number;
   /**
    * The level's Column fields (updrafts) are multiplied by this now (a boss trick, DR-053);
    * absent means ×1. Set only by the boss wrapper (src/sim/boss.ts `BossWind`).
@@ -190,6 +194,60 @@ export class ColumnWind implements WindField {
   }
 }
 
+export interface SwirlSpec {
+  /** Wind level of the swirl (DR-032: 3). */
+  magnitude: number;
+  /** Where turn 0 blows, in 45° steps clockwise from right (0..7). */
+  start: number;
+}
+
+/** Steps of 45° in a full circle. */
+export const SWIRL_STEPS = 8;
+
+/**
+ * Swirl field (DR-032, Village Garden): a wind of fixed magnitude that turns 45° clockwise (as
+ * seen on screen: right, down, left, up) every turn. Wx = round(3·cos θ), Wy = round(3·sin θ),
+ * so with magnitude 3 the eight winds are (3,0) (2,2) (0,3) (−2,2) (−3,0) (−2,−2) (0,−3) (2,−2).
+ * No RNG: the next wind is always known.
+ */
+export class SwirlWind implements WindField {
+  readonly spec: SwirlSpec;
+  private step: number;
+
+  constructor(spec: SwirlSpec) {
+    if (!Number.isInteger(spec.magnitude) || spec.magnitude < 1 || spec.magnitude > WIND_MAX_LEVEL)
+      throw new RangeError('SwirlWind: magnitude must be 1..5');
+    if (!Number.isInteger(spec.start) || spec.start < 0 || spec.start >= SWIRL_STEPS)
+      throw new RangeError('SwirlWind: start must be 0..7');
+    this.spec = spec;
+    this.step = spec.start;
+  }
+
+  onTurnStart(turn: number): void {
+    this.step = (this.spec.start + turn) % SWIRL_STEPS;
+  }
+
+  /** The wind levels at a step: x to the right, y down the screen. */
+  at(step: number): Vec2 {
+    const deci = (step % SWIRL_STEPS) * 450;
+    const m = this.spec.magnitude;
+    // + 0 turns a rounded −0 into 0.
+    return { x: Math.round(m * cosDeci(deci)) + 0, y: Math.round(m * sinDeci(deci)) + 0 };
+  }
+
+  accel(): Vec2 {
+    const v = this.at(this.step);
+    return { x: v.x * WIND_K, y: v.y * WIND_K };
+  }
+
+  gauge(): WindGauge {
+    const v = this.at(this.step);
+    const n = this.at(this.step + 1);
+    // The gauge's vertical is positive upward.
+    return { level: v.x, vertical: 0 - v.y, gust: false, next: n.x, nextVertical: 0 - n.y };
+  }
+}
+
 export interface OscillateSpec {
   /** Amplitude in wind levels. */
   amplitude: number;
@@ -261,12 +319,16 @@ export class CompositeWind implements WindField {
     let vertical = 0;
     let gust = false;
     let next: number | undefined = 0;
+    let nextVertical: number | undefined;
+    let nextGust: boolean | undefined;
     for (const c of this.children) {
       const g = c.gauge(tick);
       level += g.level;
       vertical += g.vertical;
       gust ||= g.gust;
       if (next !== undefined) next = g.next === undefined ? undefined : next + g.next;
+      if (g.nextGust !== undefined) nextGust = nextGust || g.nextGust;
+      if (g.nextVertical !== undefined) nextVertical = (nextVertical ?? 0) + g.nextVertical;
     }
     const out: WindGauge = {
       level: clamp(level, -WIND_MAX_LEVEL, WIND_MAX_LEVEL),
@@ -274,6 +336,8 @@ export class CompositeWind implements WindField {
       gust,
     };
     if (next !== undefined) out.next = clamp(next, -WIND_MAX_LEVEL, WIND_MAX_LEVEL);
+    if (nextVertical !== undefined) out.nextVertical = nextVertical;
+    if (nextGust !== undefined) out.nextGust = nextGust;
     return out;
   }
 }

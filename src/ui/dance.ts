@@ -88,6 +88,32 @@ export function playDance(
     });
     return 3 * 2 * 250; // 1500 ms
   }
+  if (id === 'dance.stomp') {
+    // Stomp: two slow, heavy hops that land hard (2 x (500 up + 250 down) = 1500 ms).
+    scene.tweens.chain({
+      targets: hero,
+      loop: 1,
+      tweens: [
+        { y: home.y - 14, duration: motionMs(500), ease: 'Sine.easeOut' },
+        { y: home.y, duration: motionMs(250), ease: 'Quad.easeIn' },
+      ],
+      onComplete: restore,
+    });
+    return 2 * (500 + 250); // 1500 ms
+  }
+  if (id === 'dance.sway') {
+    // Sway: one wide, slow lean to each side, like a sunflower (4 x 375 = 1500 ms).
+    scene.tweens.chain({
+      targets: hero,
+      tweens: [14, 0, -14, 0].map((angle) => ({
+        angle,
+        duration: motionMs(375),
+        ease: 'Sine.easeInOut',
+      })),
+      onComplete: restore,
+    });
+    return 4 * 375; // 1500 ms
+  }
   // Wiggle (and any later dance until it has its own clip).
   scene.tweens.add({
     targets: hero,

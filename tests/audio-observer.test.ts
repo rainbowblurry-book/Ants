@@ -233,6 +233,32 @@ describe('match observer', () => {
     expect(cueSfx('bellGust')).toBe('cue.leafGust');
   });
 
+  it('rings the bell (or creaks the door) the turn before a gust, once (DR-032)', () => {
+    let next = false;
+    const { m, cues } = rig();
+    const o = new MatchObserver(
+      Object.assign(m, {
+        tick: 0,
+        world: { wind: { gauge: () => ({ level: 3, vertical: 0, gust: false, nextGust: next }) } },
+      }),
+      { sfx: (n) => cues.push(n), voice: () => {} },
+      { solo: true, humanTeam: 0, gustCue: 'gust.bell' },
+    );
+    const turn = (n: number) => {
+      for (const phase of ['turnStart', 'aim'] as const)
+        push(m, ev({ kind: 'phase', phase, turn: n, team: 0, ant: 0 }));
+      o.observe(m);
+    };
+    turn(0);
+    expect(cues.filter((c) => c === 'gust.bell')).toEqual([]);
+    next = true;
+    turn(1);
+    expect(cues.filter((c) => c === 'gust.bell')).toEqual(['gust.bell']);
+    next = false;
+    turn(2);
+    expect(cues.filter((c) => c === 'gust.bell').length).toBe(1);
+  });
+
   it('draws the cosmetic stream whether or not the sink makes a sound', () => {
     const run = (mute: boolean) => {
       const cosmetic = Rng.fromString('7:L1:cosmetic');

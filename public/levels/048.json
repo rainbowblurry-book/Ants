@@ -1,0 +1,48 @@
+{
+  "id": 48,
+  "biome": 5,
+  "slot": "twist",
+  "name": null,
+  "seed": 48,
+  "size": [960, 540],
+  "mask": "levels/048.mask",
+  "checksum": "14b02c60",
+  "terrain": {
+    "kit": "garden",
+    "base": { "preset": "flat", "baseY": 290, "amp": 16, "rough": 300 },
+    "stamps": [
+      { "id": "carrot", "x": 360, "y": 188, "flip": false, "w": 38, "h": 102 },
+      { "id": "puddle", "x": 470, "y": 288, "flip": false, "w": 130, "h": 28 },
+      { "id": "radish", "x": 590, "y": 214, "flip": false, "w": 74, "h": 74 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 180 },
+    { "team": 0, "x": 270 },
+    { "team": 1, "x": 690 },
+    { "team": 1, "x": 765 },
+    { "team": 1, "x": 840 },
+    { "team": 1, "x": 908 }
+  ],
+  "rival": { "colony": "aphid-ranchers", "ai": 48 },
+  "wind": { "fields": [{ "type": "swirl", "magnitude": 3, "start": 7 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 3, "pollen": 2, "grub": 2, "roller": 2, "plop": 4 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 10,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 Village Garden: the swirl, magnitude 3, turning 45° clockwise a turn; it starts at step 7 (OVR-051).",
+    "Twist (DR-051): a wide puddle between a carrot and a radish."
+  ]
+}

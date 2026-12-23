@@ -10,14 +10,15 @@
  * Exit: a first play marks the biome seen and goes on to Battle (`level`); a replay goes back to
  * the map. Skipping a first play also marks it seen.
  *
- * STAND-INS: the panel art is vector shapes (src/ui/comicArt.ts), not the final art; panels are
- * drawn straight into the frame, with no texture to load. Not built: pop words (Biome 1 has
+ * The panel art is the approved ants over vector scenes (src/ui/comicArt.ts, OVR-054), drawn
+ * straight into the frame: no texture of its own to load. Not built: pop words (Biome 1 has
  * none), the epilogue mode and the spinner state (nothing loads).
  */
 import * as Phaser from 'phaser';
 import {
   BUBBLE_DELAY_MS,
   COOLDOWN_MS,
+  type ComicBubble,
   type ComicDef,
   type ComicPanel,
   comicDef,
@@ -196,9 +197,7 @@ export class Comic extends MenuScene {
     this.textLayer?.removeAll(true);
     this.caption = null;
     this.bubble = null;
-    const g = this.add.graphics();
-    drawComicArt(g, panel.scene);
-    this.art.add(g);
+    drawComicArt(this, this.art, panel.scene);
     this.drawDots();
     this.setNextLabel(i === def.panels.length - 1);
     this.facts.panel = i;
@@ -257,12 +256,21 @@ export class Comic extends MenuScene {
 
   private buildText(panel: ComicPanel): void {
     const layer = this.textLayer as Phaser.GameObjects.Container;
+    if (panel.caption) this.buildCaption(layer, panel, panel.caption);
+    if (panel.bubble) this.buildBubble(layer, panel.bubble);
+  }
+
+  private buildCaption(
+    layer: Phaser.GameObjects.Container,
+    panel: ComicPanel,
+    caption: NonNullable<ComicPanel['caption']>,
+  ): void {
     // Caption (DR-112): butter-100, outline 4, radius 16, padding 12x18, max width 560, tilt -1.5 deg.
     const mainSize = roleSize('label');
     const kickSize = 22;
     const bake = bakeOf('label');
     const probe = this.add.bitmapText(0, 0, bake, '', mainSize).setVisible(false);
-    const text = this.wrap(t(panel.caption), probe, 560 - 36);
+    const text = this.wrap(t(caption), probe, 560 - 36);
     probe.setText(text);
     const textW = probe.width;
     const textH = probe.height;
@@ -303,30 +311,29 @@ export class Comic extends MenuScene {
     box.setRotation(Phaser.Math.DegToRad(right ? -1.5 : 1.5));
     layer.add(box);
     this.caption = { label: main, full: text, box };
+  }
 
-    // Bubble (DR-112): white, outline 4, radius 24, width 96..280, tail 28x30 to the speaker.
-    if (panel.bubble) {
-      const b = panel.bubble;
-      const body = bodyText(this, 0, 0, t(b.text), 'body', cssColor.ink, 280 - 36);
-      const bw = Math.max(96, Math.min(280, body.width + 36));
-      const bh = body.height + 24;
-      const bx = Math.max(TEXT_SAFE.x, Math.min(TEXT_SAFE.x + TEXT_SAFE.w - bw, b.tipX - bw / 2));
-      const by = Math.max(TEXT_SAFE.y, b.tipY - 30 - bh);
-      const c = this.add.container(0, 0);
-      const bg = this.add.graphics();
-      const tailX = Math.max(bx + 24 + 14, Math.min(bx + bw - 24 - 14, b.tipX));
-      bg.fillStyle(color['meaning-white'], 1).lineStyle(4, color.ink, 1);
-      bg.fillTriangle(tailX - 14, by + bh - 2, tailX + 14, by + bh - 2, b.tipX, b.tipY);
-      bg.strokeTriangle(tailX - 14, by + bh - 2, tailX + 14, by + bh - 2, b.tipX, b.tipY);
-      bg.fillRoundedRect(bx, by, bw, bh, 24).strokeRoundedRect(bx, by, bw, bh, 24);
-      bg.fillStyle(color['meaning-white'], 1).fillRect(tailX - 12, by + bh - 4, 24, 7);
-      body.setPosition(bx + 18, by + 12);
-      c.add([bg, body]);
-      c.setPosition(0, 0);
-      layer.add(c);
-      this.bubble = c;
-      this.bubble.setVisible(false);
-    }
+  /** Bubble (DR-112): white, outline 4, radius 24, width 96..280, tail 28x30 to the speaker. */
+  private buildBubble(layer: Phaser.GameObjects.Container, b: ComicBubble): void {
+    const body = bodyText(this, 0, 0, t(b.text), 'body', cssColor.ink, 280 - 36);
+    const bw = Math.max(96, Math.min(280, body.width + 36));
+    const bh = body.height + 24;
+    const bx = Math.max(TEXT_SAFE.x, Math.min(TEXT_SAFE.x + TEXT_SAFE.w - bw, b.tipX - bw / 2));
+    const by = Math.max(TEXT_SAFE.y, b.tipY - 30 - bh);
+    const c = this.add.container(0, 0);
+    const bg = this.add.graphics();
+    const tailX = Math.max(bx + 24 + 14, Math.min(bx + bw - 24 - 14, b.tipX));
+    bg.fillStyle(color['meaning-white'], 1).lineStyle(4, color.ink, 1);
+    bg.fillTriangle(tailX - 14, by + bh - 2, tailX + 14, by + bh - 2, b.tipX, b.tipY);
+    bg.strokeTriangle(tailX - 14, by + bh - 2, tailX + 14, by + bh - 2, b.tipX, b.tipY);
+    bg.fillRoundedRect(bx, by, bw, bh, 24).strokeRoundedRect(bx, by, bw, bh, 24);
+    bg.fillStyle(color['meaning-white'], 1).fillRect(tailX - 12, by + bh - 4, 24, 7);
+    body.setPosition(bx + 18, by + 12);
+    c.add([bg, body]);
+    c.setPosition(0, 0);
+    layer.add(c);
+    this.bubble = c;
+    this.bubble.setVisible(false);
   }
 
   private setCaptionChars(n: number): void {
@@ -449,6 +456,10 @@ export class Comic extends MenuScene {
         this.phase = this.bubble ? 'bubble' : 'done';
         this.phaseMs = 0;
       }
+    } else if (this.phase === 'caption') {
+      // A panel with a bubble only (Biome 4, panel 3).
+      this.phase = this.bubble ? 'bubble' : 'done';
+      this.phaseMs = 0;
     } else if (this.phase === 'bubble' && this.bubble && this.phaseMs >= BUBBLE_DELAY_MS) {
       const b = this.bubble;
       b.setVisible(true).setScale(0.8);

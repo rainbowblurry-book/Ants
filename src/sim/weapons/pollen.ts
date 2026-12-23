@@ -107,6 +107,16 @@ export function stepPuff(b: PuffBody, ctx: StepCtx): boolean {
   const cl = b.cl;
   const r = flyStep(b, ctx, cl ? cl.windFactor : POLLEN.windFactor, cl ? cl.gravityMul : 1);
   if (r.kind === 'flying') return true;
+  if (r.kind === 'terrain' && cl?.bounce !== undefined && !b.bounced) {
+    // DR-037 pea: one bounce, the speed into the ground × the restitution.
+    const n = r.normal;
+    const vn = b.p.vx * n.x + b.p.vy * n.y;
+    b.p.vx -= (1 + cl.bounce) * vn * n.x;
+    b.p.vy -= (1 + cl.bounce) * vn * n.y;
+    b.bounced = true;
+    ctx.event({ tick: ctx.world.tick, kind: 'bounce', weapon: 'pollen', x: b.p.x, y: b.p.y });
+    return true;
+  }
   const dmg = cl ? cl.dmg : POLLEN.damage;
   const blastR = cl ? cl.r : POLLEN.blastR;
   if (r.kind === 'terrain') ctx.explode(b, dmg, blastR, -1);

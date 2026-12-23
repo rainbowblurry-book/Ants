@@ -1,6 +1,6 @@
 # To do for you (owner)
 
-Updated: 2026-12-22, stages 9 (CP2) and 10 (audio) are live. The new ants go live next, for your phone check (R-09). How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
+Updated: 2026-12-23. You approved the new ants (R-09, done). Levels 31–50 are built and wait for the tests and your OK to go live. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
 
 **Your stage 6 answers are in** (D13 A, D14 A, D15 A, D16 redraw). The stage 6 test marks (T16–T21, T09, T13, T14) were not saved on the page, so they move to the stage 7 checklist. The ant redraw plan is R-09 below.
 
@@ -14,7 +14,6 @@ Updated: 2026-12-22, stages 9 (CP2) and 10 (audio) are live. The new ants go liv
 | Q-21 | Are the first three bosses too hard? | play, then pick | before v1.0 |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
 | C-08 | Stage 8 checklist: Levels 0–10, rewards, album, comic | test | end of stage 9 |
-| R-09 | Ant redraw: check the new ants on your phone (Gate C) | check | final ant art |
 | L-10 | Listen test: sounds and music | test | after stage 10 is live |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | R-02 | Phone speed check (ms) | check | stage 13 |
@@ -57,13 +56,6 @@ Updated: 2026-12-22, stages 9 (CP2) and 10 (audio) are live. The new ants go liv
 ### C-08 · Stage 8 checklist (Levels 1–10, M2)
 - **Status:** open. **Page:** https://claude.ai/artifact/2piUkvfAjBce7TecpxWayV (page source `checklists/stage-08.html`). **Needed before:** the end of stage 9, but nothing waits on it.
 - **What it is:** play Level 0 training, the Level 70 Preview and Levels 1–10 on your phone at https://rainbowblurry-book.github.io/Ants/ (landscape), check rewards, the sticker album, the wardrobe and the first comic, and mark each test. It also has one small pick. Your marks save on the page; if saving fails, use **Copy my answers** and paste them in the chat.
-
-### R-09 · Ant redraw (your D16 answer)
-- **Status:** open, **waiting for your phone check.** You chose Little Adventurer 2.0 (DR-007b), passed Gate A, and approved the 24-frame set as a development candidate at Gate B. The set is in the real atlas on `build/stage-12-art`, with CI green. You passed the Gate C visual review on 2026-12-16, and the art is frozen.
-- **Phone check:** you asked on 2026-12-22 to put the new ants live so you can check them. Open https://rainbowblurry-book.github.io/Ants/ on your phone and play a few turns: can you read the ants, do the feet touch the ground, are they cute? Live does not mean approved: the old ants stay in `art/ants/` and can come back.
-- **What to look at:** `ToUser/checklists/ant-v2-gate-c/REPORT.md`, with desktop and phone screenshots of real battles using the new ants.
-- **Your answer:** approve the integrated result, or name the frames to change. Only your approval sets `ANT_ART_APPROVED = true`, with a Status line on DR-007b in the same commit.
-- **Answer:**
 
 ---
 

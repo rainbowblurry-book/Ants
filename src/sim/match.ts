@@ -268,6 +268,7 @@ function hashBody(
     case 'puff':
       // A boss cluster pellet (DR-037); a plain Pod hashes as before.
       if (b.cl) mixF(b.cl.dmg);
+      if (b.kind === 'puff' && b.cl?.bounce !== undefined) mixB(b.bounced === true);
       break;
     case 'grub':
       mixB(b.digging);

@@ -1,5 +1,5 @@
-# Handoff: ANTS! build → stages 9 and 10 live; the new ants (stage 12 part) go live for the owner's phone check
-Seq: 25 | Date: 2026-12-22 | main @54d3734 (= stage 10, live) or later, once the ants are merged · build/stage-12-art = main + the R-09 ants + this handoff (tip) | Status: the owner approved merging stages 9 and 10 (done) and putting the new ants live (2026-12-22); no other merge is approved. No auto-resume.
+# Handoff: ANTS! build → CP3 (Levels 31–50) built, in CI and review; next CP4 (Biomes 6–7)
+Seq: 26 | Date: 2026-12-23 | main @03c65d6 (live: stages 9 batch 1, 10, the approved ants, "Send feedback") · claude/dazzling-lamport-95n15i = main + CP3 (tip) | Status: the owner approved the ants and asked for Levels 31–50 in one go. Merging CP3 into main is NOT approved yet: ask when CI is green. No auto-resume.
 Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
 Active session: https://claude.ai/code/session_01MKXPHaXSMhdPjzdYP8Ft67.
 
@@ -7,20 +7,20 @@ Active session: https://claude.ai/code/session_01MKXPHaXSMhdPjzdYP8Ft67.
 Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Completion Mission", 2026-12-14), following `docs/ROADMAP.md` (CP0–CP11 = HANDOFF stages 7–13). Work continuously; stop only for real owner decisions, real-device tests, irreversible actions or missing access.
 
 ## State
-- **main**: stages 9 (b1d3529) and 10 (54d3734) merged by fast-forward with the owner's OK; CI and both deploys green. Each push to main deploys.
-- **build/stage-12-art**: main merged in at 2b7364f (only `ToUser/TODO.md` and `docs/PROGRESS.md` conflicted; no art file changed). Fast-forwards onto main once its CI is green. Live does not mean approved: `ANT_ART_APPROVED` stays false until the owner has checked the ants on their own phone. The old set is still in `art/ants/`.
+- **main** 03c65d6: CI and the deploy green, 2026-12-23. Each push to main deploys.
+- **claude/dazzling-lamport-95n15i**: CP3 (OVR-051 to OVR-055). CI runs only by hand there: `gh api -X POST repos/rainbowblurry-book/ants/actions/workflows/deploy.yml/dispatches -f ref=<branch>`.
+- **Ants approved** (R-09, D16) 2026-12-23: `ANT_ART_APPROVED = true`.
 - Trinkets sit where the old hat was (anchor still to do, stage 12).
 - **Local machine:** the ai-cap CPU budget (30 s) fails here on main too; CI decides. Tests near the 5 s default fail under load; run suites one at a time.
-- **Not built:** Levels 31–100 (biomes 4–10, 7 bosses), stage 11, the rest of stage 12 (weapons, pickups, trinkets, stickers, biome colours, the 1.6× boss), stage 13.
-- Logged: OVR-037..050 (next free OVR-051). Waiting on the owner: C-07, C-08, L-10 (listen test), Q-18 to Q-21, R-09 phone check, R-07, R-02, deleting old branches.
+- **Not built:** Levels 51–100 (biomes 6–10, 5 bosses), stage 11, the rest of stage 12 (weapons, pickups, trinkets, stickers, biome colours, the 1.6× boss), stage 13.
+- Logged: OVR-037..055 (next free OVR-056). Waiting on the owner: C-07, C-08, L-10 (listen test), Q-18 to Q-21, R-07, R-02, deleting old branches.
 
 - **itch.io (2026-12-22):** the owner's page is https://rainbowblurry.itch.io/ants (Restricted for now). Upload zip = `BASE_PATH=./ GITHUB_SHA=$(git rev-parse HEAD) npx vite build`, then zip the contents of `dist` with `index.html` at the root. The owner uploads it by hand. The owner plans to make this repo private after the ant phone check: GitHub Pages then likely stops, and CI minutes are limited.
-- **claude/dazzling-lamport-95n15i:** "Send feedback" (OVR-049) and the acorn pill (OVR-050), not merged. Levels 31–50 wait for the owner's ant check.
 
 ## Decisions (with why)
-- Owner 2026-12-14: Q-01 A, Q-02 A, Q-03 A, Q-17 B (OVR-031..034). D16 stays a visible gate (`ANT_ART_APPROVED = false`); never claim owner approval or a device test.
+- Owner 2026-12-14: Q-01 A, Q-02 A, Q-03 A, Q-17 B (OVR-031..034). D16 approved by the owner 2026-12-23. Never claim owner approval or a device test that did not happen.
 - M2: publish the playtest checklist and keep building (owner). Reviews: 6-lens at M2, after all biomes, at the RC; 2-reviewer focused review after other stages.
-- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-051). No paid services.
+- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-056). No paid services.
 
 ## Do
 - Recovery = the repo: push every green chunk; update this file at every checkpoint.
@@ -43,16 +43,17 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - "Playwright plays L1 to a win" uses `__battle.knockOut`, not aimed shots (noted in PROGRESS).
 - `levels:validate` / `levels:sheet` need `node --experimental-transform-types`.
 
-## Next steps (only after the owner's go-ahead)
-1. CI green on `build/stage-12-art` → ff to main (approved), watch CI and the deploy.
-2. The owner checks the ants on a phone (R-09). If approved: `ANT_ART_APPROVED = true` plus a Status line on DR-007b in one commit (`tests/ant-v2.test.ts` pins the flag). If not: fix the named frames, or point the manifest back at `art/ants/`.
-3. CP3 (biomes 4–5, Levels 31–50) per ROADMAP and `docs/CP3_OUTLINE.md`, on a new branch from main.
+## Next steps
+1. CP3: CI green, the 2-reviewer findings fixed, then ask the owner before merging to main. A new itch zip after that.
+2. CP4 (Biomes 6–7, Levels 51–70) on the CP3 pattern. Each batch draws its story panels with the approved ants (`src/ui/comicArt.ts`) and adds a look in `src/render/backdrop.ts`.
+3. CP5, CP6, then stage 11, the rest of stage 12, stage 13 (`docs/ROADMAP.md`).
 
 ## Key files & links
-- `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-048 last logged).
-- `ToUser/TODO.md` (C-07, R-09). Live: https://rainbowblurry-book.github.io/Ants/ · CI: https://github.com/rainbowblurry-book/Ants/actions
+- `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-055 last logged).
+- `ToUser/TODO.md` (C-07, L-10). Live: https://rainbowblurry-book.github.io/Ants/ · CI: https://github.com/rainbowblurry-book/Ants/actions
 
 ## Previous handoffs
+- seq 25 (2026-12-22): stages 9 and 10 live; the new ants going live for the phone check.
 - seq 24 (2026-12-22): stages 9 and 10 fixed, waiting for the merge OK.
 - seq 23 (2026-12-15): paused before the CP2 review.
 - seq 22 (2026-12-15): stage 8 CI green on desktop, stage 9 e2e running.

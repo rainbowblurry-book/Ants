@@ -36,7 +36,7 @@ export const WALL_MIN_X = 24;
 export const WALL_MAX_X = 936;
 /** Void bottom: feet below this y are knocked out (DR-026). */
 export const VOID_Y = 580;
-/** Water bottom: ticks in water before swimming back, and the search reach (DR-026). */
+/** Water (a puddle or the bottom band): ticks in water before swimming back, and the search reach (DR-026). */
 export const WATER_TICKS = 6;
 export const SWIM_REACH = 200;
 
@@ -444,8 +444,10 @@ function hazards(ant: Ant, grid: TerrainGrid, ev: AntStepEvents): void {
     ev.ko = 'void';
     return;
   }
-  if (grid.bottom !== 'water') return;
-  const inWater = ant.y >= grid.h || grid.materialAt(ant.x, ant.y - 1) === Material.WATER;
+  // A puddle (Biome 4) is WATER on any bottom; under a `water` bottom the band has no floor.
+  const inWater =
+    grid.materialAt(ant.x, ant.y - 1) === Material.WATER ||
+    (grid.bottom === 'water' && ant.y >= grid.h);
   ant.waterTicks = inWater ? ant.waterTicks + 1 : 0;
   if (ant.waterTicks < WATER_TICKS) return;
   // OVR-011: no dry ground within 200 px, so try the nearest anywhere.

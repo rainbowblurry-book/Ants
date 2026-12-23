@@ -5,7 +5,7 @@
  *   tutorial Dot card (DR-071: "no Dot card after L1 unless something is new"). The card's text
  *   is the DR-143 wind tip, the one Dot line the docs give about the wind gauge.
  * - A weapon's first level (DR-052, DR-072, DR-142): the weapon card at level start (Dewdrop at
- *   L4, Tunnel Grub at L14, Pill Roller at L24), then its Dot card, and a "New!" tag on its tray
+ *   L4, Tunnel Grub at L14, Pill Roller at L24, Mound Plop at L34), then its Dot card, and a "New!" tag on its tray
  *   slot until it is first picked (DR-124).
  * - "Retry with a hint" (J41, DR-104, DR-143): the level's `hint` as a turn-1 Dot card (the
  *   DR-143 general tip of the loss run when the level has none) and the suggested weapon
@@ -30,9 +30,9 @@ export const FIRST_LEVEL: Readonly<Partial<Record<WeaponId, number>>> = {
 
 /**
  * The weapons whose card shows at the start of their first level (DR-142: Dewdrop L4, Grub L14,
- * Roller L24; Plop L34 comes with Biome 4). Pollen's card is on the L10 Results instead.
+ * Roller L24, Plop L34). Pollen's card is on the L10 Results instead.
  */
-export const CARD_AT_START: readonly WeaponId[] = ['dewdrop', 'grub', 'roller'];
+export const CARD_AT_START: readonly WeaponId[] = ['dewdrop', 'grub', 'roller', 'plop'];
 
 /** The `unlocks` marks of what was seen (OVR-036's `tip.` prefix). */
 export const SEEN = {
@@ -44,7 +44,7 @@ export const SEEN = {
 /** The DR-143 tip on the wind (also the L1 tutorial card, see above). */
 export const WIND_TIP = 'results.tipWind';
 
-export type CampaignCard = 'teach' | 'hint' | 'dewdrop' | 'grub' | 'roller';
+export type CampaignCard = 'teach' | 'hint' | 'dewdrop' | 'grub' | 'roller' | 'plop';
 
 export interface CampaignLevel {
   id: number;
@@ -130,6 +130,6 @@ export function campaignPlan(i: CampaignInput): CampaignPlan {
   plan.gaugeRing = teach;
   if (teach && level.id === 1 && !seen(SEEN.teach)) plan.cards.push('teach');
   const w = plan.weaponCard;
-  if (w === 'dewdrop' || w === 'grub' || w === 'roller') plan.cards.push(w);
+  if (w === 'dewdrop' || w === 'grub' || w === 'roller' || w === 'plop') plan.cards.push(w);
   return plan;
 }

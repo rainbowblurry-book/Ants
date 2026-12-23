@@ -94,7 +94,7 @@ export interface HoldOptions {
   hit: Rect;
   icon?: string;
   label?: string;
-  /** Caption in the top-right corner (Hop and Flip costs, DR-122). */
+  /** Caption at the top (Hop and Flip costs, DR-122). */
   corner?: string;
   onDown: () => void;
   onUp?: () => void;
@@ -139,7 +139,9 @@ export class HoldButton extends Phaser.GameObjects.Container implements Ctl {
     const bandUp = -SHAPE.shadeBand.small / 2;
     if (o.icon) {
       const e = asset(o.icon);
-      this.glyph = scene.add.image(0, bandUp, e.atlas, e.frame).setDisplaySize(32, 32);
+      this.glyph = scene.add
+        .image(0, bandUp + (o.corner ? 9 : 0), e.atlas, e.frame)
+        .setDisplaySize(o.corner ? 28 : 32, o.corner ? 28 : 32);
       this.glyph.setTint(color.ink);
       this.box.face.add(this.glyph);
     }
@@ -158,8 +160,8 @@ export class HoldButton extends Phaser.GameObjects.Container implements Ctl {
       this.box.face.add(this.text);
     }
     if (o.corner) {
-      const c = bodyText(scene, v.w / 2 - 6, -v.h / 2 + 2, o.corner, 'caption', cssColor.ink);
-      c.setOrigin(1, 0).setFontSize(tokens.type.caption.size);
+      const c = bodyText(scene, 0, -v.h / 2 + 2, o.corner, 'caption', cssColor.ink);
+      c.setOrigin(0.5, 0).setFontSize(tokens.type.caption.size);
       this.box.face.add(c);
     }
     const zone = zoneFor(scene, o.hit);

@@ -1,0 +1,48 @@
+{
+  "id": 44,
+  "biome": 5,
+  "slot": "test",
+  "name": null,
+  "seed": 44,
+  "size": [960, 540],
+  "mask": "levels/044.mask",
+  "checksum": "698a000b",
+  "terrain": {
+    "kit": "garden",
+    "base": { "preset": "ridge", "baseY": 300, "amp": 22, "rough": 300 },
+    "stamps": [
+      { "id": "bed", "x": 370, "y": 236, "flip": false, "w": 130, "h": 46 },
+      { "id": "carrot", "x": 490, "y": 172, "flip": false, "w": 40, "h": 106 },
+      { "id": "bed", "x": 600, "y": 236, "flip": false, "w": 120, "h": 46 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 180 },
+    { "team": 0, "x": 270 },
+    { "team": 1, "x": 690 },
+    { "team": 1, "x": 765 },
+    { "team": 1, "x": 840 },
+    { "team": 1, "x": 908 }
+  ],
+  "rival": { "colony": "aphid-ranchers", "ai": 44 },
+  "wind": { "fields": [{ "type": "swirl", "magnitude": 3, "start": 6 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4, "pollen": 3, "grub": 3, "roller": 3, "plop": 4 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 10,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 Village Garden: the swirl, magnitude 3, turning 45° clockwise a turn; it starts at step 6 (OVR-051).",
+    "Test: a carrot on the ridge with a bed on each side; the first wind blows up."
+  ]
+}

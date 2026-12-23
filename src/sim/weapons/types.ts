@@ -84,6 +84,8 @@ export interface ClusterSpec {
   speedMul: number;
   /** Gravity × this for the pod and the pellets (flavour; 1 = normal). */
   gravityMul: number;
+  /** Restitution of the one bounce a pellet takes off the ground before it pops (pea); absent: none. */
+  bounce?: number;
 }
 
 /** The boss ant `ant` fires `spec` this turn. */
@@ -152,6 +154,8 @@ export interface PuffBody extends BodyBase {
   kind: 'puff';
   /** A boss cluster pellet (DR-037); absent for a Pollen puff. */
   cl?: ClusterSpec;
+  /** A bouncing pellet that has had its one bounce. */
+  bounced?: boolean;
 }
 export interface GrubBody extends BodyBase {
   kind: 'grub';

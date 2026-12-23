@@ -279,9 +279,12 @@ describe('ant art v2, Gate B: the complete set (R-09)', () => {
     }
   });
 
-  it('is in the atlas under the same keys, frames and origins (Gate C), and still unapproved', () => {
+  it('is in the atlas under the same keys, frames and origins (Gate C), and approved', () => {
     // Every ant frame is drawn from art/ants-v2, one source per frame, at the live sizes.
-    const v2 = SOURCES.filter((s) => s.src.startsWith('art/ants-v2/'));
+    // The comic's two close-ups are the same files at a bigger size (OVR-054).
+    const v2 = SOURCES.filter(
+      (s) => s.src.startsWith('art/ants-v2/') && !s.frame.startsWith('comic/'),
+    );
     expect(v2.map((s) => s.src.slice('art/ants-v2/'.length)).sort()).toEqual(
       [...art.keys()].sort(),
     );
@@ -305,7 +308,7 @@ describe('ant art v2, Gate B: the complete set (R-09)', () => {
     expect(createHash('sha256').update(JSON.stringify(ant)).digest('hex').slice(0, 16)).toBe(
       '79408ba7d3f646a1',
     );
-    // The owner approves the integrated result (D16); until then the flag stays false.
-    expect(ANT_ART_APPROVED).toBe(false);
+    // The owner approved the integrated result on a phone on 2026-12-23 (D16, DR-007b Status).
+    expect(ANT_ART_APPROVED).toBe(true);
   });
 });

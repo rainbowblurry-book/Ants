@@ -12,6 +12,9 @@
  * The Camp's smoke updraft is a DR-032 Column (src/sim/wind.ts `ColumnWind`) at an authored x:
  * it depends on the shot's x but not on the tick, so it too is the same whenever the bot fires.
  *
+ * The Trail's bell gust is a gust turn along the trail's own wind (`fixedSign`), and the Garden's
+ * swirl is a DR-032 field that turns 45° a turn (src/sim/wind.ts `SwirlWind`).
+ *
  * Every field here is constant within a turn (set at turn start, not by the
  * tick), so the bot's plan is exact whenever it fires (OVR-021).
  *
@@ -24,6 +27,7 @@ import {
   ColumnWind,
   CompositeWind,
   LevelWind,
+  SwirlWind,
   type Vec2,
   WIND_MAX_LEVEL,
   type WindField,
@@ -81,21 +85,25 @@ export class ScriptedWind implements WindField {
 export class GustWind implements WindField {
   readonly chancePct: number;
   readonly abs: number;
+  /** The gust always blows this way (The Trail's bell, along its wind); absent: either way. */
+  readonly sign: 1 | -1 | undefined;
   current = 0;
   nextLevel = 0;
   private lastTurn = -1;
 
-  constructor(chancePct: number, abs: number) {
+  constructor(chancePct: number, abs: number, sign?: 1 | -1) {
     if (!Number.isInteger(chancePct) || chancePct < 0 || chancePct > 100)
       throw new RangeError('GustWind: chancePct must be 0..100');
     if (!Number.isInteger(abs) || abs < 0 || abs > WIND_MAX_LEVEL)
       throw new RangeError('GustWind: abs must be 0..5');
     this.chancePct = chancePct;
     this.abs = abs;
+    this.sign = sign;
   }
 
   private roll(rng: Rng): number {
     if (rng.int(0, 99) >= this.chancePct) return 0;
+    if (this.sign) return this.sign * this.abs;
     return rng.int(0, 1) === 0 ? -this.abs : this.abs;
   }
 
@@ -111,7 +119,13 @@ export class GustWind implements WindField {
   }
 
   gauge(): WindGauge {
-    return { level: this.current, vertical: 0, gust: this.current !== 0, next: this.nextLevel };
+    return {
+      level: this.current,
+      vertical: 0,
+      gust: this.current !== 0,
+      next: this.nextLevel,
+      nextGust: this.nextLevel !== 0,
+    };
   }
 }
 
@@ -177,7 +191,8 @@ export function columnFields(spec: LevelWindSpec): ColumnWind[] {
 
 function field(f: WindFieldSpec): WindField {
   if (f.type === 'script') return new ScriptedWind(f.levels, f.thenAbs);
-  if (f.type === 'gust') return new GustWind(f.chancePct, f.abs);
+  if (f.type === 'gust') return new GustWind(f.chancePct, f.abs, f.fixedSign);
+  if (f.type === 'swirl') return new SwirlWind({ magnitude: f.magnitude, start: f.start });
   if (f.type === 'column') return column(f);
   return new LevelWind({
     maxAbs: f.max,
@@ -202,6 +217,7 @@ export function maxWindAbs(spec: LevelWindSpec): number {
   for (const f of spec.fields) {
     if (f.type === 'level') sum += f.max;
     else if (f.type === 'gust') sum += f.abs;
+    else if (f.type === 'swirl') sum += f.magnitude;
     // A Column pulls up or down only: no horizontal level.
     else if (f.type === 'column') continue;
     else sum += Math.max(f.thenAbs, ...f.levels.map((v) => (v < 0 ? -v : v)));

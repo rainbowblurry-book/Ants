@@ -8,13 +8,14 @@
  *   favicon.svg, favicon-32.png
  *
  * Colours come from theme.json, the art is the blue-cap ant face of
- * art/ants/face-cocky.svg. No colour literal lives here (DR-088). There is no
+ * art/ants-v2/face-cocky.svg. No colour literal lives here (DR-088). There is no
  * service worker yet (stage 13). Run with `node tools/gen-pwa.ts`.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
+import { resolveAntV2 } from './draw-ants-v2.ts';
 import { loadTheme, resolveSemanticColors, type ThemeJson } from './gen-theme.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -89,7 +90,7 @@ export function buildManifest(theme: ThemeJson, scope: string = DEFAULT_SCOPE): 
 
 /** Everything inside the face's own 100 viewBox, with theme tokens still as var(--x). */
 function faceInner(): string {
-  const svg = readFileSync(join(root, 'art/ants/face-cocky.svg'), 'utf8')
+  const svg = resolveAntV2(readFileSync(join(root, 'art/ants-v2/face-cocky.svg'), 'utf8'))
     .replace(/<!--[\s\S]*?-->/g, '')
     .trim();
   const m = /<svg[^>]*>([\s\S]*)<\/svg>/.exec(svg);

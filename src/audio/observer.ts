@@ -7,6 +7,7 @@
 import type { Ant } from '../sim/movement';
 import type { MatchEvent } from '../sim/turn';
 import type { ShotEvent } from '../sim/weapons/types';
+import type { WindField } from '../sim/wind';
 import type { SfxName } from './sfx';
 import { cueSfx, fireSfx } from './sfx';
 import type { IntRng, VoiceKind } from './voice';
@@ -30,6 +31,9 @@ export interface MatchLike {
   streams: { cosmetic: IntRng };
   /** The Move/Aim clock in ticks, or null when the match has none (Practice). */
   turns: { timerLeft: number | null };
+  tick?: number;
+  /** Its gauge tells a gust turn one turn ahead (DR-032). */
+  world?: { wind: Pick<WindField, 'gauge'> };
 }
 
 export interface ObserveOptions {
@@ -37,6 +41,8 @@ export interface ObserveOptions {
   solo: boolean;
   /** The human's team in single player. */
   humanTeam: number;
+  /** What is heard the turn before a gust turn: The Trail's bell, the Porch door's creak. */
+  gustCue?: SfxName;
 }
 
 /** The turn clock ticks from this many seconds left (DR-127). */
@@ -76,6 +82,7 @@ export class MatchObserver {
     for (; this.eventIndex < m.events.length; this.eventIndex++) {
       const e = m.events[this.eventIndex] as MatchEvent;
       this.onMatchEvent(e, rng);
+      if (e.kind === 'phase' && e.phase === 'turnStart') this.onGustAhead(m);
     }
     // A new live shot is a FIRE.
     if (m.shot && m.shot !== this.lastShot) this.sink.sfx(fireSfx(m.shot.weapon));
@@ -135,6 +142,12 @@ export class MatchObserver {
       default:
         break;
     }
+  }
+
+  /** DR-032: the bell (or the door) sounds the turn before the gust. */
+  private onGustAhead(m: MatchLike): void {
+    if (this.opt.gustCue && m.world?.wind.gauge(m.tick ?? 0).nextGust)
+      this.sink.sfx(this.opt.gustCue);
   }
 
   private eep(rng: IntRng): void {

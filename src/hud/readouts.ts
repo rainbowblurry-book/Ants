@@ -12,6 +12,7 @@ import { type Rect, worldOffset } from '../ui/layout';
 import { motionMs, reducedMotion } from '../ui/motion';
 import { BitmapLabel, bodyFit, bodyText } from '../ui/text';
 import { type ColorToken, color, cssColor, cssOnColor, onColor, tokens } from '../ui/theme';
+import { windAngle } from './windChips';
 
 const teamFill = (team: number): ColorToken => (team === 0 ? 'team-a' : 'team-b');
 const teamShade = (team: number): ColorToken => (team === 0 ? 'team-a-shade' : 'team-b-shade');
@@ -455,6 +456,8 @@ export class WindChip extends Phaser.GameObjects.Container {
   private calm: Phaser.GameObjects.Text;
   private box: JellyBox;
   private level = Number.NaN;
+  private vertical = 0;
+  private gust = false;
   private phase = { t: 0 };
   private drift: Phaser.Tweens.Tween | null = null;
   private readonly lane: { x0: number; w: number; y: number };
@@ -535,10 +538,14 @@ export class WindChip extends Phaser.GameObjects.Container {
   private syncLive(): void {
     const lv = this.level;
     const ghost = this.ghostLevel !== null && this.ghostLevel !== 0;
-    const calm = lv === 0;
+    // A swirl that blows straight up or down is no calm: its size shows, without a sign (the sign
+    // means left or right), and the chevrons point up or down.
+    const angle = windAngle(lv, this.vertical);
+    const calm = angle === null;
     this.calm.setVisible(calm && !ghost);
-    this.num.setVisible(!calm || ghost).setText(lv > 0 ? `+${lv}` : calm ? '0' : `−${-lv}`);
-    for (const img of this.chevrons) img.setVisible(!calm && !ghost).setFlipX(lv < 0);
+    const text = lv > 0 ? `+${lv}` : lv < 0 ? `−${-lv}` : String(Math.abs(this.vertical));
+    this.num.setVisible(!calm || ghost).setText(text);
+    for (const img of this.chevrons) img.setVisible(!calm && !ghost).setAngle(angle ?? 0);
   }
 
   /** Places the chevrons along the lane for a phase 0..1, fading at both ends. */
@@ -552,16 +559,43 @@ export class WindChip extends Phaser.GameObjects.Container {
     });
   }
 
-  show(level: number): void {
+  /** DR-125: a gust shakes ±2 px for 600 ms (6 x 100). */
+  private shake(): void {
+    if (reducedMotion()) return;
+    this.scene.tweens.killTweensOf(this.box.face);
+    const x = this.box.face.x;
+    this.scene.tweens.add({
+      targets: this.box.face,
+      x: { from: x - 2, to: x + 2 },
+      duration: 50,
+      yoyo: true,
+      repeat: 5,
+      onComplete: () => this.box.face.setX(x),
+    });
+  }
+
+  /** `vertical` is the wind's up (+) or down (−) level; a gust turn shakes the chevrons (DR-125). */
+  show(level: number, vertical = 0, gust = false): void {
     const lv = Math.round(level);
-    if (lv === this.level) return;
+    const up = Math.round(vertical);
+    if (gust !== this.gust) {
+      this.gust = gust;
+      if (gust) this.shake();
+    }
+    if (lv === this.level && up === this.vertical) return;
     const first = Number.isNaN(this.level);
     this.level = lv;
+    this.vertical = up;
     const side = Math.sign(lv);
     this.syncLive();
     this.drift?.stop();
     this.drift = null;
     this.phase.t = 0;
+    // Straight up or down: the chevrons stand in the lane.
+    if (side === 0) {
+      this.phase.t = 1 / 6;
+      this.place(1);
+    }
     if (side !== 0) {
       this.place(side);
       if (!reducedMotion()) {
@@ -584,16 +618,21 @@ export class WindChip extends Phaser.GameObjects.Container {
 /**
  * A chip of the effects row: plain text, or a boss chip (DR-126): `next` is the dashed plum
  * outline with a clock (a cued trick, from the TurnEnd card until it fires), `solid` the trick
- * in force with its rounds left. `updraft` is a solid chip led by the updraft icon (DR-125).
+ * in force with its rounds left. `updraft` is a solid chip led by the updraft icon, `gust` one led
+ * by a bolt, `up` / `down` one led by `n` stacked chevrons (DR-125).
  */
-export type EffectChip = string | { text: string; style: 'next' | 'solid' | 'updraft' };
+export type EffectChip =
+  | string
+  | { text: string; style: 'next' | 'solid' | 'updraft' | 'gust' }
+  | { text: string; style: 'up' | 'down'; n: number };
 
 function chipText(c: EffectChip): string {
   return typeof c === 'string' ? c : c.text;
 }
 
 function chipKey(c: EffectChip): string {
-  return typeof c === 'string' ? c : `${c.style}:${c.text}`;
+  if (typeof c === 'string') return c;
+  return 'n' in c ? `${c.style}:${c.text} ${c.n}` : `${c.style}:${c.text}`;
 }
 
 /** Dashes along a rounded rect's straight edges (corners left open), for the Next chip. */
@@ -667,13 +706,27 @@ export class EffectsRow extends Phaser.GameObjects.Container {
         this.add([g, label]);
       } else {
         const chip = new Panel(this.scene, r, tokens.shadowY.sm);
-        const icon = typeof c !== 'string' && c.style === 'updraft';
+        const icon = typeof c !== 'string' && c.style !== 'solid' ? c.style : null;
         const x = icon ? ICON / 2 : 0;
         const label = bodyText(this.scene, x, -1, chipText(c), 'body', cssOnColor.panel);
         label.setOrigin(0.5, 0.5);
         chip.face.add(label);
-        if (icon) {
-          const g = image(this.scene, 16 + 10 - w / 2, -1, 'ui.icon.updraft');
+        if (icon === 'up' || icon === 'down') {
+          const g = this.scene.add.graphics().lineStyle(4, color.ink, 1);
+          const n = typeof c !== 'string' && 'n' in c ? Math.min(3, c.n) : 1;
+          const dy = icon === 'up' ? -6 : 6;
+          for (let k = 0; k < n; k++) {
+            const y = (k - (n - 1) / 2) * 8 - dy / 2;
+            g.lineBetween(-8, y, 0, y + dy).lineBetween(0, y + dy, 8, y);
+          }
+          chip.face.add(g.setPosition(16 + 10 - w / 2, -1));
+        } else if (icon) {
+          const g = image(
+            this.scene,
+            16 + 10 - w / 2,
+            -1,
+            icon === 'gust' ? 'ui.icon.bolt' : 'ui.icon.updraft',
+          );
           g.setTint(color.ink).setDisplaySize(24, 24);
           chip.face.add(g);
         }

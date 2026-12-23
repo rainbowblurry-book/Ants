@@ -1,7 +1,7 @@
 /**
  * The boss loop (src/sim/boss.ts; DR-053, DR-037, DR-126, PLAN §7, HANDOFF stage 9):
  * the telegraph shows one full turn before the trick, the trick sets the wind, the cluster
- * fires, phase 2 refills the escorts, the table holds bosses 1–3, Level 10 plays it, the bot
+ * fires, phase 2 refills the escorts, the table holds bosses 1–5, Level 10 plays it, the bot
  * plays boss turns, and a boss match replays exactly.
  */
 import { describe, expect, it } from 'vitest';
@@ -22,7 +22,14 @@ import { Match, type MatchConfig } from '../src/sim/match.ts';
 import { createAnt } from '../src/sim/movement.ts';
 import { WIND_K } from '../src/sim/physics.ts';
 import { runLog } from '../src/sim/replay.ts';
-import { ColumnWind, CompositeWind, LevelWind, type WindField } from '../src/sim/wind.ts';
+import {
+  ColumnWind,
+  CompositeWind,
+  LevelWind,
+  SwirlWind,
+  type WindField,
+  type WindGauge,
+} from '../src/sim/wind.ts';
 import { eventsOf, flatGrid, GROUND_Y, plentyAmmo } from '../tools/match-fixture.ts';
 
 type Ev<K extends string> = Extract<Match['events'][number], { kind: K }>;
@@ -263,6 +270,79 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     expect(seen[0]?.ax).toBe(level.current * WIND_K);
   });
 
+  it('Rancher Rosa ties the weather vane: the swirl stands still, no up or down, told a turn ahead', () => {
+    const m = new Match(
+      bossConfig('boss.biome5', { wind: new SwirlWind({ magnitude: 3, start: 1 }) }),
+    );
+    const rows: { turn: number; g: WindGauge; a: { x: number; y: number }; on: boolean }[] = [];
+    const record = (mm: Match) =>
+      rows.push({
+        turn: mm.turns.turn,
+        g: mm.world.wind.gauge(mm.tick),
+        a: mm.world.wind.accel(480, 300, mm.tick),
+        on: mm.boss?.active != null,
+      });
+    play(m, 1, record);
+    for (let i = 0; i < 600; i++) {
+      m.step();
+      record(m);
+    }
+    const trick = eventsOf(m, 'bossTrick')[0] as Ev<'bossTrick'>;
+    const on = rows.filter((r) => r.on);
+    expect(on.length).toBeGreaterThan(60);
+    for (const r of on) {
+      expect([r.g.level, r.g.vertical]).toEqual([-4, 0]);
+      expect(r.a).toEqual({ x: -4 * WIND_K, y: 0 });
+    }
+    const before = rows.filter((r) => r.turn === trick.turn - 1).at(-1);
+    expect([before?.g.next, before?.g.nextVertical]).toEqual([-4, 0]);
+    // The swirl itself blew up or down on other turns.
+    expect(rows.some((r) => !r.on && r.g.vertical !== 0 && r.a.y !== 0)).toBe(true);
+  });
+
+  it('peas bounce once at half the speed, then pop; gravel pops on the first hit (DR-037)', () => {
+    const shoot = (id: BossId) => {
+      const m = new Match(bossConfig(id, { escorts: 0 }));
+      while (!(m.phase === 'aim' && m.boss?.current === 'cluster')) m.step();
+      m.push({ kind: 'fire', weapon: 'seed', angleDeci: 600, powerMille: 500 });
+      while (m.shot === null) m.step();
+      const vy: number[] = [];
+      let last = Number.NaN;
+      let hash = 0;
+      while (m.shot !== null) {
+        const b = m.shot.bodies.find((x) => x.kind === 'puff') as
+          | { p: { vy: number }; bounced?: boolean }
+          | undefined;
+        if (b?.bounced && Number.isNaN(vy[1] ?? Number.NaN)) {
+          vy.push(last, b.p.vy);
+          // The bounce is sim state: it is in the replay hash.
+          const h = m.stateHash();
+          b.bounced = false;
+          hash = h === m.stateHash() ? 0 : 1;
+          b.bounced = true;
+        }
+        if (b) last = b.p.vy;
+        m.step();
+      }
+      const ev = (m.shots.at(-1) as NonNullable<Match['shot']>).events;
+      return {
+        bounces: ev.filter((e) => e.kind === 'bounce').length,
+        blasts: ev.filter((e) => e.kind === 'blast').length,
+        vy,
+        hash,
+      };
+    };
+    const pea = shoot('boss.biome5');
+    expect(pea.blasts).toBe(6);
+    expect(pea.bounces).toBeGreaterThan(0);
+    expect(pea.bounces).toBeLessThanOrEqual(6);
+    // Flat ground: half of the falling speed comes back up.
+    expect((pea.vy[1] as number) / (pea.vy[0] as number)).toBeCloseTo(-0.5, 1);
+    expect(pea.hash).toBe(1);
+    const gravel = shoot('boss.biome4');
+    expect([gravel.blasts, gravel.bounces]).toEqual([6, 0]);
+  });
+
   it('a boss knocked out with a trick cued takes the warning with it (no stale Next chip)', () => {
     const m = new Match(bossConfig('boss.biome1'));
     const fight = m.boss as NonNullable<Match['boss']>;
@@ -330,6 +410,10 @@ describe('boss rules a player relies on (CP2 review)', () => {
     ['boss.biome3', 2],
     ['boss.biome3', 1],
     ['boss.biome3', 0],
+    ['boss.biome4', 2],
+    ['boss.biome4', 0],
+    ['boss.biome5', 2],
+    ['boss.biome5', 0],
   ] as const) {
     it(`${id}, ${escorts} escorts: the chips count the turns that really come`, () => {
       const m = new Match({
@@ -473,7 +557,7 @@ describe('boss state is sim state (DR-011, DR-047)', () => {
 });
 
 describe('boss table (DR-053, DR-037, PLAN §7)', () => {
-  it('holds bosses 1–3 with the docs numbers', () => {
+  it('holds bosses 1–5 with the docs numbers', () => {
     const rows = BOSS_IDS.map((id) => {
       const d = bossDef(id) as NonNullable<ReturnType<typeof bossDef>>;
       return [
@@ -488,8 +572,10 @@ describe('boss table (DR-053, DR-037, PLAN §7)', () => {
       [300, 1, 1, 3, 1],
       [330, 1, 1, 3, 2],
       [360, 2, 2, 2, 2],
+      [390, 2, 2, 5, 1],
+      [420, 2, 2, 4, 2],
     ]);
-    expect(BOSS_IDS.map((id) => bossDef(id)?.level)).toEqual([10, 20, 30]);
+    expect(BOSS_IDS.map((id) => bossDef(id)?.level)).toEqual([10, 20, 30, 40, 50]);
     expect(bossDef('boss.biome1')?.cluster).toEqual({
       count: 5,
       dmg: 8,
@@ -502,6 +588,28 @@ describe('boss table (DR-053, DR-037, PLAN §7)', () => {
     expect(bossDef('boss.biome2')?.cluster.windFactor).toBeCloseTo(0.96, 12);
     expect(bossDef('boss.biome3')?.cluster).toMatchObject({ count: 5, dmg: 9, gravityMul: 0.6 });
     expect(bossDef('boss.biome3')?.phases[1]).toMatchObject({ fromHp: 180, refill: true });
+    expect(bossDef('boss.biome4')?.cluster).toEqual({
+      count: 6,
+      dmg: 9,
+      r: 20,
+      windFactor: 0.4,
+      speedMul: 0.7,
+      gravityMul: 1.2,
+    });
+    expect(bossDef('boss.biome5')?.cluster).toEqual({
+      count: 6,
+      dmg: 10,
+      r: 20,
+      windFactor: 0.8,
+      speedMul: 0.7,
+      gravityMul: 1,
+      bounce: 0.5,
+    });
+    // Phase 2: Gravel's gust is at DR-032's cap already, Rosa's vane goes to 5.
+    expect(bossDef('boss.biome4')?.phases[1]).toMatchObject({ fromHp: 195, refill: true });
+    expect(bossDef('boss.biome5')?.phases[1]?.trick.strength).toBe(5);
+    const g = bossDef('boss.biome4')?.phases[1]?.trick;
+    expect(trickValue(g as NonNullable<typeof g>, -1, 4).level).toBe(-5);
     expect(bossDef('boss.nope')).toBeNull();
   });
 

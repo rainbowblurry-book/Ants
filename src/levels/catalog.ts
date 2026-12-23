@@ -1,6 +1,6 @@
 /**
- * Which level files exist: Level 0's two parts, Biome 1 (L1–L10, stage 8), and The Clearing and
- * The Camp (L11–L30, stage 9 batch 1).
+ * Which level files exist: Level 0's two parts, Biome 1 (L1–L10, stage 8), The Clearing and
+ * The Camp (L11–L30, stage 9 batch 1), The Trail and Village Garden (L31–L50, batch 2).
  *
  * Files live in `public/levels/<key>.json` and `<key>.mask`, so the game
  * fetches them with the Phaser loader (Preload) and the Node tools and tests
@@ -20,8 +20,8 @@ export function levelKey(id: number, part?: Level0Part): string {
   return part ? `${n}-${part}` : n;
 }
 
-/** Campaign levels with a level file (L1 to L30: Biomes 1 to 3). */
-export const CAMPAIGN_FILES = 30;
+/** Campaign levels with a level file (L1 to L50: Biomes 1 to 5). */
+export const CAMPAIGN_FILES = 50;
 
 export const LEVEL_KEYS: readonly string[] = [
   levelKey(0, 'practice'),

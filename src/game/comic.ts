@@ -1,7 +1,7 @@
 /**
  * The comics (DR-110 to DR-112, STORY.md "Comic panels"). Pure: no Phaser.
  *
- * Biomes 1 to 3 (Jungle Home, The Clearing, The Camp) are written; Biomes 4 to 10 come with
+ * Biomes 1 to 5 (Jungle Home to Village Garden) are written; Biomes 6 to 10 come with
  * their levels in later stage 9 batches. `comicFor(levelId)` is the hook the flow calls: it returns the comic that plays
  * before a level, which is the biome's first level (UI.md §3), or null. The panels' text
  * is in en.json under `comic.<biome>.<panel>.caption` and `.bubble` (STORY wording, exact).
@@ -10,7 +10,7 @@ import type { StringKey } from '../i18n/index.ts';
 
 export type ComicMode = 'first' | 'replay' | 'epilogue';
 
-/** The stand-in scene a panel draws (vector shapes, not final art, DR-111). */
+/** The scene a panel draws (src/ui/comicArt.ts). */
 export type ComicScene =
   | 'b1p1'
   | 'b1p2'
@@ -21,7 +21,13 @@ export type ComicScene =
   | 'b2p4'
   | 'b3p1'
   | 'b3p2'
-  | 'b3p3';
+  | 'b3p3'
+  | 'b4p1'
+  | 'b4p2'
+  | 'b4p3'
+  | 'b5p1'
+  | 'b5p2'
+  | 'b5p3';
 
 export interface ComicBubble {
   text: StringKey;
@@ -32,7 +38,8 @@ export interface ComicBubble {
 
 export interface ComicPanel {
   scene: ComicScene;
-  caption: StringKey;
+  /** Absent where STORY gives the panel only a bubble (Biome 4, panel 3). */
+  caption?: StringKey;
   /** The caption sits bottom-right by default (DR-112). */
   captionSide: 'right' | 'left';
   bubble?: ComicBubble;
@@ -51,7 +58,7 @@ const BIOME_1: ComicDef = {
       scene: 'b1p2',
       caption: 'comic.1.2.caption',
       captionSide: 'right',
-      bubble: { text: 'comic.1.2.bubble', tipX: 205, tipY: 206 },
+      bubble: { text: 'comic.1.2.bubble', tipX: 201, tipY: 188 },
     },
     { scene: 'b1p3', caption: 'comic.1.3.caption', captionSide: 'left' },
   ],
@@ -66,7 +73,7 @@ const BIOME_2: ComicDef = {
       caption: 'comic.2.1.caption',
       captionSide: 'right',
       // Bruno, tiny at the bottom left.
-      bubble: { text: 'comic.2.1.bubble', tipX: 208, tipY: 274 },
+      bubble: { text: 'comic.2.1.bubble', tipX: 214, tipY: 258 },
     },
     { scene: 'b2p2', caption: 'comic.2.2.caption', captionSide: 'left' },
     { scene: 'b2p3', caption: 'comic.2.3.caption', captionSide: 'right' },
@@ -75,7 +82,7 @@ const BIOME_2: ComicDef = {
       caption: 'comic.2.4.caption',
       captionSide: 'right',
       // Pip answers from the left.
-      bubble: { text: 'comic.2.4.bubble', tipX: 256, tipY: 225 },
+      bubble: { text: 'comic.2.4.bubble', tipX: 231, tipY: 190 },
     },
   ],
 };
@@ -91,12 +98,43 @@ const BIOME_3: ComicDef = {
       caption: 'comic.3.3.caption',
       captionSide: 'right',
       // Bruno, in the air over the tent.
-      bubble: { text: 'comic.3.3.bubble', tipX: 367, tipY: 154 },
+      bubble: { text: 'comic.3.3.bubble', tipX: 358, tipY: 128 },
     },
   ],
 };
 
-const COMICS: Readonly<Record<number, ComicDef>> = { 1: BIOME_1, 2: BIOME_2, 3: BIOME_3 };
+/** STORY "Biome 4 · The Trail": the pot in the bike basket, Bruno's puddle, Sergeant Gravel. */
+const BIOME_4: ComicDef = {
+  biome: 4,
+  panels: [
+    { scene: 'b4p1', caption: 'comic.4.1.caption', captionSide: 'left' },
+    { scene: 'b4p2', caption: 'comic.4.2.caption', captionSide: 'right' },
+    {
+      scene: 'b4p3',
+      captionSide: 'right',
+      // Sergeant Gravel, in front of his Pebble Punchers.
+      bubble: { text: 'comic.4.3.bubble', tipX: 470, tipY: 168 },
+    },
+  ],
+};
+
+/** STORY "Biome 5 · Village Garden": the watering can, the Aphid Ranchers, the sunflowers. */
+const BIOME_5: ComicDef = {
+  biome: 5,
+  panels: [
+    { scene: 'b5p1', caption: 'comic.5.1.caption', captionSide: 'right' },
+    { scene: 'b5p2', caption: 'comic.5.2.caption', captionSide: 'left' },
+    { scene: 'b5p3', caption: 'comic.5.3.caption', captionSide: 'right' },
+  ],
+};
+
+const COMICS: Readonly<Record<number, ComicDef>> = {
+  1: BIOME_1,
+  2: BIOME_2,
+  3: BIOME_3,
+  4: BIOME_4,
+  5: BIOME_5,
+};
 
 /** The comic of a biome, or null while its panels are not written. */
 export function comicDef(biome: number): ComicDef | null {

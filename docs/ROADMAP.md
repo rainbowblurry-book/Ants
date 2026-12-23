@@ -61,7 +61,7 @@ Stage 7 is half done:
 - **Q-03 A:** Dewdrop uses the BOUNCY material bounce (0.85).
 - **Q-17 B:** no double-tap; the find-ant button and the C key stay.
 - **D16 stays a visible gate:**
-  - `ANT_ART_APPROVED = false` until you approve it on a page.
+  - Done: you approved the ants on 2026-12-23 (`ANT_ART_APPROVED = true`).
   - v1.0.0 is not tagged without it.
   - I never claim your approval or a real-device test.
 - **M2:** publish the playtest checklist and keep building; findings get folded in when they come.
@@ -119,6 +119,7 @@ Each checkpoint ends with the **gate routine**:
   - Playwright plays L1 to a win and sees a reward. 6-lens review.
   - You push tag `m2-campaign`. The M2 playtest checklist (including the carried-over T09, T13, T14, T16–T21) is non-blocking.
 - **CP2 — stage 9 batch 1:** the boss loop, HARD (`src/sim/boss.ts`, telegraph HUD, the headless test "telegraph one full turn before the trick"), plus biomes 2–3.
+- **Deviation (2026-12-23, the owner's comment):** the story-panel art and a simple battle backdrop moved from CP9 to CP3 (OVR-054, OVR-055). From now on each batch draws its panels with the approved ants and brings its own backdrop.
 - **CP3–CP5 — stage 9 batches 2–4:** biomes 4–5, 6–7 and 8–9. Each has its kit, 20 levels, boss, comic, stickers and rewards. The validator and ai-cap pass, and each boss screenshot is saved.
 - **CP6 — stage 9 batch 5:** biome 10, Queen Gloria in 3 phases, the epilogue and The End, and the 10 two-player arenas plus Random. Then a 6-lens review.
 - **CP7 — stage 10, audio:** the WebAudio synth, biome motifs and boss variant, and ant blips. No sound before the first tap; mute and volume persist; Pause ducks to 25%.

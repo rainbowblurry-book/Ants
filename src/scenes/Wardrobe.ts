@@ -10,23 +10,27 @@
  * STAND-INS: trinket, dance and weapon art are simple shapes (src/ui/standins.ts); the trinket sits
  * at a fixed spot just outside the sprite (real per-frame anchors come with the ant art, DR-162);
  * the strip is `move-fill` green (the docs' leaf-400 is not a semantic colour), so its "In battle"
- * label is panel text on an ink tag: neither ink nor white text passes on that green (J29). Not built: the
- * vertical drag scroll of the item area (all items fit while there are 4 trinkets and 2 dances),
- * and the "new" dot on items.
+ * label is panel text on an ink tag: neither ink nor white text passes on that green (J29). The item
+ * area is paged when its items do not fit (OVR-053, in place of the docs' drag scroll). Not built:
+ * the "new" dot on items.
  */
 import type * as Phaser from 'phaser';
 import { SCENE } from '../game/flow';
 import {
+  DANCE_ROWS,
   DANCES,
   danceRowBand,
   equipDance,
   equipTrinket,
   goldId,
   isGoldId,
+  itemPage,
   owns,
   ownsGold,
+  PAGER_Y,
   plainId,
   sourceLevel,
+  TRINKET_CELLS,
   TRINKETS,
   tabWidths,
   WARDROBE_SLOTS,
@@ -67,6 +71,8 @@ export class Wardrobe extends MenuScene {
   protected readonly bg: ColorToken = 'ink-soft';
   private ant = 0;
   private tab: Tab = 'trinket';
+  /** The item page of the open tab. */
+  private page = 0;
   private dyn: Phaser.GameObjects.GameObject[] = [];
   private hero: Phaser.GameObjects.Image | null = null;
   private side: Phaser.GameObjects.Image | null = null;
@@ -79,6 +85,7 @@ export class Wardrobe extends MenuScene {
   protected build(): void {
     this.ant = 0;
     this.tab = 'trinket';
+    this.page = 0;
     this.dyn = [];
     this.hero = null;
     this.side = null;
@@ -261,6 +268,7 @@ export class Wardrobe extends MenuScene {
         '',
         this.tab === id ? 'primary' : 'secondary',
         () => {
+          if (this.tab !== id) this.page = 0;
           this.tab = id;
           this.refresh();
         },
@@ -295,11 +303,31 @@ export class Wardrobe extends MenuScene {
     return lvl > 0 ? t('source.clear', { n: lvl }) : t('source.preview');
   }
 
+  /** The pager under a paged item area: back, "1 / 2", on (OVR-053). */
+  private buildPager(page: number, pages: number): void {
+    this.facts.page = page;
+    this.facts.pages = pages;
+    if (pages <= 1) return;
+    const go = (d: number) => () => {
+      this.page = (page + d + pages) % pages;
+      this.refresh();
+    };
+    const at = (x: number) => ({ x, y: PAGER_Y, w: 96, h: 64 });
+    this.keep(this.iconButton('page-prev', at(OPT.x + 12), 'ui.icon.chevron-l', go(-1)));
+    this.keep(this.iconButton('page-next', at(OPT.x + OPT.w - 108), 'ui.icon.chevron-r', go(1)));
+    const l = new BitmapLabel(this, OPT.x + OPT.w / 2, PAGER_Y + 30, '', 'label', color.ink);
+    l.setTextOrigin(0.5, 0.5);
+    l.fitTo(t('wardrobe.pageOf', { n: page + 1, max: pages }), 96);
+    this.keep(l);
+  }
+
   private buildTrinkets(): void {
     const w = this.slot();
     const worn = w.trinket ? plainId(w.trinket) : null;
     const cells: (string | null)[] = [null, ...TRINKETS.map((x) => x.id)];
-    cells.forEach((id, i) => {
+    const pg = itemPage(cells.length, this.page, TRINKET_CELLS.whole, TRINKET_CELLS.paged);
+    this.buildPager(pg.page, pg.pages);
+    cells.slice(pg.from, pg.to).forEach((id, i) => {
       const col = i % 4;
       const row = Math.floor(i / 4);
       const rect = { x: OPT.x + 8 + col * 80, y: 168 + row * 80, w: 72, h: 72 };
@@ -331,8 +359,10 @@ export class Wardrobe extends MenuScene {
   private buildDances(): void {
     const w = this.slot();
     const rows: (string | null)[] = [null, ...DANCES.map((d) => d.id)];
-    rows.forEach((id, i) => {
-      const band = danceRowBand(i, rows.length);
+    const pg = itemPage(rows.length, this.page, DANCE_ROWS.whole, DANCE_ROWS.paged);
+    this.buildPager(pg.page, pg.pages);
+    rows.slice(pg.from, pg.to).forEach((id, i) => {
+      const band = danceRowBand(i, pg.to - pg.from, pg.pages > 1);
       const rect = { x: OPT.x + 12, y: band.y, w: DANCE_ROW.w, h: band.h };
       const cid = id === null ? 'dance-none' : `dance-${id.slice('dance.'.length)}`;
       const have = id === null || owns(this.save, id);

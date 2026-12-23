@@ -1,0 +1,47 @@
+{
+  "id": 42,
+  "biome": 5,
+  "slot": "teach",
+  "name": null,
+  "seed": 42,
+  "size": [960, 540],
+  "mask": "levels/042.mask",
+  "checksum": "b23f1106",
+  "terrain": {
+    "kit": "garden",
+    "base": { "preset": "flat", "baseY": 290, "amp": 18, "rough": 300 },
+    "stamps": [
+      { "id": "radish", "x": 380, "y": 220, "flip": false, "w": 70, "h": 70 },
+      { "id": "bed", "x": 510, "y": 226, "flip": false, "w": 170, "h": 62 },
+      { "id": "carrot", "x": 640, "y": 190, "flip": false, "w": 36, "h": 100 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 180 },
+    { "team": 0, "x": 270 },
+    { "team": 1, "x": 740 },
+    { "team": 1, "x": 825 },
+    { "team": 1, "x": 905 }
+  ],
+  "rival": { "colony": "aphid-ranchers", "ai": 42 },
+  "wind": { "fields": [{ "type": "swirl", "magnitude": 3, "start": 2 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 5, "pollen": 3, "grub": 3, "roller": 4, "plop": 5 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 8,
+  "timer": 60,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 Village Garden: the swirl, magnitude 3, turning 45° clockwise a turn; it starts at step 2 (OVR-051).",
+    "Teach: a radish, a bed and a carrot; the first wind blows down."
+  ]
+}

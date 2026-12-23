@@ -2,13 +2,13 @@
  * Level select (UI.md §4.3, DR-100 to DR-105, J36, J37, J41): a header with the pager, a
  * two-row path of ten nodes, a left strip, the Level 0 sign and the info card.
  *
- * Built levels (`BUILT_LEVELS`, src/game/campaign.ts): Biomes 1 to 3 (L1 to L30, stage 9); the
- * pages of Biomes 4 to 10 are viewable and locked. Level 0
+ * Built levels (`BUILT_LEVELS`, src/game/campaign.ts): Biomes 1 to 5 (L1 to L50, stage 9); the
+ * pages of Biomes 6 to 10 are viewable and locked. Level 0
  * (stage 8, DR-150): the sign shows its states (new: a wiggle and a bobbing arrow; Part 1 done:
  * a check; Preview tried: the reward badge; a saved Preview match: a raspberry dot) and its card
  * offers Practice (straight to Battle, never the comic), the Level 70 Preview (the DR-153 intro
  * card first) and, on a new save, "Skip to Level 1". Stage 8 (rewards): the left strip opens the
- * Wardrobe, the Sticker album and the Story comic replay (Biomes 1 to 3 so far).
+ * Wardrobe, the Sticker album and the Story comic replay (Biomes 1 to 5 so far).
  * Level names, taglines and hints are level data (stage 8): the card shows "Level N".
  */
 import * as Phaser from 'phaser';
@@ -101,7 +101,8 @@ export class LevelSelect extends MenuScene {
     const save = this.svc.save;
     this.host.arrive('levelSelect', 'set');
     const front = frontierLevel(save, BUILT_LEVELS);
-    this.page = Math.floor((front - 1) / LEVELS_PER_BIOME) + 1;
+    // Level 0 stands on page 1.
+    this.page = this.dataIn.open0 ? 1 : Math.floor((front - 1) / LEVELS_PER_BIOME) + 1;
     this.selected = this.dataIn.open0 ? 0 : front;
 
     this.backButton();
@@ -456,15 +457,15 @@ export class LevelSelect extends MenuScene {
       // DR-150 panel: "Level 0", "Training Grounds", the body, two part buttons, Skip.
       const st = level0Panel(save, previewSaved(this.svc.store));
       this.facts.level0 = st;
-      const title = push(new BitmapLabel(this, ix, 110, t('level0.title'), 'title', color.ink));
+      const title = push(new BitmapLabel(this, ix, 114, t('level0.title'), 'title', color.ink));
       title.setTextOrigin(0, 0.5);
       title.fitTo(t('level0.title'), inner);
       const head = push(
-        new BitmapLabel(this, ix, 142, t('levelSelect.trainingGrounds'), 'label', color.ink),
+        new BitmapLabel(this, ix, 148, t('levelSelect.trainingGrounds'), 'label', color.ink),
       );
       head.setTextOrigin(0, 0.5);
       head.fitTo(t('levelSelect.trainingGrounds'), inner);
-      push(bodyFit(this, ix, 158, t('level0.body'), 'body', cssColor.ink, inner, 2));
+      push(bodyFit(this, ix, 166, t('level0.body'), 'caption', cssColor.ink, inner, 1));
       // Nothing is ever disabled: Play / Replay, and Play / Resume / Replay for the Preview.
       const pvSub =
         st.preview === 'resume'
@@ -492,12 +493,12 @@ export class LevelSelect extends MenuScene {
           () => this.openPreview(),
         ],
       ];
-      let y = 222;
+      let y = 198;
       for (const [id, label, icon, sub, act] of rows) {
         const b = push(this.button(id, { x: ix, y, w: inner, h: 64 }, label, 'primary', act, true));
         if (icon) this.iconBeside(b, icon);
-        push(bodyFit(this, ix + 4, y + 66, sub, 'caption', cssColor.ink, inner - 8, 2));
-        y += 94;
+        push(bodyFit(this, ix + 4, y + 72, sub, 'caption', cssColor.ink, inner - 8, 2));
+        y += 106;
       }
       if (st.skip) {
         push(

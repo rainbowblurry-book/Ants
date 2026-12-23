@@ -1,300 +1,1107 @@
 /**
- * STAND-IN comic panels (DR-111): vector scenes drawn from flat theme-colour shapes and ant
- * silhouettes, one per panel. They are NOT the final art (that is 1024x576 SVG per panel, built
- * by the art pipeline in stage 12). Each drawer paints a 868x408 inner art rect whose origin is
- * (0, 0); stage coordinates are art coordinates plus (46, 34).
+ * The comic panels (DR-111, OVR-054): the approved ants (art/ants-v2, through the shared atlas)
+ * over vector scenes in the theme colours, one per panel. Composition follows STORY.md "Comic
+ * panels". The art rect is 868x408 with its origin at (0, 0); stage coordinates are art
+ * coordinates plus (46, 34). The caption covers up to 560x148 of a bottom corner (art y 236 to
+ * 384), so what matters stays out of that corner.
  *
- * Composition follows STORY.md "Comic panels". Biome 1: the leaf-roof anthill and the Queen on her
- * flower; Pip on a mushroom holding up a seed and an amber Leafcutter on a branch; Dot squinting
- * down a twig. Biome 2: stumps and a giant sneaker landing over tiny ants; a giant gloved hand
- * lifting the Queen's flower into a clay pot; the pot riding off in a wheelbarrow while the Blue
- * Caps march; Sawdust Sappers in bottle-cap hard hats blocking a stump, Foreman Chip in front.
- * Biome 3: a night camp with glowing tents, a campfire and the pot on a camp table, heroes peeking
- * from the grass; a marshmallow on a stick and a Marauder licking it; Bruno bouncing off the tent
- * canvas. Humans appear only as giant props (a shoe, a glove, a wheelbarrow) and never as
- * targets (CREATIVE §1).
+ * Depth is by tone, as in the game: far shapes are pale and have no outline, near props have the
+ * ink outline. Humans appear only as giant props (a shoe, a glove, a wheel, a watering can) and
+ * never as targets (CREATIVE §1).
  */
 import type * as Phaser from 'phaser';
 import type { ComicScene } from '../game/comic';
+import { image } from './assets';
 import { color } from './theme';
+import { mix } from './tint';
 
 export const ART = { w: 868, h: 408 } as const;
 
 type G = Phaser.GameObjects.Graphics;
+type Pt = { x: number; y: number };
+type Pose = 'walk' | 'idle' | 'aim' | 'hop' | 'flip' | 'ko';
+type Hero = 'idle' | 'cocky' | 'win' | 'lose';
+type Team = 'blue' | 'amber';
 
-function blob(g: G, x: number, y: number, rx: number, ry: number, fill: number, line = 4): void {
-  g.fillStyle(fill, 1).fillEllipse(x, y, rx * 2, ry * 2);
-  g.lineStyle(line, color.ink, 1).strokeEllipse(x, y, rx * 2, ry * 2);
-}
+const INK = color.ink;
+const WHITE = color['meaning-white'];
+const LEAF = color['move-fill'];
+const LIME = color.heal;
+const DEW = color['ant-sweat'];
 
-/** A side-on ant silhouette: gaster, thorax, head with a team cap, and a leg line. */
-function ant(g: G, x: number, y: number, s: number, team: number): void {
-  blob(g, x - 16 * s, y, 14 * s, 11 * s, color['ant-body'], 3);
-  blob(g, x, y - 2 * s, 9 * s, 8 * s, color['ant-body'], 3);
-  blob(g, x + 15 * s, y - 6 * s, 11 * s, 10 * s, color['ant-body'], 3);
-  g.fillStyle(team, 1).fillEllipse(x + 15 * s, y - 13 * s, 20 * s, 9 * s);
-  g.lineStyle(3, color.ink, 1).strokeEllipse(x + 15 * s, y - 13 * s, 20 * s, 9 * s);
-  g.lineStyle(3, color.ink, 1);
-  g.lineBetween(x - 6 * s, y + 6 * s, x - 12 * s, y + 18 * s);
-  g.lineBetween(x + 4 * s, y + 6 * s, x + 10 * s, y + 18 * s);
-}
+/**
+ * The painter of one panel. Shapes go into a Graphics; placing an ant closes it, so what is
+ * painted later lands on top of that ant.
+ */
+class Panel {
+  private cur: G | null = null;
 
-function leaf(g: G, x: number, y: number, w: number, h: number, fill: number): void {
-  blob(g, x, y, w / 2, h / 2, fill, 4);
-  g.lineStyle(3, color.ink, 1).lineBetween(x - w / 2 + 8, y, x + w / 2 - 8, y);
-}
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly layer: Phaser.GameObjects.Container,
+  ) {}
 
-function panel1(g: G): void {
-  g.fillStyle(color.info, 1).fillRect(0, 0, ART.w, ART.h);
-  g.fillStyle(color.secondary, 1).fillCircle(760, 80, 44);
-  // The leaf roof over the anthill.
-  leaf(g, 160, 70, 380, 110, color['move-fill']);
-  leaf(g, 470, 50, 340, 100, color.success);
-  leaf(g, 700, 150, 300, 90, color['move-fill']);
-  // The mound.
-  blob(g, 330, 400, 330, 150, color.acorn, 5);
-  g.fillStyle(color['acorn-cap'], 1).fillEllipse(330, 300, 90, 70);
-  // The Queen on her flower, right of the mound.
-  g.lineStyle(6, color.success, 1).lineBetween(640, 400, 640, 270);
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2;
-    blob(g, 640 + Math.cos(a) * 34, 250 + Math.sin(a) * 34, 20, 20, color.action, 3);
+  get g(): G {
+    if (!this.cur) {
+      this.cur = this.scene.add.graphics();
+      this.layer.add(this.cur);
+    }
+    return this.cur;
   }
-  blob(g, 640, 250, 22, 22, color.secondary, 4);
-  // Ants at play: Pip, Bruno, Dot and the Queen.
-  ant(g, 150, 330, 1.2, color['team-a']);
-  ant(g, 250, 280, 1.5, color['team-a']);
-  ant(g, 420, 340, 1.0, color['team-a']);
-  ant(g, 640, 226, 0.9, color['team-a']);
-}
 
-function panel2(g: G): void {
-  g.fillStyle(color.heal, 1).fillRect(0, 0, ART.w, ART.h);
-  // The branch at the top right, with the amber Leafcutter on it.
-  g.fillStyle(color['acorn-shade'], 1).fillRect(480, 100, 388, 26);
-  g.lineStyle(4, color.ink, 1).strokeRect(480, 100, 388, 26);
-  ant(g, 700, 92, 1.5, color['team-b']);
-  g.lineStyle(5, color.ink, 1).lineBetween(728, 60, 760, 30); // the shaken fist
-  blob(g, 764, 26, 9, 9, color['ant-body'], 3);
-  // The mushroom: Pip stands on it and holds a seed up.
-  g.fillStyle(color.panel, 1).fillRect(150, 300, 50, 120);
-  g.lineStyle(4, color.ink, 1).strokeRect(150, 300, 50, 120);
-  blob(g, 174, 268, 80, 36, color.action, 5);
-  ant(g, 160, 218, 1.4, color['team-a']);
-  blob(g, 205, 160, 14, 18, color.acorn, 4); // the seed trophy
-  g.lineStyle(5, color.ink, 1).lineBetween(190, 200, 202, 176);
-  // Ground.
-  g.fillStyle(color['move-fill'], 1).fillRect(0, 372, ART.w, 36);
-}
-
-function panel3(g: G): void {
-  g.fillStyle(color.info, 1).fillRect(0, 0, ART.w, ART.h);
-  // The twig, a long diagonal "telescope".
-  g.lineStyle(26, color.ink, 1).lineBetween(130, 330, 560, 150);
-  g.lineStyle(18, color['acorn-shade'], 1).lineBetween(130, 330, 560, 150);
-  // Dot's big head, close-up, with a squinting eye.
-  blob(g, 640, 200, 130, 120, color['ant-body'], 6);
-  g.fillStyle(color['team-a'], 1).fillEllipse(640, 108, 190, 64);
-  g.lineStyle(6, color.ink, 1).strokeEllipse(640, 108, 190, 64);
-  g.fillStyle(color['meaning-white'], 1).fillEllipse(580, 190, 56, 40);
-  g.lineStyle(5, color.ink, 1).strokeEllipse(580, 190, 56, 40);
-  g.lineStyle(7, color.ink, 1).lineBetween(560, 176, 600, 176); // the squint
-  g.fillStyle(color.ink, 1).fillCircle(588, 196, 9);
-  g.lineStyle(6, color['ant-mouth'], 1).lineBetween(610, 262, 690, 250);
-  // Wind lines, for "watch the wind".
-  g.lineStyle(5, color.panel, 1);
-  for (let k = 0; k < 3; k++) g.lineBetween(60, 80 + k * 34, 200 - k * 20, 80 + k * 34);
-}
-
-function stump(g: G, x: number, y: number, w: number, h: number): void {
-  g.fillStyle(color['acorn-shade'], 1).fillRect(x - w / 2, y, w, h);
-  g.lineStyle(4, color.ink, 1).strokeRect(x - w / 2, y, w, h);
-  blob(g, x, y, w / 2, w / 6, color.acorn, 4);
-  g.lineStyle(2, color.ink, 1).strokeEllipse(x, y, w * 0.5, w / 6);
-}
-
-/** The Queen's flower: a stem, six petals and her centre. */
-function flower(g: G, x: number, y: number, s: number): void {
-  g.lineStyle(6 * s, color.success, 1).lineBetween(x, y + 120 * s, x, y);
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2;
-    blob(g, x + Math.cos(a) * 30 * s, y + Math.sin(a) * 30 * s, 18 * s, 18 * s, color.action, 3);
+  /** Any atlas picture; `x, y` is its origin (the feet of an ant). */
+  art(
+    key: string,
+    x: number,
+    y: number,
+    scale: number,
+    flip = false,
+    angle = 0,
+  ): Phaser.GameObjects.Image {
+    const img = image(this.scene, x, y, key);
+    img
+      .setScale(img.scaleX * scale)
+      .setFlipX(flip)
+      .setAngle(angle);
+    this.layer.add(img);
+    this.cur = null;
+    return img;
   }
-  blob(g, x, y, 20 * s, 20 * s, color.secondary, 4);
-}
 
-/** A clay pot (rim plus a tapering body). */
-function pot(g: G, x: number, y: number, w: number, h: number): void {
-  const b = w * 0.38;
-  g.fillStyle(color['acorn-shade'], 1).fillTriangle(x - w / 2, y, x + w / 2, y, x + b, y + h);
-  g.fillTriangle(x - w / 2, y, x + b, y + h, x - b, y + h);
-  g.lineStyle(4, color.ink, 1).lineBetween(x + w / 2, y, x + b, y + h);
-  g.lineBetween(x - w / 2, y, x - b, y + h).lineBetween(x - b, y + h, x + b, y + h);
-  g.fillStyle(color.acorn, 1).fillRoundedRect(x - w / 2 - 8, y - 18, w + 16, 24, 8);
-  g.lineStyle(4, color.ink, 1).strokeRoundedRect(x - w / 2 - 8, y - 18, w + 16, 24, 8);
-}
+  /** A side-on ant (88x63 at scale 1), on a soft shadow when it stands. */
+  ant(team: Team, pose: Pose, x: number, y: number, scale: number, flip = false, angle = 0): void {
+    if (pose !== 'hop' && pose !== 'flip')
+      this.g.fillStyle(INK, 0.22).fillEllipse(x, y, 70 * scale, 10 * scale);
+    this.art(`ant.side.${team}.${pose}`, x, y, scale, flip, angle);
+  }
 
-/** A rival with a bottle-cap hard hat (a grey crimped cap over the team cap). */
-function sapper(g: G, x: number, y: number, s: number): void {
-  ant(g, x, y, s, color['team-b']);
-  blob(g, x + 15 * s, y - 17 * s, 13 * s, 6 * s, color.disabled, 3);
-}
+  /** A standing ant (128x160 at scale 1). */
+  hero(team: Team, pose: Hero, x: number, y: number, scale: number, flip = false): void {
+    this.g.fillStyle(INK, 0.22).fillEllipse(x, y, 96 * scale, 12 * scale);
+    this.art(`ant.hero.${team}.${pose}`, x, y, scale, flip);
+  }
 
-function b2p1(g: G): void {
-  g.fillStyle(color.info, 1).fillRect(0, 0, ART.w, ART.h);
-  // The jungle edge: a few trees left, stumps where the rest stood.
-  leaf(g, 60, 90, 200, 80, color.success);
-  leaf(g, 170, 60, 180, 70, color['move-fill']);
-  g.fillStyle(color['move-fill'], 1).fillRect(0, 300, ART.w, 108);
-  for (const [x, w] of [
-    [330, 70],
-    [470, 90],
-    [620, 60],
-  ] as const)
-    stump(g, x, 250, w, 60);
-  // The giant sneaker landing from the top right (a human only as a prop).
-  g.fillStyle(color.panel, 1).fillRoundedRect(560, 60, 300, 120, 50);
-  g.lineStyle(5, color.ink, 1).strokeRoundedRect(560, 60, 300, 120, 50);
-  g.fillStyle(color.action, 1).fillRoundedRect(540, 160, 330, 34, 16);
-  g.lineStyle(5, color.ink, 1).strokeRoundedRect(540, 160, 330, 34, 16);
-  g.fillStyle(color.ink, 0.35).fillEllipse(700, 300, 320, 30);
-  // The ants, tiny, at the bottom left on a little mound: Bruno first.
-  blob(g, 180, 300, 120, 30, color.acorn, 4);
-  ant(g, 150, 270, 0.8, color['team-a']);
-  ant(g, 220, 276, 0.6, color['team-a']);
-  ant(g, 90, 280, 0.6, color['team-a']);
-}
+  poly(pts: readonly Pt[], fill: number, line = 0, stroke: number = INK): void {
+    this.g.fillStyle(fill, 1).fillPoints(pts as Phaser.Math.Vector2[], true);
+    if (line > 0)
+      this.g.lineStyle(line, stroke, 1).strokePoints(pts as Phaser.Math.Vector2[], true, true);
+  }
 
-function b2p2(g: G): void {
-  g.fillStyle(color.heal, 1).fillRect(0, 0, ART.w, ART.h);
-  g.fillStyle(color['move-fill'], 1).fillRect(0, 340, ART.w, 68);
-  pot(g, 560, 250, 200, 140);
-  // The Queen's flower lifted over the pot, the Queen waving from it.
-  flower(g, 560, 120, 1);
-  ant(g, 560, 98, 0.9, color['team-a']);
-  g.lineStyle(4, color.ink, 1).lineBetween(578, 80, 596, 58);
-  // The giant gloved hand holding the stem.
-  g.fillStyle(color.secondary, 1).fillRoundedRect(600, 150, 268, 110, 40);
-  g.lineStyle(5, color.ink, 1).strokeRoundedRect(600, 150, 268, 110, 40);
-  for (let k = 0; k < 3; k++) {
-    g.fillStyle(color.secondary, 1).fillRoundedRect(570, 158 + k * 30, 70, 26, 13);
-    g.lineStyle(4, color.ink, 1).strokeRoundedRect(570, 158 + k * 30, 70, 26, 13);
+  blob(x: number, y: number, w: number, h: number, fill: number, line = 0): void {
+    this.g.fillStyle(fill, 1).fillEllipse(x, y, w, h, 48);
+    if (line > 0) this.g.lineStyle(line, INK, 1).strokeEllipse(x, y, w, h, 48);
+  }
+
+  box(x: number, y: number, w: number, h: number, r: number, fill: number, line = 0): void {
+    this.g.fillStyle(fill, 1).fillRoundedRect(x, y, w, h, r);
+    if (line > 0) this.g.lineStyle(line, INK, 1).strokeRoundedRect(x, y, w, h, r);
+  }
+
+  /** A thick line with an ink edge and round ends (a twig, a handle, a spoke). */
+  rod(x0: number, y0: number, x1: number, y1: number, w: number, fill: number, line = 4): void {
+    const g = this.g;
+    for (const [t, c] of [
+      [w + line * 2, INK],
+      [w, fill],
+    ] as const) {
+      g.lineStyle(t, c, 1).lineBetween(x0, y0, x1, y1);
+      g.fillStyle(c, 1)
+        .fillCircle(x0, y0, t / 2)
+        .fillCircle(x1, y1, t / 2);
+    }
+  }
+
+  // ------------------------------------------------------------- backdrops
+
+  /** The sky, from `top` to `low` at the height `h`, in thin bands. */
+  sky(top: number, low: number, h: number = ART.h): void {
+    const n = 32;
+    const step = Math.ceil(h / n);
+    for (let i = 0; i < n; i++)
+      this.g.fillStyle(mix(top, low, i / (n - 1)), 1).fillRect(0, i * step, ART.w, step + 1);
+  }
+
+  sun(x: number, y: number, r: number): void {
+    for (const [k, a] of [
+      [2.1, 0.18],
+      [1.5, 0.28],
+    ] as const)
+      this.g.fillStyle(color.panel, a).fillCircle(x, y, r * k);
+    this.g.fillStyle(color.secondary, 1).fillCircle(x, y, r);
+  }
+
+  cloud(x: number, y: number, s: number, fill: number = WHITE, alpha = 0.75): void {
+    const g = this.g.fillStyle(fill, alpha);
+    g.fillRoundedRect(x - 56 * s, y - 12 * s, 112 * s, 26 * s, 13 * s);
+    g.fillEllipse(x - 18 * s, y - 14 * s, 54 * s, 44 * s);
+    g.fillEllipse(x + 20 * s, y - 10 * s, 44 * s, 34 * s);
+  }
+
+  /** A rolling skyline: `h(x)` is its height above the bottom at the art x. */
+  ridge(h: (x: number) => number, fill: number, line = 0): void {
+    const pts: Pt[] = [];
+    for (let x = -12; x <= ART.w + 12; x += 12) pts.push({ x, y: h(x) });
+    pts.push({ x: ART.w + 12, y: ART.h + 12 }, { x: -12, y: ART.h + 12 });
+    this.poly(pts, fill, line);
+  }
+
+  /** Near ground from `y` down: a grassy top edge over `soil`, with an ink line and tufts. */
+  ground(y: (x: number) => number, soil: number, top: number, tufts: readonly number[] = []): void {
+    this.ridge(y, top, 5);
+    this.ridge((x) => y(x) + 24 + Math.sin(x / 23) * 5, soil);
+    const deep = mix(soil, INK, 0.18);
+    for (let i = 0; i < 16; i++) {
+      const x = 30 + ((i * 197) % ART.w);
+      const py = y(x) + 48 + ((i * 53) % 90);
+      this.g.fillStyle(deep, 1).fillEllipse(x, py, 20 + (i % 3) * 8, 9 + (i % 2) * 4);
+    }
+    for (const x of tufts) this.tuft(x, y(x) + 4, 1, top);
+  }
+
+  tuft(x: number, y: number, s: number, fill: number): void {
+    for (const [dx, tip, h] of [
+      [-10, -20, 26],
+      [0, 2, 40],
+      [10, 22, 28],
+    ] as const)
+      this.poly(
+        [
+          { x: x + (dx - 6) * s, y },
+          { x: x + tip * s, y: y - h * s },
+          { x: x + (dx + 6) * s, y },
+        ],
+        fill,
+        3,
+      );
+  }
+
+  // ------------------------------------------------------------------ props
+
+  /** A real leaf: pointed at both ends, a midrib and side veins. */
+  leaf(x: number, y: number, len: number, wide: number, deg: number, fill: number, line = 4): void {
+    const a = (deg * Math.PI) / 180;
+    const at = (u: number, v: number): Pt => ({
+      x: x + u * Math.cos(a) - v * Math.sin(a),
+      y: y + u * Math.sin(a) + v * Math.cos(a),
+    });
+    const half = (k: number) => Math.sin(Math.PI * k ** 0.8) * (wide / 2);
+    const up: Pt[] = [];
+    const down: Pt[] = [];
+    for (let i = 0; i <= 18; i++) {
+      const k = i / 18;
+      up.push(at(k * len, 0 - half(k)));
+      down.unshift(at(k * len, half(k)));
+    }
+    this.poly([...up, ...down], fill, line);
+    // The lower half in shade, then the veins.
+    const rib: Pt[] = [at(0, 0), at(len, 0)];
+    this.poly([...down, ...rib.slice(0, 1)], mix(fill, INK, 0.12));
+    if (line > 0)
+      this.g.lineStyle(line, INK, 1).strokePoints([...up, ...down] as never, true, true);
+    this.g.lineStyle(3, mix(fill, INK, 0.45), 1);
+    const [r0, r1] = [at(len * 0.03, 0), at(len * 0.94, 0)];
+    this.g.lineBetween(r0.x, r0.y, r1.x, r1.y);
+    for (let i = 1; i < 6; i++) {
+      const k = i / 6.5;
+      const p = at(k * len, 0);
+      for (const s of [-1, 1]) {
+        const q = at((k + 0.09) * len, s * half(k + 0.09) * 0.72);
+        this.g.lineBetween(p.x, p.y, q.x, q.y);
+      }
+    }
+  }
+
+  /** A flower seen from the front: petals round a centre, no stem. */
+  bloom(x: number, y: number, r: number, petal: number, n = 7): void {
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 - Math.PI / 2;
+      this.blob(x + Math.cos(a) * r, y + Math.sin(a) * r, r * 1.05, r * 1.05, petal, 4);
+    }
+    this.blob(x, y, r * 1.35, r * 1.35, color.secondary, 4);
+  }
+
+  /** The Queen's flower: an open cup of petals; `y` is where she stands. */
+  cup(x: number, y: number, s: number, stem: number): void {
+    if (stem > 0) {
+      this.rod(x, y + 20 * s, x, y + stem, 8 * s, LEAF, 4);
+      this.leaf(x, y + stem * 0.7, 64 * s, 26 * s, -28, LEAF);
+    }
+    for (const [dx, w] of [
+      [-52, 58],
+      [52, 58],
+      [-24, 62],
+      [24, 62],
+    ] as const)
+      this.blob(x + dx * s, y - 4 * s, w * s, 54 * s, color.action, 4);
+    this.blob(x, y, 96 * s, 26 * s, color.secondary, 4);
+  }
+
+  /** Queen Marigold: a Blue Cap with a gold crown over her cap. */
+  queen(x: number, y: number, s: number, flip = false): void {
+    this.art('ant.hero.blue.win', x, y, s, flip);
+    const cx = x + (flip ? 6 : -6) * s;
+    const cy = y - 138 * s;
+    const p = (dx: number, dy: number): Pt => ({ x: cx + dx * s, y: cy + dy * s });
+    this.poly(
+      [p(-24, 0), p(-28, -26), p(-13, -13), p(0, -32), p(13, -13), p(28, -26), p(24, 0)],
+      color.gold,
+      3,
+    );
+    this.blob(cx, cy - 7 * s, 9 * s, 9 * s, color.action, 2);
+  }
+
+  pot(x: number, y: number, w: number, h: number): void {
+    const b = w * 0.36;
+    const clay = color['acorn-shade'];
+    this.poly(
+      [
+        { x: x - w / 2, y },
+        { x: x + w / 2, y },
+        { x: x + b, y: y + h },
+        { x: x - b, y: y + h },
+      ],
+      clay,
+      4,
+    );
+    this.poly(
+      [
+        { x: x + w * 0.2, y: y + 2 },
+        { x: x + w / 2 - 3, y: y + 2 },
+        { x: x + b - 3, y: y + h - 3 },
+        { x: x + b * 0.45, y: y + h - 3 },
+      ],
+      mix(clay, INK, 0.2),
+    );
+    const rim = Math.max(14, h * 0.22);
+    this.box(x - w / 2 - 8, y - rim * 0.7, w + 16, rim, 6, color.acorn, 4);
+  }
+
+  /** The Queen in her pot, seen from the rim up. `y` is the pot's rim. */
+  potQueen(x: number, y: number, w: number, h: number, s: number, flip = false): void {
+    this.cup(x, y - 34 * s, s, 0);
+    this.queen(x, y - 34 * s, s * 0.8, flip);
+    this.rod(x, y - 14 * s, x, y, 8 * s, LEAF, 3);
+    this.pot(x, y, w, h);
+  }
+
+  stump(x: number, y: number, w: number, h: number): void {
+    const bark = color['acorn-shade'];
+    const f = w * 0.08;
+    this.poly(
+      [
+        { x: x - w / 2, y },
+        { x: x + w / 2, y },
+        { x: x + w / 2 + f, y: y + h },
+        { x: x - w / 2 - f, y: y + h },
+      ],
+      bark,
+      4,
+    );
+    this.g.lineStyle(3, mix(bark, INK, 0.4), 1);
+    for (const k of [-0.32, -0.12, 0.14, 0.34])
+      this.g.lineBetween(x + k * w, y + h * 0.3, x + k * w * 1.1, y + h * 0.86);
+    this.blob(x, y, w, w * 0.3, color.acorn, 4);
+    this.g.lineStyle(3, bark, 1).strokeEllipse(x, y, w * 0.62, w * 0.18);
+    this.g.strokeEllipse(x, y, w * 0.28, w * 0.08);
+  }
+
+  mushroom(x: number, y: number, w: number, h: number): void {
+    this.poly(
+      [
+        { x: x - w * 0.14, y: y + 10 },
+        { x: x + w * 0.14, y: y + 10 },
+        { x: x + w * 0.19, y: y + h },
+        { x: x - w * 0.19, y: y + h },
+      ],
+      color.panel,
+      4,
+    );
+    const pts: Pt[] = [];
+    for (let i = 0; i <= 20; i++) {
+      const a = Math.PI + (i / 20) * Math.PI;
+      pts.push({ x: x + (Math.cos(a) * w) / 2, y: y + 24 + Math.sin(a) * w * 0.27 });
+    }
+    this.poly(pts, color.action, 5);
+    for (const [dx, dy, r] of [
+      [-0.28, 8, 0.11],
+      [0.05, -8, 0.13],
+      [0.32, 10, 0.09],
+    ] as const)
+      this.blob(x + dx * w, y + dy, r * w, r * w * 0.6, color.panel, 0);
+    this.blob(x, y + 25, w * 1.02, 16, color.panel, 4);
+  }
+
+  /** A sunflower head turned to `deg` (0 right, 90 down), with its face. */
+  sunHead(x: number, y: number, r: number, deg: number): void {
+    const a = (deg * Math.PI) / 180;
+    for (const [grow, fill] of [
+      [4, INK],
+      [0, color.gold],
+    ] as const)
+      for (let i = 0; i < 16; i++) {
+        const p = a + ((i + 0.5) / 16) * Math.PI * 2;
+        this.g
+          .fillStyle(fill, 1)
+          .fillCircle(x + Math.cos(p) * r, y + Math.sin(p) * r, r * 0.3 + grow);
+      }
+    this.blob(x, y, r * 1.8, r * 1.8, color.gold);
+    const fx = x + Math.cos(a) * r * 0.22;
+    const fy = y + Math.sin(a) * r * 0.22;
+    this.blob(fx, fy, r * 1.6, r * 1.6, color['acorn-cap'], 4);
+    for (let i = 0; i < 12; i++) {
+      const p = (i / 12) * Math.PI * 2;
+      this.g
+        .fillStyle(color['acorn-shade'], 1)
+        .fillCircle(fx + Math.cos(p) * r * 0.55, fy + Math.sin(p) * r * 0.55, r * 0.07);
+    }
+  }
+
+  /** Wind: three curls blowing along `dir`. */
+  gust(x: number, y: number, len: number, dir: 1 | -1, fill: number = WHITE): void {
+    const g = this.g.lineStyle(6, fill, 1);
+    for (const [dy, k] of [
+      [0, 1],
+      [26, 0.7],
+      [52, 0.86],
+    ] as const) {
+      const x1 = x + dir * len * k;
+      g.lineBetween(x + dir * dy * 0.4, y + dy, x1, y + dy);
+      g.beginPath();
+      g.arc(x1, y + dy - 11, 11, Math.PI / 2, dir > 0 ? -Math.PI * 0.75 : Math.PI * 1.75, dir > 0);
+      g.strokePath();
+    }
+  }
+
+  /** Something on a rival's head: `dx, dy` from its feet, for a side-on or standing ant. */
+  onHead(kind: 'side' | 'hero', x: number, y: number, s: number, flip: boolean): Pt {
+    const d = flip ? -1 : 1;
+    return kind === 'side'
+      ? { x: x + d * 9 * s, y: y - 51 * s }
+      : { x: x - d * 7 * s, y: y - 128 * s };
+  }
+
+  /** The Sappers' hard hat: an upturned bottle cap. */
+  bottleCap(p: Pt, w: number): void {
+    const h = w * 0.36;
+    const pts: Pt[] = [
+      { x: p.x - w * 0.42, y: p.y - h },
+      { x: p.x + w * 0.42, y: p.y - h },
+    ];
+    for (let i = 0; i <= 8; i++) pts.push({ x: p.x + w * (0.5 - i / 8), y: p.y + (i % 2 ? 5 : 0) });
+    this.poly(pts, color.disabled, 3);
+    this.g.lineStyle(3, color['disabled-shade'], 1);
+    for (const k of [-0.25, 0, 0.25])
+      this.g.lineBetween(p.x + k * w, p.y - h + 5, p.x + k * w * 1.1, p.y - 4);
   }
 }
 
-function b2p3(g: G): void {
-  g.fillStyle(color.info, 1).fillRect(0, 0, ART.w, ART.h);
-  g.fillStyle(color['move-fill'], 1).fillRect(0, 300, ART.w, 108);
-  // The pot rides away in a wheelbarrow (a tray, a wheel, two handles).
-  g.fillStyle(color.disabled, 1).fillTriangle(560, 190, 800, 190, 760, 260);
-  g.fillTriangle(560, 190, 760, 260, 610, 260);
-  g.lineStyle(5, color.ink, 1).lineBetween(560, 190, 800, 190).lineBetween(800, 190, 760, 260);
-  g.lineBetween(560, 190, 610, 260).lineBetween(610, 260, 760, 260);
-  blob(g, 700, 290, 30, 30, color.ink, 4);
-  g.lineStyle(8, color['acorn-shade'], 1).lineBetween(560, 200, 480, 230);
-  pot(g, 680, 130, 110, 60);
-  flower(g, 680, 50, 0.6);
-  // The Blue Caps march after it in a line, low angle, biggest in front.
-  ant(g, 110, 330, 1.6, color['team-a']);
-  ant(g, 230, 320, 1.3, color['team-a']);
-  ant(g, 330, 312, 1.1, color['team-a']);
-  ant(g, 410, 306, 0.9, color['team-a']);
+// ------------------------------------------------------------------- biome 1
+
+const wave =
+  (y: number, amp: number, len: number, ph = 0) =>
+  (x: number) =>
+    y + Math.sin(x / len + ph) * amp;
+
+function jungle(p: Panel): void {
+  p.sky(mix(color.info, WHITE, 0.45), mix(color.secondary, WHITE, 0.55), 330);
+  p.ridge(wave(190, 26, 90), mix(LEAF, WHITE, 0.62));
+  p.ridge(wave(236, 22, 60, 2), mix(LEAF, WHITE, 0.42));
 }
 
-function b2p4(g: G): void {
-  g.fillStyle(color.heal, 1).fillRect(0, 0, ART.w, ART.h);
-  g.fillStyle(color['move-fill'], 1).fillRect(0, 300, ART.w, 108);
-  // The stump the Sappers block, Foreman Chip in front of it.
-  stump(g, 660, 150, 240, 160);
-  sapper(g, 580, 140, 1.0);
-  sapper(g, 740, 140, 1.0);
-  sapper(g, 640, 300, 1.8);
-  // Pip on the left, with a seed.
-  ant(g, 190, 230, 1.3, color['team-a']);
-  g.fillStyle(color['acorn-shade'], 1).fillRect(150, 250, 90, 50);
-  g.lineStyle(4, color.ink, 1).strokeRect(150, 250, 90, 50);
-  blob(g, 250, 190, 12, 15, color.acorn, 4);
-}
-
-function b3p1(g: G): void {
-  g.fillStyle(color.ink, 1).fillRect(0, 0, ART.w, ART.h);
-  g.fillStyle(color.panel, 1).fillCircle(330, 60, 30);
+function b1p1(p: Panel): void {
+  jungle(p);
+  p.sun(604, 66, 32);
+  p.cloud(470, 96, 0.8);
+  // The anthill: a tall mound with a door, windows and a leaf roof.
+  const hill = (x: number) => {
+    const k = Math.max(-1, Math.min(1, (x - 290) / 280));
+    return 330 - 178 * (0.5 + 0.5 * Math.cos(Math.PI * k));
+  };
+  p.ridge(hill, color.acorn, 5);
+  p.g.fillStyle(mix(color.acorn, INK, 0.14), 1);
+  for (let i = 0; i < 12; i++) {
+    const x = 130 + ((i * 89) % 340);
+    p.g.fillEllipse(x, Math.max(hill(x) + 26, 200 + ((i * 41) % 120)), 26, 10);
+  }
+  p.box(262, 246, 56, 66, 26, color['acorn-cap'], 4);
   for (const [x, y] of [
-    [50, 40],
-    [440, 50],
-    [600, 30],
-    [820, 60],
-  ] as const)
-    g.fillStyle(color.secondary, 1).fillCircle(x, y, 4);
-  // The camp sits high in the panel: the caption covers the bottom right.
-  g.fillStyle(color['ink-soft'], 1).fillRect(0, 225, ART.w, 183);
-  // Glowing tents.
-  for (const [x, w] of [
-    [150, 200],
-    [740, 240],
+    [196, 268],
+    [384, 262],
   ] as const) {
-    g.fillStyle(color.secondary, 1).fillTriangle(x - w / 2, 235, x + w / 2, 235, x, 85);
-    g.lineStyle(5, color.ink, 1).strokeTriangle(x - w / 2, 235, x + w / 2, 235, x, 85);
+    p.blob(x, y, 34, 34, color.secondary, 4);
+    p.g
+      .lineStyle(3, INK, 1)
+      .lineBetween(x - 16, y, x + 16, y)
+      .lineBetween(x, y - 16, x, y + 16);
   }
+  p.ground(wave(326, 5, 70), color.acorn, LEAF, [30, 470, 560, 850]);
+  // The Queen on her flower.
+  p.cup(716, 196, 1.15, 160);
+  p.queen(716, 192, 0.86, true);
+  p.ant('blue', 'hop', 290, 144, 1.35);
+  p.ant('blue', 'walk', 98, 330, 1.35);
+  p.ant('blue', 'walk', 502, 262, 1.15, true, -14);
+  p.ant('blue', 'idle', 206, 338, 1.6, true);
+  // Giant leaves hang in from the top.
+  p.leaf(-60, 8, 330, 130, 14, LEAF);
+  p.leaf(-30, -40, 300, 120, 2, color.success);
+  p.leaf(940, -30, 250, 100, 166, LEAF);
+  p.leaf(470, -58, 250, 96, 14, color.success);
+}
+
+function b1p2(p: Panel): void {
+  jungle(p);
+  p.leaf(420, -34, 260, 100, 24, LEAF);
+  // The branch, with the Leafcutter on it.
+  p.rod(520, 226, 900, 190, 26, color['acorn-shade'], 4);
+  p.leaf(560, 226, 110, 50, 60, LEAF);
+  p.leaf(800, 206, 100, 46, 100, color.success);
+  p.hero('amber', 'cocky', 690, 206, 1.14, true);
+  // A cut leaf over the shoulder, as Leafcutters do.
+  p.leaf(734, 128, 100, 56, -46, LEAF);
+  p.g.lineStyle(6, INK, 1);
+  for (const [x0, y0, x1, y1] of [
+    [566, 60, 584, 76],
+    [552, 92, 574, 96],
+    [562, 126, 580, 116],
+  ] as const)
+    p.g.lineBetween(x0, y0, x1, y1);
+  p.ground(wave(362, 5, 60, 1), color.acorn, LEAF, [40, 330, 420]);
+  p.mushroom(166, 292, 210, 96);
+  p.mushroom(292, 330, 76, 44);
+  p.hero('blue', 'win', 160, 296, 0.86);
+  // The seed, held up like a trophy.
+  p.g.lineStyle(4, color.panel, 1);
+  for (let k = 0; k < 9; k++) {
+    const a = Math.PI + (k / 8) * Math.PI;
+    p.g.lineBetween(
+      214 + Math.cos(a) * 28,
+      196 + Math.sin(a) * 34,
+      214 + Math.cos(a) * 42,
+      196 + Math.sin(a) * 48,
+    );
+  }
+  p.leaf(214, 218, 48, 36, -90, color.acorn);
+}
+
+function b1p3(p: Panel): void {
+  jungle(p);
+  p.gust(70, 70, 230, 1);
+  p.leaf(900, -20, 330, 130, 160, LEAF);
+  p.leaf(560, -46, 260, 96, 10, color.success);
+  p.ridge(wave(330, 10, 70), LEAF, 5);
+  // The seed on its way: a dotted arc to the target far off.
+  p.g.fillStyle(WHITE, 1);
+  for (let i = 0; i < 8; i++)
+    p.g.fillCircle(400 - i * 38, 196 - Math.sin((i / 8) * Math.PI) * 60 + i * 5, 6 - i * 0.35);
+  p.rod(84, 280, 84, 340, 8, color['acorn-shade'], 4);
+  p.blob(84, 262, 54, 54, WHITE, 5);
+  p.blob(84, 262, 26, 26, color.action, 4);
+  // Dot, close up, and her twig telescope.
+  p.g.fillStyle(INK, 0.2).fillEllipse(680, 372, 260, 26);
+  p.art('comic.dot', 690, 226, 1.31, true);
+  p.rod(430, 214, 610, 236, 30, color['acorn-shade'], 5);
+  p.g.lineStyle(4, mix(color['acorn-shade'], INK, 0.4), 1);
+  for (const x of [470, 520, 566])
+    p.g.lineBetween(x, 206 + (x - 430) * 0.12, x + 6, 232 + (x - 430) * 0.12);
+  p.blob(424, 213, 22, 48, color.acorn, 5);
+  p.blob(424, 213, 10, 28, INK);
+}
+
+// ------------------------------------------------------------------- biome 2
+
+function clearing(p: Panel): void {
+  p.sky(mix(color['ant-sweat'], WHITE, 0.15), mix(color.secondary, WHITE, 0.5), 330);
+  p.ridge(wave(212, 14, 120), mix(LEAF, color.secondary, 0.62));
+}
+
+function b2p1(p: Panel): void {
+  clearing(p);
+  p.cloud(420, 54, 0.8);
+  // What is left of the jungle, then the stumps.
+  p.ridge((x) => 170 + x * 0.42 + Math.sin(x / 26) * 14, mix(LEAF, WHITE, 0.35));
+  p.leaf(-60, 20, 280, 120, 16, LEAF);
+  p.leaf(-40, -36, 260, 110, 0, color.success);
+  p.ground(wave(286, 5, 80), color.acorn, mix(LEAF, color.secondary, 0.35), [330, 420, 850]);
+  p.stump(376, 246, 76, 46);
+  p.stump(478, 254, 60, 36);
+  // The giant sneaker comes down from the top right.
+  p.g.fillStyle(INK, 0.28).fillEllipse(694, 300, 330, 34);
+  p.box(660, -60, 130, 130, 10, mix(color['team-a'], WHITE, 0.2), 5);
+  p.poly(
+    [
+      { x: 648, y: 40 },
+      { x: 806, y: 36 },
+      { x: 846, y: 92 },
+      { x: 846, y: 168 },
+      { x: 536, y: 168 },
+      { x: 530, y: 132 },
+      { x: 566, y: 108 },
+      { x: 616, y: 96 },
+    ],
+    color.panel,
+    5,
+  );
+  p.poly(
+    [
+      { x: 806, y: 36 },
+      { x: 846, y: 92 },
+      { x: 846, y: 166 },
+      { x: 778, y: 166 },
+    ],
+    color.action,
+    5,
+  );
+  for (let i = 0; i < 4; i++)
+    p.rod(618 + i * 14, 104 - i * 16, 658 + i * 14, 112 - i * 16, 7, WHITE, 3);
+  p.box(520, 164, 336, 34, 14, color.action, 5);
+  for (let i = 0; i < 8; i++) p.box(536 + i * 40, 194, 24, 14, 4, color.disabled, 3);
+  p.g.lineStyle(5, INK, 0.5);
+  for (const x of [560, 640, 730, 810]) p.g.lineBetween(x, 226, x, 252);
+  // Tiny ants, bottom left, looking up.
+  p.ant('blue', 'idle', 160, 304, 1.05);
+  p.ant('blue', 'idle', 76, 312, 0.8);
+  p.ant('blue', 'hop', 240, 298, 0.8);
+}
+
+function b2p2(p: Panel): void {
+  clearing(p);
+  p.sun(110, 74, 30);
+  p.cloud(270, 80, 0.9);
+  p.stump(200, 236, 84, 54);
+  p.stump(330, 226, 60, 40);
+  p.ground(wave(282, 4, 70), color.acorn, mix(LEAF, color.secondary, 0.35), [60, 420, 860]);
+  // The pot waits; the glove brings the flower.
+  p.g.fillStyle(INK, 0.22).fillEllipse(640, 386, 250, 24);
+  p.pot(640, 268, 196, 116);
+  p.g.fillStyle(color['acorn-cap'], 1).fillEllipse(640, 262, 176, 14);
+  p.cup(640, 158, 1.05, 92);
+  p.queen(640, 156, 0.82);
+  // The glove: a sleeve, a palm and four fingers round the stem.
+  p.box(774, 136, 130, 122, 20, color.action, 5);
+  p.box(690, 146, 116, 104, 40, color.secondary, 5);
+  for (let k = 0; k < 3; k++) p.box(622, 178 + k * 25, 104, 28, 14, color.secondary, 4);
+  p.box(664, 146, 84, 30, 15, color.secondary, 4);
+  p.g.lineStyle(4, INK, 1).lineBetween(790, 146, 790, 250);
+  // Two of her ants cannot believe it.
+  p.ant('blue', 'idle', 470, 300, 1.1);
+  p.ant('blue', 'hop', 372, 292, 0.9);
+}
+
+function b2p3(p: Panel): void {
+  clearing(p);
+  p.sun(70, 60, 30);
+  p.cloud(250, 60, 0.9);
+  p.cloud(480, 92, 0.6);
+  p.stump(420, 220, 60, 40);
+  p.ground(wave(276, 5, 90), color.acorn, mix(LEAF, color.secondary, 0.35), [520, 850]);
+  // The wheelbarrow, riding off to the right.
+  p.rod(470, 150, 590, 182, 10, color['acorn-shade'], 4);
+  p.rod(606, 214, 588, 268, 9, color['disabled-shade'], 4);
+  p.potQueen(672, 142, 116, 60, 0.72, true);
+  p.poly(
+    [
+      { x: 560, y: 150 },
+      { x: 796, y: 150 },
+      { x: 752, y: 226 },
+      { x: 612, y: 226 },
+    ],
+    color.info,
+    5,
+  );
+  p.poly(
+    [
+      { x: 570, y: 168 },
+      { x: 784, y: 168 },
+      { x: 776, y: 184 },
+      { x: 580, y: 184 },
+    ],
+    color['info-shade'],
+  );
+  p.blob(772, 246, 64, 64, INK, 0);
+  p.blob(772, 246, 40, 40, color.disabled, 4);
+  p.blob(772, 246, 12, 12, INK);
+  p.g.fillStyle(color.panel, 0.9);
+  for (const [x, y, r] of [
+    [700, 272, 15],
+    [676, 262, 11],
+    [724, 262, 10],
+  ] as const)
+    p.g.fillCircle(x, y, r);
+  // The Blue Caps, biggest in front of the picture.
+  p.ant('blue', 'walk', 430, 282, 0.95);
+  p.ant('blue', 'walk', 322, 298, 1.25);
+  p.ant('blue', 'walk', 182, 334, 1.9);
+}
+
+function b2p4(p: Panel): void {
+  clearing(p);
+  p.cloud(330, 60, 0.9);
+  p.sun(820, 50, 26);
+  p.ground(wave(296, 5, 80), color.acorn, mix(LEAF, color.secondary, 0.35), [350, 440]);
+  // The Sappers on their stump, Foreman Chip in front with the toll gate.
+  p.stump(676, 168, 280, 140);
+  for (const [x, flip] of [
+    [576, true],
+    [776, true],
+  ] as const) {
+    p.ant('amber', 'idle', x, 166, 1.15, flip);
+    p.bottleCap(p.onHead('side', x, 166, 1.15, flip), 50);
+  }
+  p.rod(384, 208, 384, 316, 12, color['acorn-shade'], 4);
+  p.rod(384, 226, 560, 226, 14, color.panel, 4);
+  for (const x of [414, 462, 510]) p.g.fillStyle(color.action, 1).fillRect(x, 219, 24, 14);
+  p.hero('amber', 'cocky', 640, 300, 1.12, true);
+  p.bottleCap(p.onHead('hero', 640, 300, 1.12, true), 104);
+  // Pip answers, on a chip of wood, with a seed.
+  p.box(116, 300, 156, 30, 8, color['acorn-shade'], 4);
+  p.g.lineStyle(3, mix(color['acorn-shade'], INK, 0.4), 1).lineBetween(130, 314, 250, 314);
+  p.hero('blue', 'cocky', 190, 302, 0.88);
+  p.leaf(250, 240, 44, 30, -60, color.acorn);
+}
+
+// ------------------------------------------------------------------- biome 3
+
+function night(p: Panel): void {
+  p.sky(INK, mix(color['ink-soft'], color.action, 0.3), 350);
+  for (let i = 0; i < 26; i++) {
+    const x = (i * 173 + 40) % ART.w;
+    const y = (i * 67 + 18) % 150;
+    p.g.fillStyle(color.panel, i % 3 ? 0.55 : 0.95).fillCircle(x, y, i % 4 ? 2 : 3);
+  }
+}
+
+function tent(p: Panel, x: number, y: number, w: number, h: number, fill: number): void {
+  p.g.fillStyle(color.secondary, 0.14).fillEllipse(x, y - h * 0.35, w * 1.5, h * 1.7);
+  p.poly(
+    [
+      { x: x - w / 2, y },
+      { x, y: y - h },
+      { x: x + w / 2, y },
+    ],
+    fill,
+    5,
+  );
+  // The lit doorway.
+  p.poly(
+    [
+      { x: x - w * 0.17, y: y - 2 },
+      { x, y: y - h * 0.74 },
+      { x: x + w * 0.17, y: y - 2 },
+    ],
+    color.panel,
+    4,
+  );
+  p.g.lineStyle(4, INK, 1).lineBetween(x, y - h, x, y - h - 12);
+}
+
+function b3p1(p: Panel): void {
+  night(p);
+  p.blob(384, 62, 58, 58, color.panel);
+  p.blob(398, 54, 48, 48, mix(INK, mix(color['ink-soft'], color.action, 0.3), 0.15));
+  p.ridge(wave(196, 18, 70), mix(color.success, INK, 0.62));
+  p.ridge(wave(236, 5, 90), mix(color.success, INK, 0.35), 5);
+  tent(p, 176, 240, 220, 134, color.gold);
+  tent(p, 716, 240, 250, 150, color['team-b']);
   // The campfire.
-  g.lineStyle(10, color['acorn-shade'], 1).lineBetween(340, 255, 410, 235);
-  g.lineBetween(340, 235, 410, 255);
-  blob(g, 375, 215, 26, 36, color.action, 4);
-  blob(g, 375, 225, 14, 18, color.secondary, 3);
-  // The camp table with the pot.
-  g.fillStyle(color.acorn, 1).fillRect(460, 165, 120, 14);
-  g.lineStyle(4, color.ink, 1).strokeRect(460, 165, 120, 14);
-  g.lineStyle(6, color.acorn, 1);
-  g.lineBetween(470, 181, 470, 240).lineBetween(570, 181, 570, 240);
-  pot(g, 520, 125, 60, 40);
-  flower(g, 520, 75, 0.4);
-  // Heroes peeking from the grass.
-  for (const x of [60, 150, 240]) {
-    blob(g, x, 380, 20, 18, color['ant-body'], 3);
-    g.fillStyle(color['team-a'], 1).fillEllipse(x, 366, 34, 14);
-    g.lineStyle(3, color.ink, 1).strokeEllipse(x, 366, 34, 14);
+  p.g.fillStyle(color.secondary, 0.22).fillEllipse(372, 232, 210, 110);
+  p.rod(338, 254, 408, 238, 12, color['acorn-shade'], 3);
+  p.rod(338, 238, 408, 254, 12, color['acorn-shade'], 3);
+  p.leaf(373, 240, 84, 56, -90, color.action);
+  p.leaf(373, 238, 52, 32, -90, color.secondary);
+  // The camp table with the Queen's pot.
+  p.rod(484, 178, 472, 246, 7, color['acorn-shade'], 3);
+  p.rod(572, 178, 584, 246, 7, color['acorn-shade'], 3);
+  p.potQueen(528, 128, 66, 42, 0.52);
+  p.box(462, 168, 132, 14, 5, color.acorn, 4);
+  // Heroes peek from the grass, bottom left.
+  p.ant('blue', 'idle', 74, 366, 1.3);
+  p.ant('blue', 'idle', 182, 372, 1.5);
+  const grass = mix(color.success, INK, 0.15);
+  p.ridge(wave(356, 4, 30), grass, 4);
+  for (let x = 12; x < ART.w; x += 46) p.tuft(x, 362, 0.9, grass);
+}
+
+function b3p2(p: Panel): void {
+  night(p);
+  p.g.fillStyle(color.secondary, 0.2).fillEllipse(420, 400, 760, 300);
+  p.ridge(wave(330, 8, 80), mix(color.success, INK, 0.4), 5);
+  // The Marauder, close up; the toasted marshmallow on its stick in front of the mouth.
+  p.art('comic.rival', 676, 400, 1.28, true);
+  const hat = { x: 690, y: 74 };
+  p.box(hat.x - 62, hat.y - 44, 124, 62, 24, WHITE, 5);
+  p.box(hat.x - 62, hat.y - 6, 124, 24, 12, color.acorn, 5);
+  p.rod(-20, 330, 420, 226, 14, color['acorn-shade'], 4);
+  p.box(366, 146, 154, 122, 40, WHITE, 5);
+  p.g
+    .fillStyle(color.acorn, 1)
+    .fillRoundedRect(370, 150, 146, 40, { tl: 36, tr: 36, bl: 18, br: 18 });
+  p.g
+    .fillStyle(color['acorn-shade'], 1)
+    .fillEllipse(412, 166, 40, 14)
+    .fillEllipse(472, 164, 28, 12);
+  // The lick.
+  p.poly(
+    [
+      { x: 652, y: 212 },
+      { x: 560, y: 190 },
+      { x: 510, y: 198 },
+      { x: 500, y: 216 },
+      { x: 528, y: 230 },
+      { x: 650, y: 226 },
+    ],
+    color['ant-tongue'],
+    4,
+  );
+  p.g.lineStyle(3, color['ant-mouth'], 1).lineBetween(520, 212, 636, 218);
+}
+
+function b3p3(p: Panel): void {
+  night(p);
+  p.blob(120, 74, 56, 56, color.panel);
+  p.ridge(wave(214, 16, 80, 1), mix(color.success, INK, 0.62));
+  p.ground(wave(306, 5, 90), mix(color.acorn, INK, 0.45), mix(color.success, INK, 0.3), [30, 560]);
+  // The taut canvas, dented where Bruno left it.
+  p.g.fillStyle(color.secondary, 0.16).fillEllipse(300, 250, 480, 250);
+  p.poly(
+    [
+      { x: 80, y: 312 },
+      { x: 232, y: 212 },
+      { x: 284, y: 234 },
+      { x: 336, y: 234 },
+      { x: 388, y: 212 },
+      { x: 520, y: 312 },
+    ],
+    color.gold,
+    5,
+  );
+  p.poly(
+    [
+      { x: 270, y: 310 },
+      { x: 310, y: 252 },
+      { x: 350, y: 310 },
+    ],
+    color.panel,
+    4,
+  );
+  p.g.lineStyle(5, color.panel, 1);
+  for (const [x, dx] of [
+    [270, -10],
+    [310, 0],
+    [350, 10],
+  ] as const)
+    p.g.lineBetween(x, 222, x + dx, 200);
+  p.ant('blue', 'flip', 312, 192, 1.35);
+  // Dot watches from a stump.
+  p.stump(716, 186, 128, 130);
+  p.ant('blue', 'aim', 716, 184, 1.5, true);
+}
+
+// ------------------------------------------------------------------- biome 4
+
+function trail(p: Panel): void {
+  p.sky(mix(DEW, WHITE, 0.1), mix(color.secondary, WHITE, 0.4), 320);
+  p.ridge(wave(184, 30, 110), mix(LEAF, WHITE, 0.6));
+  p.ridge(wave(222, 16, 70, 1), mix(LEAF, color.secondary, 0.45));
+}
+
+function b4p1(p: Panel): void {
+  trail(p);
+  p.sun(96, 60, 28);
+  p.cloud(270, 72, 0.9);
+  // The dirt trail with its ruts.
+  p.ground(wave(292, 4, 90), color.acorn, mix(color.acorn, color.secondary, 0.35), []);
+  p.g.lineStyle(6, mix(color.acorn, INK, 0.3), 1).lineBetween(0, 330, ART.w, 326);
+  // The bike: two wheels, a frame, handlebars and the basket.
+  const wheel = (x: number, y: number, r: number) => {
+    p.g.lineStyle(16, INK, 1).strokeCircle(x, y, r);
+    p.g.lineStyle(3, color.disabled, 1);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2 + 0.2;
+      p.g.lineBetween(x, y, x + Math.cos(a) * (r - 8), y + Math.sin(a) * (r - 8));
+    }
+    p.blob(x, y, 18, 18, color['disabled-shade'], 3);
+  };
+  wheel(500, 220, 72);
+  wheel(748, 220, 72);
+  p.rod(500, 220, 552, 110, 10, color.action, 4);
+  p.rod(500, 220, 620, 222, 10, color.action, 4);
+  p.rod(620, 222, 552, 110, 10, color.action, 4);
+  p.rod(552, 118, 700, 106, 10, color.action, 4);
+  p.rod(620, 222, 706, 114, 10, color.action, 4);
+  p.rod(748, 220, 698, 80, 10, color.action, 4);
+  p.box(518, 88, 70, 20, 10, INK);
+  p.rod(698, 80, 668, 62, 8, color['disabled-shade'], 3);
+  p.potQueen(766, 90, 70, 40, 0.48);
+  p.poly(
+    [
+      { x: 712, y: 80 },
+      { x: 822, y: 80 },
+      { x: 808, y: 140 },
+      { x: 726, y: 140 },
+    ],
+    color['acorn-shade'],
+    4,
+  );
+  p.g.lineStyle(3, INK, 0.6);
+  for (const x of [738, 760, 782, 802]) p.g.lineBetween(x, 82, x - (x - 767) * 0.2, 138);
+  p.g.lineBetween(716, 100, 818, 100).lineBetween(720, 120, 814, 120);
+  p.g.fillStyle(color.panel, 0.9);
+  for (const [x, y, r] of [
+    [404, 282, 18],
+    [376, 270, 13],
+    [426, 264, 12],
+  ] as const)
+    p.g.fillCircle(x, y, r);
+  // Tiny heroes run behind; the dust is theirs.
+  p.ant('blue', 'walk', 306, 292, 1.0);
+  p.ant('blue', 'walk', 200, 290, 1.0);
+  p.ant('blue', 'hop', 98, 284, 1.0);
+}
+
+function b4p2(p: Panel): void {
+  trail(p);
+  p.cloud(620, 60, 1);
+  p.sun(800, 60, 26);
+  const soil = mix(color.acorn, color.secondary, 0.35);
+  p.ground(wave(206, 4, 90), color.acorn, soil, []);
+  p.tuft(820, 208, 1.2, LEAF);
+  p.tuft(48, 210, 1.1, LEAF);
+  // The puddle: a rim of mud, then the water with the sky and the ants in it.
+  p.blob(330, 306, 640, 176, color['acorn-shade'], 5);
+  p.blob(330, 310, 600, 150, mix(DEW, color.info, 0.25), 4);
+  p.g.fillStyle(WHITE, 0.45).fillEllipse(150, 330, 120, 12).fillEllipse(470, 352, 150, 10);
+  // Pip and Dot on the far edge, and their reflections.
+  for (const [x, flip] of [
+    [110, false],
+    [214, false],
+  ] as const) {
+    const img = `ant.side.blue.${x > 200 ? 'idle' : 'aim'}`;
+    p.art(img, x, 240, 1.1, !flip, 180).setAlpha(0.4);
   }
-  g.fillStyle(color['move-fill'], 1).fillRect(0, 384, ART.w, 24);
+
+  p.ant('blue', 'aim', 110, 232, 1.2);
+  p.ant('blue', 'idle', 214, 232, 1.2);
+  // Bruno goes in.
+  p.ant('blue', 'flip', 408, 262, 1.75, false, 20);
+  p.blob(410, 282, 190, 34, mix(DEW, WHITE, 0.35), 4);
+  for (const [x, y, dx, dy] of [
+    [326, 270, -34, -52],
+    [350, 262, -14, -84],
+    [470, 262, 26, -80],
+    [496, 272, 46, -48],
+  ] as const) {
+    p.poly(
+      [
+        { x: x - 12, y },
+        { x: x + dx, y: y + dy },
+        { x: x + 12, y },
+      ],
+      mix(DEW, WHITE, 0.35),
+      4,
+    );
+    p.blob(x + dx * 1.3, y + dy * 1.2, 14, 18, mix(DEW, WHITE, 0.35), 3);
+  }
 }
 
-function b3p2(g: G): void {
-  g.fillStyle(color.ink, 1).fillRect(0, 0, ART.w, ART.h);
-  // The stick and the marshmallow on it.
-  g.lineStyle(14, color['acorn-shade'], 1).lineBetween(0, 380, 380, 180);
-  g.fillStyle(color.panel, 1).fillRoundedRect(330, 120, 150, 110, 36);
-  g.lineStyle(5, color.ink, 1).strokeRoundedRect(330, 120, 150, 110, 36);
-  g.fillStyle(color.acorn, 1).fillRoundedRect(330, 196, 150, 34, 14);
-  // The Marauder, big, licking it (a toasted-marshmallow helmet over the team cap).
-  blob(g, 640, 210, 120, 110, color['ant-body'], 6);
-  g.fillStyle(color['team-b'], 1).fillEllipse(640, 116, 180, 60);
-  g.lineStyle(6, color.ink, 1).strokeEllipse(640, 116, 180, 60);
-  blob(g, 640, 96, 60, 26, color.acorn, 4);
-  g.fillStyle(color['meaning-white'], 1).fillEllipse(600, 190, 44, 44);
-  g.lineStyle(5, color.ink, 1).strokeEllipse(600, 190, 44, 44);
-  g.fillStyle(color.ink, 1).fillCircle(592, 192, 9);
-  g.fillStyle(color['ant-tongue'], 1).fillEllipse(520, 236, 70, 26);
-  g.lineStyle(4, color.ink, 1).strokeEllipse(520, 236, 70, 26);
+function pebbleHat(p: Panel, at: Pt, w: number): void {
+  p.blob(at.x, at.y - w * 0.16, w, w * 0.58, color.disabled, 4);
+  p.g
+    .fillStyle(color['disabled-shade'], 1)
+    .fillEllipse(at.x + w * 0.16, at.y - w * 0.06, w * 0.5, w * 0.2);
+  p.g
+    .lineStyle(3, INK, 1)
+    .lineBetween(at.x - w * 0.2, at.y - w * 0.3, at.x - w * 0.06, at.y - w * 0.16);
 }
 
-function b3p3(g: G): void {
-  g.fillStyle(color.ink, 1).fillRect(0, 0, ART.w, ART.h);
-  g.fillStyle(color['ink-soft'], 1).fillRect(0, 330, ART.w, 78);
-  // The taut tent canvas.
-  g.fillStyle(color.action, 1).fillTriangle(240, 340, 640, 340, 440, 170);
-  g.lineStyle(6, color.ink, 1).strokeTriangle(240, 340, 640, 340, 440, 170);
-  // Bruno in the air over it, with bounce lines.
-  ant(g, 300, 160, 1.4, color['team-a']);
-  g.lineStyle(4, color.panel, 1);
-  for (let k = 0; k < 3; k++) g.lineBetween(280 + k * 30, 200, 270 + k * 30, 226);
-  // Dot watching from a stump on the right, above the caption.
-  stump(g, 740, 220, 130, 188);
-  ant(g, 740, 186, 1.2, color['team-a']);
+function b4p3(p: Panel): void {
+  trail(p);
+  p.sun(110, 66, 30);
+  p.cloud(760, 60, 0.9);
+  const mud = mix(color.acorn, color.secondary, 0.3);
+  p.ground(wave(268, 4, 90), color.acorn, mud, [24, 846]);
+  // The boot print they guard: a sole and a heel with its tread.
+  const deep = mix(color['acorn-shade'], INK, 0.2);
+  p.blob(476, 322, 420, 104, deep, 5);
+  p.blob(168, 330, 170, 86, deep, 5);
+  p.g.fillStyle(mix(deep, color.acorn, 0.45), 1);
+  for (let i = 0; i < 6; i++) p.g.fillRoundedRect(326 + i * 54, 296 + (i % 2) * 8, 30, 46, 8);
+  for (let i = 0; i < 2; i++) p.g.fillRoundedRect(118 + i * 54, 308, 34, 42, 8);
+  for (const [x, y, s, flip] of [
+    [196, 296, 0.96, false],
+    [664, 292, 0.96, true],
+    [786, 322, 0.96, true],
+  ] as const) {
+    p.hero('amber', 'win', x, y, s, flip);
+    pebbleHat(p, p.onHead('hero', x, y, s, flip), 76);
+  }
+  // Sergeant Gravel, bigger, in front.
+  p.hero('amber', 'cocky', 432, 356, 1.14);
+  const at = p.onHead('hero', 432, 356, 1.14, false);
+  pebbleHat(p, at, 108);
+  p.g.lineStyle(5, color.gold, 1);
+  for (const k of [0, 1, 2]) {
+    const y = at.y - 6 - k * 9;
+    p.g.lineBetween(at.x - 18, y, at.x, y - 8).lineBetween(at.x, y - 8, at.x + 18, y);
+  }
 }
 
-const DRAW: Record<ComicScene, (g: G) => void> = {
-  b1p1: panel1,
-  b1p2: panel2,
-  b1p3: panel3,
+// ------------------------------------------------------------------- biome 5
+
+function garden(p: Panel): void {
+  p.sky(mix(DEW, WHITE, 0.2), mix(color.secondary, WHITE, 0.6), 320);
+  p.ridge(wave(200, 16, 120), mix(LEAF, WHITE, 0.55));
+}
+
+function cottage(p: Panel, x: number, y: number, s: number, roof: number): void {
+  const wall = mix(color.panel, WHITE, 0.3);
+  const line = mix(INK, WHITE, 0.35);
+  p.g.fillStyle(wall, 1).fillRect(x - 44 * s, y - 54 * s, 88 * s, 60 * s);
+  p.poly(
+    [
+      { x: x - 58 * s, y: y - 52 * s },
+      { x, y: y - 104 * s },
+      { x: x + 58 * s, y: y - 52 * s },
+    ],
+    mix(roof, WHITE, 0.25),
+    3,
+    line,
+  );
+  p.g.fillStyle(mix(roof, WHITE, 0.25), 1).fillRect(x + 22 * s, y - 100 * s, 14 * s, 30 * s);
+  p.g
+    .fillStyle(mix(color['acorn-shade'], WHITE, 0.2), 1)
+    .fillRect(x - 10 * s, y - 34 * s, 22 * s, 40 * s);
+  p.g.fillStyle(color.secondary, 1).fillRect(x - 36 * s, y - 36 * s, 18 * s, 18 * s);
+  p.g.fillRect(x + 20 * s, y - 36 * s, 18 * s, 18 * s);
+}
+
+function b5p1(p: Panel): void {
+  garden(p);
+  p.cloud(420, 48, 0.8);
+  cottage(p, 380, 216, 1, color.action);
+  cottage(p, 520, 210, 0.8, color.info);
+  p.ridge(wave(222, 5, 60), mix(LEAF, color.secondary, 0.3));
+  p.ground(wave(292, 5, 80), color['acorn-shade'], LEAF, [330, 850]);
+  // The giant watering can, pouring from the top right.
+  p.g.lineStyle(20, INK, 1).strokeEllipse(836, 60, 120, 150);
+  p.g.lineStyle(11, color['info-shade'], 1).strokeEllipse(836, 60, 120, 150);
+  p.box(690, -20, 150, 146, 18, color.info, 5);
+  p.g.fillStyle(color['info-shade'], 1).fillRoundedRect(696, 82, 138, 16, 6);
+  p.poly(
+    [
+      { x: 692, y: 62 },
+      { x: 692, y: 108 },
+      { x: 590, y: 82 },
+      { x: 600, y: 56 },
+    ],
+    color.info,
+    5,
+  );
+  p.poly(
+    [
+      { x: 610, y: 46 },
+      { x: 588, y: 100 },
+      { x: 560, y: 100 },
+      { x: 584, y: 36 },
+    ],
+    color.disabled,
+    5,
+  );
+  for (let i = 0; i < 44; i++) {
+    const x = 566 - ((i * 61) % 540);
+    const y = 110 + ((i * 47) % 170);
+    if ((x < 316 && y > 120) || y < 110 + (566 - x) * 0.1) continue;
+    p.g.lineStyle(5, mix(DEW, color.info, 0.45), 1).lineBetween(x + 8, y - 20, x, y);
+  }
+  // Heroes under a leaf umbrella.
+  p.ant('blue', 'idle', 96, 322, 1.5);
+  p.ant('blue', 'idle', 226, 326, 1.5);
+  p.rod(164, 160, 164, 330, 8, LEAF, 4);
+  p.leaf(4, 176, 320, 104, -3, LEAF);
+}
+
+function aphid(p: Panel, x: number, y: number, s: number): void {
+  p.g.fillStyle(INK, 0.2).fillEllipse(x, y + 1, 64 * s, 9 * s);
+  p.g.lineStyle(4 * s, INK, 1);
+  for (const d of [-16, -2, 12]) p.g.lineBetween(x + d * s, y - 14 * s, x + (d - 4) * s, y);
+  p.g.lineBetween(x + 26 * s, y - 36 * s, x + 40 * s, y - 52 * s);
+  p.g.lineBetween(x + 20 * s, y - 38 * s, x + 26 * s, y - 56 * s);
+  p.blob(x - 4 * s, y - 26 * s, 60 * s, 42 * s, LIME, 4);
+  p.blob(x + 24 * s, y - 26 * s, 30 * s, 28 * s, LIME, 4);
+  p.g.fillStyle(WHITE, 1).fillCircle(x + 29 * s, y - 29 * s, 6 * s);
+  p.g.fillStyle(INK, 1).fillCircle(x + 31 * s, y - 29 * s, 3.2 * s);
+  p.g.fillStyle(mix(LIME, LEAF, 0.5), 1).fillEllipse(x - 14 * s, y - 34 * s, 12 * s, 7 * s);
+}
+
+function strawHat(p: Panel, at: Pt, w: number): void {
+  p.blob(at.x, at.y, w, w * 0.24, color.secondary, 4);
+  p.box(at.x - w * 0.27, at.y - w * 0.32, w * 0.54, w * 0.32, w * 0.12, color.secondary, 4);
+  p.g.fillStyle(color.action, 1).fillRect(at.x - w * 0.26, at.y - w * 0.1, w * 0.52, w * 0.08);
+}
+
+function b5p2(p: Panel): void {
+  garden(p);
+  p.sun(70, 64, 28);
+  cottage(p, 210, 212, 0.9, color['team-b']);
+  // The picket fence, then the bed.
+  for (let x = 300; x < 880; x += 34)
+    p.poly(
+      [
+        { x, y: 250 },
+        { x, y: 168 },
+        { x: x + 11, y: 154 },
+        { x: x + 22, y: 168 },
+        { x: x + 22, y: 250 },
+      ],
+      mix(color.panel, WHITE, 0.5),
+      3,
+    );
+  p.g.fillStyle(mix(color.panel, WHITE, 0.3), 1).fillRect(296, 192, 580, 10);
+  p.ground(wave(252, 5, 80), color['acorn-shade'], LEAF, [40, 250, 850]);
+  aphid(p, 86, 262, 1.15);
+  aphid(p, 200, 266, 1.35);
+  aphid(p, 330, 262, 1.2);
+  aphid(p, 448, 270, 1.0);
+  // Rancher Rosa with her twig, and a hand behind her.
+  p.ant('amber', 'walk', 796, 260, 1.25, true);
+  strawHat(p, p.onHead('side', 796, 260, 1.25, true), 74);
+  p.rod(520, 118, 620, 216, 8, color['acorn-shade'], 3);
+  p.leaf(520, 118, 40, 22, -120, LEAF, 3);
+  p.hero('amber', 'cocky', 650, 304, 1.18, true);
+  strawHat(p, p.onHead('hero', 650, 304, 1.18, true), 138);
+}
+
+function b5p3(p: Panel): void {
+  garden(p);
+  p.cloud(110, 60, 0.8);
+  cottage(p, 60, 214, 0.8, color.action);
+  p.ridge(wave(236, 5, 60), mix(LEAF, color.secondary, 0.3));
+  p.gust(150, 60, 150, 1);
+  // Three heads, all turned to the wind.
+  for (const [x, y, r] of [
+    [420, 116, 50],
+    [586, 84, 58],
+    [762, 124, 52],
+  ] as const) {
+    p.rod(x, y, x, 408, 13, LEAF, 4);
+    p.leaf(x, y + 120, 90, 40, -24, LEAF);
+    p.leaf(x, y + 146, 90, 40, 204, LEAF);
+    p.sunHead(x, y, r, -12);
+  }
+  p.ridge(wave(352, 5, 80), LEAF, 5);
+  // Dot, close up, points at them.
+
+  p.rod(200, 372, 292, 330, 13, color['ant-body'], 4);
+  p.rod(292, 330, 316, 250, 13, color['ant-body'], 4);
+  p.rod(316, 246, 332, 210, 7, color['ant-body'], 4);
+  p.blob(316, 246, 30, 30, color['ant-body'], 4);
+  p.art('comic.dot', 146, 290, 1.07);
+}
+
+const DRAW: Record<ComicScene, (p: Panel) => void> = {
+  b1p1,
+  b1p2,
+  b1p3,
   b2p1,
   b2p2,
   b2p3,
@@ -302,9 +1109,19 @@ const DRAW: Record<ComicScene, (g: G) => void> = {
   b3p1,
   b3p2,
   b3p3,
+  b4p1,
+  b4p2,
+  b4p3,
+  b5p1,
+  b5p2,
+  b5p3,
 };
 
-/** Paints the stand-in art of a panel into `g` (a Graphics at the art rect's origin). */
-export function drawComicArt(g: G, scene: ComicScene): void {
-  DRAW[scene](g);
+/** Paints a panel into `layer` (a Container at the art rect's origin). */
+export function drawComicArt(
+  scene: Phaser.Scene,
+  layer: Phaser.GameObjects.Container,
+  id: ComicScene,
+): void {
+  DRAW[id](new Panel(scene, layer));
 }

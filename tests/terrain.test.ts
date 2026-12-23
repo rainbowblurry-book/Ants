@@ -68,6 +68,53 @@ describe('terrain grid (DR-021, DR-022)', () => {
     expect(g.materialAt(100, 400)).toBe(M.WATER);
   });
 
+  it('a puddle runs out to the lowest opening a blast makes in its wall, and only that puddle (OVR-051)', () => {
+    const make = () => {
+      const g = new TerrainGrid(WORLD_W, WORLD_H);
+      for (let y = 300; y < WORLD_H; y++)
+        for (let x = 0; x < WORLD_W; x++) g.set(x, y, Material.SOIL);
+      for (const x0 of [200, 500])
+        for (let y = 304; y < 330; y++)
+          for (let x = x0; x < x0 + 80; x++) g.set(x, y, Material.WATER);
+      return g;
+    };
+    const count = (g: TerrainGrid, x0: number, y0: number, y1: number) => {
+      let n = 0;
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x0 + 80; x++) if (g.materialAt(x, y) === Material.WATER) n++;
+      return n;
+    };
+    // A blast away from the water, or over it, leaves it alone.
+    const calm = make();
+    calm.erase(400, 300, 30);
+    calm.erase(540, 290, 12);
+    expect(count(calm, 200, 304, 330) + count(calm, 500, 304, 330)).toBe(2 * 80 * 26);
+    // A crater in the right wall, 12 px deep at the water's edge: the water above it is gone.
+    const g = make();
+    g.drainDirty();
+    g.erase(290, 304, 14);
+    let low = 0;
+    for (let y = 304; y < 330; y++) if (g.materialAt(280, y) === Material.EMPTY) low = y;
+    expect(low).toBeGreaterThan(306);
+    expect(low).toBeLessThan(325);
+    expect(count(g, 200, 304, low + 1)).toBe(0);
+    expect(count(g, 200, low + 1, 330)).toBe(80 * (329 - low));
+    expect(count(g, 500, 304, 330)).toBe(80 * 26);
+    // The dirty rect covers the drained cells, so the view redraws them.
+    const r = g.drainDirty();
+    expect(Math.min(...r.map((q) => q.x))).toBeLessThanOrEqual(200);
+    // A blast through the bed empties it.
+    const deep = make();
+    deep.erase(240, 340, 14);
+    expect(count(deep, 200, 304, 330)).toBeLessThan(80 * 26);
+    // The sea (a water bottom) never drains.
+    const sea = new TerrainGrid(WORLD_W, WORLD_H, 'water');
+    for (let y = 400; y < WORLD_H; y++)
+      for (let x = 0; x < WORLD_W; x++) sea.set(x, y, x < 480 ? Material.SOIL : Material.WATER);
+    sea.erase(478, 420, 20);
+    expect(sea.materialAt(500, 401)).toBe(Material.WATER);
+  });
+
   it('erases per material: SOIL r, SOFT 1.5r, HARD 0.5r, BOUNCY 0.6r, SLICK r, ROCK never', () => {
     const r = 40;
     const top = 270;

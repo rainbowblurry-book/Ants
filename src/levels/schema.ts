@@ -33,7 +33,7 @@ import type { WeaponId } from '../sim/weapons/types.ts';
 export const LEVEL_SIZE = [960, 540] as const;
 
 export type LevelSlot = 'teach' | 'test' | 'twist' | 'rest' | 'boss' | 'practice' | 'preview';
-export type KitId = 'jungle' | 'clearing' | 'camp' | 'porch-standin';
+export type KitId = 'jungle' | 'clearing' | 'camp' | 'trail' | 'garden' | 'porch-standin';
 export type Level0Part = 'practice' | 'preview';
 
 /** A stamp placed on the base terrain (DR-025). x, y, w, h in world px. */
@@ -83,8 +83,13 @@ export type WindFieldSpec =
       start?: number;
     }
   | { type: 'script'; levels: number[]; thenAbs: number }
-  /** A DR-032 gust turn: `chancePct`% of turns blow ±`abs` for the whole turn. */
-  | { type: 'gust'; chancePct: number; abs: number }
+  /**
+   * A DR-032 gust turn: `chancePct`% of turns blow ±`abs` for the whole turn, always toward
+   * `fixedSign` if it is set (The Trail's bell gust, along the trail's wind).
+   */
+  | { type: 'gust'; chancePct: number; abs: number; fixedSign?: 1 | -1 }
+  /** The Garden's swirl (DR-032): `magnitude`, turning 45° clockwise a turn from `start` (0..7, 0 = right). */
+  | { type: 'swirl'; magnitude: number; start: number }
   /**
    * A DR-032 Column (J9 smoothstep falloff): a vertical pull of `strength` px/s² (weapon factor 1)
    * centred on `x`, falling to 0 at ±`halfWidth`; `dir` −1 pulls up (an updraft). Active on 1 turn

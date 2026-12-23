@@ -1,10 +1,10 @@
 /**
- * Rewards of Level 0 and Levels 1 to 30 (DR-071, DR-070, DR-141, DR-142, DR-160 to DR-164,
+ * Rewards of Level 0 and Levels 1 to 50 (DR-071, DR-070, DR-141, DR-142, DR-160 to DR-164,
  * J26, J42, J43). Pure: no Phaser, no clock.
  *
  * Everything earned is a string id in `save.unlocks` (DR-071):
  *   weapon.dewdrop, weapon.pollen,           kit unlocks (DR-142)
- *   weapon.grub, weapon.roller
+ *   weapon.grub, weapon.roller, weapon.plop
  *   trinket.<name>                           cap trinkets (DR-162)
  *   sticker.page.<n>                         a whole album page (DR-160)
  *   sticker.brave-scout                      the Level 0 sticker, on Page 0
@@ -58,6 +58,15 @@ export const POPUP_MS: Record<number, number> = {
   25: 1500,
   29: 1800,
   30: 1500,
+  31: 1200,
+  34: 2200,
+  35: 1500,
+  39: 1800,
+  40: 1500,
+  41: 1200,
+  45: 1500,
+  49: 1800,
+  50: 1500,
 };
 export const GOLD_EXTRA_MS = 600;
 
@@ -69,8 +78,8 @@ export const nickId = (n: number): string => `nick.${String(n).padStart(2, '0')}
  *
  * From L11 (DR-071 rhythm, J26): a biome's sticker page on its first level, a dance on its L5
  * (a nickname is the L3 picker already), a trinket on its rest level (L9) and a big trinket on
- * its boss (L10); the weapon unlocks at L14 and L24 (DR-009, DR-142) add to that. The docs name
- * none of the B2/B3 trinkets or dances: their names are the builder's (en.json).
+ * its boss (L10); the weapon unlocks at L14, L24 and L34 (DR-009, DR-142) add to that. The docs name
+ * none of the B2 to B5 trinkets or dances: their names are the builder's (en.json).
  */
 export const LEVEL_REWARDS: Readonly<Record<number, readonly RewardDef[]>> = {
   1: [{ id: 'trinket.leaf-feather', kind: 'trinket' }],
@@ -98,6 +107,17 @@ export const LEVEL_REWARDS: Readonly<Record<number, readonly RewardDef[]>> = {
   25: [{ id: 'dance.bounce', kind: 'dance' }],
   29: [{ id: 'trinket.marshmallow-charm', kind: 'trinket' }],
   30: [{ id: 'trinket.smore-pin', kind: 'trinket' }],
+  // Biome 4 · The Trail (album page 6).
+  31: [{ id: 'sticker.page.6', kind: 'sticker' }],
+  34: [{ id: 'weapon.plop', kind: 'weapon' }],
+  35: [{ id: 'dance.stomp', kind: 'dance' }],
+  39: [{ id: 'trinket.pebble-charm', kind: 'trinket' }],
+  40: [{ id: 'trinket.bike-bell', kind: 'trinket' }],
+  // Biome 5 · Village Garden (album page 7).
+  41: [{ id: 'sticker.page.7', kind: 'sticker' }],
+  45: [{ id: 'dance.sway', kind: 'dance' }],
+  49: [{ id: 'trinket.carrot-pin', kind: 'trinket' }],
+  50: [{ id: 'trinket.sunflower-badge', kind: 'trinket' }],
 };
 
 /** Level 0 Part 2 (DR-070): the win card's trinket and the lose card's sticker. */
@@ -197,7 +217,11 @@ export interface TrinketDef {
     | 'trinket.woodChipCharm'
     | 'trinket.bottleCapBadge'
     | 'trinket.marshmallowCharm'
-    | 'trinket.smorePin';
+    | 'trinket.smorePin'
+    | 'trinket.pebbleCharm'
+    | 'trinket.bikeBell'
+    | 'trinket.carrotPin'
+    | 'trinket.sunflowerBadge';
   /** Where it comes from: a level (shown as "Clear Level N"), or 0 for the Level 0 Preview. */
   level: number;
 }
@@ -210,12 +234,22 @@ export const TRINKETS: readonly TrinketDef[] = [
   { id: 'trinket.bottle-cap-badge', name: 'trinket.bottleCapBadge', level: 20 },
   { id: 'trinket.marshmallow-charm', name: 'trinket.marshmallowCharm', level: 29 },
   { id: 'trinket.smore-pin', name: 'trinket.smorePin', level: 30 },
+  { id: 'trinket.pebble-charm', name: 'trinket.pebbleCharm', level: 39 },
+  { id: 'trinket.bike-bell', name: 'trinket.bikeBell', level: 40 },
+  { id: 'trinket.carrot-pin', name: 'trinket.carrotPin', level: 49 },
+  { id: 'trinket.sunflower-badge', name: 'trinket.sunflowerBadge', level: 50 },
   { id: 'trinket.brass-doorknob-pin', name: 'trinket.brassDoorknobPin', level: 0 },
 ];
 
 export interface DanceDef {
   id: string;
-  name: 'dance.wiggle' | 'dance.spin' | 'dance.shuffle' | 'dance.bounce';
+  name:
+    | 'dance.wiggle'
+    | 'dance.spin'
+    | 'dance.shuffle'
+    | 'dance.bounce'
+    | 'dance.stomp'
+    | 'dance.sway';
   level: number;
 }
 
@@ -224,6 +258,8 @@ export const DANCES: readonly DanceDef[] = [
   { id: 'dance.spin', name: 'dance.spin', level: 8 },
   { id: 'dance.shuffle', name: 'dance.shuffle', level: 15 },
   { id: 'dance.bounce', name: 'dance.bounce', level: 25 },
+  { id: 'dance.stomp', name: 'dance.stomp', level: 35 },
+  { id: 'dance.sway', name: 'dance.sway', level: 45 },
 ];
 
 /** The weapons a level reward adds to the kit (DR-142). */
@@ -232,6 +268,7 @@ export const WEAPON_REWARDS = {
   'weapon.pollen': 'pollen',
   'weapon.grub': 'grub',
   'weapon.roller': 'roller',
+  'weapon.plop': 'plop',
 } as const;
 
 /** The level that gives an id ("Clear Level N" in a locked cell). */
@@ -354,13 +391,36 @@ export function tabWidths(
 }
 
 /**
- * The Wardrobe's dance rows (DR-161, DR-164): up to 4 rows (None plus 3 dances) are 72 tall and
- * 80 apart from y 168. With more (4 dances by L25) they are 64 tall and 68 apart from y 160, so 5
- * rows fit the DR-161 item area (y 160..496) without the (unbuilt) scroll, and every hit rect stays
- * 64 (DR-082).
+ * The Wardrobe's item area is y 160..496 (DR-161). What fits shows at once; more is paged, with
+ * a 64-tall pager row at PAGER_Y (OVR-053; the docs' drag scroll was never built).
  */
-export function danceRowBand(i: number, rows: number): { y: number; h: number } {
-  return rows > 4 ? { y: 160 + i * 68, h: 64 } : { y: 168 + i * 80, h: 72 };
+export const PAGER_Y = 432;
+
+/** Which items page `page` shows (0-based, held in range), of `count`. */
+export function itemPage(
+  count: number,
+  page: number,
+  whole: number,
+  paged: number,
+): { from: number; to: number; page: number; pages: number } {
+  if (count <= whole) return { from: 0, to: count, page: 0, pages: 1 };
+  const pages = Math.ceil(count / paged);
+  const p = Math.max(0, Math.min(pages - 1, page));
+  return { from: p * paged, to: Math.min(count, (p + 1) * paged), page: p, pages };
+}
+
+/** Trinket cells ("None" included): 4 rows of 4 without a pager, 3 rows with one. */
+export const TRINKET_CELLS = { whole: 16, paged: 12 } as const;
+/** Dance rows ("None" included): 5 without a pager, 4 with one. */
+export const DANCE_ROWS = { whole: 5, paged: 4 } as const;
+
+/**
+ * The band of dance row `i` on its page (DR-161, DR-164). Up to 4 rows without a pager are 72 tall
+ * and 80 apart from y 168; otherwise 64 tall and 68 apart from y 160 (5 rows, or 4 over the
+ * pager), so every hit rect stays 64 (DR-082).
+ */
+export function danceRowBand(i: number, rows: number, pager = false): { y: number; h: number } {
+  return rows > 4 || pager ? { y: 160 + i * 68, h: 64 } : { y: 168 + i * 80, h: 72 };
 }
 
 /** What an ant wears: an owned trinket id, a gold one when the player chose it. */

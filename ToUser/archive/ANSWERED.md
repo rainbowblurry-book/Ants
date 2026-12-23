@@ -142,3 +142,7 @@ The builder moves an item here from `../TODO.md` when it is done. Each entry kee
   - brown everywhere else = SOIL
 - **The lines:** the dark purple line is the ink outline. Every edge gets it, and every new crater gets it at once (DR-001, DR-024). The green line is a stand-in for the grass band on top of the ground (DR-021).
 - **The colours are placeholders.** They are theme colours picked so the materials look different, not jungle colours. The real colours come per biome (Q-11). The release build fails while they remain.
+
+### R-09 · Ant redraw (D16), answered 2026-12-23
+- **Your answer:** "ants are approved", after your phone check of the live game.
+- **Done:** `ANT_ART_APPROVED = true`, with the Status line on DR-007b.

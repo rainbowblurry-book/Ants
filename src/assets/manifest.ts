@@ -142,12 +142,15 @@ const ANT_HURTBOX = {
 export const ANT_HERO = { w: 128, h: 160 } as const;
 /** Head-only faces: square for the 64 px Dot avatar (UI.md §4). */
 export const ANT_FACE = { w: 64, h: 64 } as const;
+/** The comic's close-up frames. */
+const COMIC_FACE = { w: 240, h: 240 } as const;
+const COMIC_HERO = { w: 224, h: 280 } as const;
 
 /**
  * The ant art (R-09, DR-007b): the Little Adventurer 2.0 set drawn by
  * tools/draw-ants-v2.ts, with its own palette (art/ants-v2/palette.json).
  * Gate C put it in the atlas under the same keys, frames and origins as the
- * R-03 set in art/ants, which stays on disk until the owner approves the result.
+ * R-03 set in art/ants.
  */
 const ANTS = 'art/ants-v2';
 
@@ -189,6 +192,9 @@ function buildSources(): SourceDef[] {
     }
   }
   for (const f of FACES) add(`ant/face-${f}`, `${ANTS}/face-${f}.svg`, ANT_FACE.w, ANT_FACE.h);
+  // The comic's close-ups (DR-111): the same art, rasterised big enough to stay sharp.
+  add('comic/dot', `${ANTS}/face-aim.svg`, COMIC_FACE.w, COMIC_FACE.h);
+  add('comic/rival', `${ANTS}/hero-cocky-amber.svg`, COMIC_HERO.w, COMIC_HERO.h);
   return out;
 }
 
@@ -251,6 +257,8 @@ function buildAssets(): Record<string, AssetEntry> {
     }
   }
   for (const f of FACES) ui(`ant.face.${f}`, `ant/face-${f}`);
+  ui('comic.dot', 'comic/dot');
+  ui('comic.rival', 'comic/rival', 0.5, 1);
   // Dot squints at everything (STORY.md), so her avatar is the aim face.
   ui('dot.avatar', 'ant/face-aim');
   return out;
@@ -329,11 +337,10 @@ export const TERRAIN_PALETTE_PLACEHOLDER: TerrainPalette = {
 };
 
 /**
- * R-09: the ant art in art/ants-v2 is in the game but waits for the owner's
- * approval of the integrated result (D16). Until then the release gate lists it.
- * Flip to true in the commit that adds the approval Status line to DR-007b.
+ * R-09: the owner approved the ant art in art/ants-v2 on a phone, in the live game,
+ * on 2026-12-23 (D16; the Status line on DR-007b).
  */
-export const ANT_ART_APPROVED = false;
+export const ANT_ART_APPROVED = true;
 
 /** Every placeholder still in the manifest (the stage 13 release gate reads this). */
 export function placeholders(): string[] {

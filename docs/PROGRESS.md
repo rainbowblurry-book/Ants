@@ -1,14 +1,23 @@
 # Progress
 
-**Current stage:** **stage 9 batch 1 (CP2, Levels 11–30 and three bosses)** and **stage 10 (audio)**: reviewed, on `main` and live, 2026-12-22. The R-09 ants (stage 12 part) go to `main` next for the owner's phone check. Then CP3 (Biomes 4–5, `docs/CP3_OUTLINE.md`).
+**Current stage:** **stage 9 batch 2 (CP3, Levels 31–50, two bosses)**: built 2026-12-23 on `claude/dazzling-lamport-95n15i`, waiting for CI, the review and the owner's OK to merge. Live: stages 9 batch 1, 10, the approved ants and "Send feedback". Next: CP4 (Biomes 6–7).
 
 **Owner's to-do list:** `ToUser/TODO.md` is the one place for questions, reviews and checks for the owner. This file does not copy them.
 
-> ⚠ **ANT ART: Little Adventurer 2.0 (R-09, DR-007b) is in the game on `build/stage-12-art` (Gate C), not yet approved.** The ants are flat SVGs in `art/ants-v2/` (`tools/draw-ants-v2.ts`, ant-only palette `art/ants-v2/palette.json`). `ANT_ART_APPROVED = false` in `src/assets/manifest.ts` keeps them listed as `ant.art.unapproved` in `placeholders()` until the owner approves the integrated game (D16). On approval: set it true and add a Status line to DR-007b in the same commit. The old R-03 set (`art/ants/`, `tools/draw-ants.ts`) stays on disk until then.
+> **ANT ART: approved.** The owner approved Little Adventurer 2.0 (R-09, DR-007b) on their phone on 2026-12-23. `ANT_ART_APPROVED = true`. The old R-03 set (`art/ants/`, `tools/draw-ants.ts`) is unused and can be removed in stage 12.
 
 **Branches:** one per stage, `build/stage-NN-name`, merged to `main` when CI is green (DR-194).
 
 ## Build log
+
+### Stage 9 batch 2 · CP3: The Trail and Village Garden, Levels 31–50 (HARD) — built 2026-12-23
+Branch `claude/dazzling-lamport-95n15i` (the session's branch; DR-194's `build/stage-…` name was not used, so CI is started by hand).
+
+- **Rules:** puddles that drain, the bell gust, the swirl wind, Sergeant Gravel and Rancher Rosa, the bouncing pea pellet (OVR-051).
+- **Levels:** 20 level files on two new kits; every level passes the validator, the Garden in all 8 wind directions. Contact sheet `ToUser/checklists/stage-09-b2-levels.png`.
+- **Screen and sound:** wind chips, a gauge that turns, sunflowers, bell and creak (OVR-052). Rewards and Wardrobe pages (OVR-053).
+- **Deviation from the plan (the owner's comment, 2026-12-23):** the story panels of Biomes 1–5 now use the approved ants (OVR-054), and battles have a simple backdrop (OVR-055). Both were due in stage 12.
+- **Bot check:** a level-45 bot finished a match on all 20 levels. It lost L32, L36, L40, L42, L46 and L50. A bot is not a person: nobody has played these levels by hand yet.
 
 ### Stage 12 (part) · R-09 ant redraw, Gates A–C — integrated 2026-12-16, CI green, waiting for the owner's phone check
 Branch `build/stage-12-art`, from `claude/determined-heisenberg-cilspz` (`main` 881750b plus the R-09 commits).

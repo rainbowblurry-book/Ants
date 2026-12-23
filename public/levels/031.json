@@ -1,0 +1,52 @@
+{
+  "id": 31,
+  "biome": 4,
+  "slot": "teach",
+  "name": null,
+  "seed": 31,
+  "size": [960, 540],
+  "mask": "levels/031.mask",
+  "checksum": "ba4bef8c",
+  "terrain": {
+    "kit": "trail",
+    "base": { "preset": "rolling", "baseY": 284, "amp": 14, "rough": 300 },
+    "stamps": [
+      { "id": "puddle", "x": 370, "y": 284, "flip": false, "w": 110, "h": 24 },
+      { "id": "pebble", "x": 520, "y": 222, "flip": false, "w": 110, "h": 70 },
+      { "id": "rut", "x": 650, "y": 290, "flip": false, "w": 110, "h": 30 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 180 },
+    { "team": 0, "x": 270 },
+    { "team": 1, "x": 740 },
+    { "team": 1, "x": 825 },
+    { "team": 1, "x": 905 }
+  ],
+  "rival": { "colony": "pebble-punchers", "ai": 31 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 4, "min": 3, "step": 1, "every": 1, "fixedSign": 1 },
+      { "type": "gust", "chancePct": 25, "abs": 2, "fixedSign": 1 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 5, "pollen": 3, "grub": 3, "roller": 4 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 8,
+  "timer": 60,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Trail: Level 3 to 4 (step 1 every turn, the builder's pick) that always blows right, plus the bell: 25% of turns add +2 (OVR-051).",
+    "Teach: one puddle right of the player (a walk into it costs the next turn, DR-026) and a pebble no blast can dent."
+  ]
+}

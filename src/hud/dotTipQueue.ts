@@ -19,9 +19,11 @@ export type TipId =
   | 'dewdrop'
   | 'wind'
   | 'pollen'
-  // A weapon's first level after its card (DR-142): Tunnel Grub L14, Pill Roller L24.
+  // A weapon's first level after its card (DR-142): Tunnel Grub L14, Pill Roller L24, Mound
+  // Plop L34.
   | 'grub'
   | 'roller'
+  | 'plop'
   // The campaign's turn-1 cards (CP1 A1): the L1 teach card and the hint retry card.
   | 'teach'
   | 'hint';
@@ -37,7 +39,8 @@ export type TipInput =
   | 'dewdrop'
   | 'pollen'
   | 'grub'
-  | 'roller';
+  | 'roller'
+  | 'plop';
 
 /** DR-151 order: the tips of the player's turn n (1-based). */
 export const TIPS_BY_TURN: Readonly<Record<number, readonly TipId[]>> = {
@@ -58,6 +61,7 @@ export const TAUGHT_BY: Readonly<Record<TipId, TipInput>> = {
   pollen: 'pollen',
   grub: 'grub',
   roller: 'roller',
+  plop: 'plop',
   teach: 'fire',
   hint: 'fire',
 };

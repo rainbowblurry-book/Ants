@@ -122,7 +122,7 @@ export class TerrainGrid {
   /**
    * Blasts a crater (DR-021, DR-022). A solid cell is erased when the distance
    * from its centre to (cx, cy) is at most r × its crater multiplier. WATER and
-   * EMPTY are untouched. Then small fragments cut loose by this erase are
+   * EMPTY are untouched, but a puddle whose wall or bed breaks runs out (`drainWater`). Then small fragments cut loose by this erase are
    * deleted. Returns the number of cells removed, fragments included.
    */
   erase(cx: number, cy: number, r: number): number {
@@ -156,6 +156,7 @@ export class TerrainGrid {
     }
     if (count === 0) return 0;
     const removed = this.removeFragments(count, box);
+    this.drainWater(box);
     this.pushDirty(box);
     return count + removed;
   }
@@ -192,6 +193,44 @@ export class TerrainGrid {
     }
     if (count > 0) this.pushDirty(box);
     return count;
+  }
+
+  /**
+   * Water does not flow, so a puddle whose wall or bed this erase opened would hang in the air.
+   * Instead it runs out (OVR-051): from the lowest opening up, every WATER cell of that puddle
+   * at or above the opening is removed. A `water` bottom is the sea (DR-026) and never drains.
+   * Openings are looked for around `box` only: nothing else changed. Deterministic: rows from
+   * the bottom up, columns left to right.
+   */
+  private drainWater(box: BoxAcc): void {
+    if (this.bottom === 'water') return;
+    const { w, h, cells } = this;
+    const open = (x: number, y: number) =>
+      x >= 0 && x < w && (y >= h || cells[y * w + x] === Material.EMPTY);
+    const [x0, x1] = [Math.max(0, box.x0 - 1), Math.min(w - 1, box.x1 + 1)];
+    const [y0, y1] = [Math.max(0, box.y0 - 1), Math.min(h - 1, box.y1 + 1)];
+    for (let y = y1; y >= y0; y--) {
+      for (let x = x0; x <= x1; x++) {
+        if (cells[y * w + x] !== Material.WATER) continue;
+        if (!open(x - 1, y) && !open(x + 1, y) && !open(x, y + 1)) continue;
+        const seen = new Set<number>([y * w + x]); // det-ok: iterated in insertion order.
+        for (const i of seen) {
+          const cx = i % w;
+          const cy = (i - cx) / w;
+          if (cx > 0 && cells[i - 1] === Material.WATER) seen.add(i - 1);
+          if (cx < w - 1 && cells[i + 1] === Material.WATER) seen.add(i + 1);
+          if (cy > 0 && cells[i - w] === Material.WATER) seen.add(i - w);
+          if (cy < h - 1 && cells[i + w] === Material.WATER) seen.add(i + w);
+        }
+        for (const i of seen) {
+          const cx = i % w;
+          const cy = (i - cx) / w;
+          if (cy > y) continue;
+          cells[i] = Material.EMPTY;
+          box.add(cx, cy);
+        }
+      }
+    }
   }
 
   /** Returns and clears the dirty rects pushed since the last drain. */

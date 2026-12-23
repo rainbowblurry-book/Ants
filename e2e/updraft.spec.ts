@@ -1,13 +1,13 @@
 /**
- * The Camp's smoke updraft on screen (DR-125, UI.md §4.5): Level 21 shows the "Updraft" chip and
+ * Winds that are more than one level. The Garden's swirl (Level 41), and the Camp's smoke updraft on screen (DR-125, UI.md §4.5): Level 21 shows the "Updraft" chip and
  * draws the zone its wind pulls in; on Level 30 Captain S'more's cue keeps the chip beside the
  * dashed "Next" chip, inside the effects row, and its banner names the updraft, not the wind.
  */
 import { expect, type Page, test } from '@playwright/test';
+import { backdropLook } from '../src/render/backdrop';
 import type { BattleHook } from '../src/scenes/Battle';
 import type { HudHook } from '../src/scenes/Hud';
 import type { MenuHook } from '../src/ui/menu';
-import { color } from '../src/ui/theme';
 import { explained, pageErrors, saveShot } from './helpers';
 
 declare global {
@@ -35,7 +35,7 @@ async function playLevel(page: Page, n: number, touch: boolean): Promise<string[
       ]),
     ),
     level0: { p1Done: true, trialsUsed: [], previewResult: '' },
-    comicsSeen: ['1', '2', '3'],
+    comicsSeen: ['1', '2', '3', '4', '5'],
     unlocks: [],
     wardrobe: {},
   };
@@ -93,7 +93,7 @@ test('Level 21: the updraft has a chip and a drawn zone', async ({ page }, info)
       const strip = (at: number) => b.seamCheck({ x: at - 6, y: 100, w: 12, h: 100 }, sky);
       return { edge: await strip(x), inside: await strip(x - 20) };
     },
-    [zone.x + zone.halfWidth, color.panel] as const,
+    [zone.x + zone.halfWidth, backdropLook(3).sky] as const,
   );
   expect(drawn.inside.checked).toBeGreaterThan(100);
   expect(drawn.inside.bad, 'the sky inside the zone').toBe(0);
@@ -139,5 +139,27 @@ test("Level 30: S'more's cue names the updraft and both chips show", async ({ pa
   await expect
     .poll(async () => page.evaluate(() => window.__hud?.state().noticeText ?? ''))
     .toBe('PHASE 2!');
+  expect(errors).toEqual([]);
+});
+
+test('Level 41: the swirl shows its up and down part, and the sunflowers look ahead', async ({
+  page,
+}, info) => {
+  const errors = await playLevel(page, 41, !!info.project.use.hasTouch);
+  // Turn 1 blows level: no chip, but the flowers already look at turn 2 (down and right).
+  await expect.poll(() => chips(page)).toEqual([]);
+  expect(await page.evaluate(() => window.__battle?.sunflowers())).toBeCloseTo(45, 5);
+  const turned = await page.evaluate(() => {
+    const b = window.__battle as BattleHook;
+    for (let i = 0; i < 3000; i++) {
+      if (b.events().filter((e) => e.phase === 'turnStart').length > 1) return true;
+      b.stepTicks(10);
+    }
+    return false;
+  });
+  expect(turned, 'turn 2 starts').toBe(true);
+  await expect.poll(() => chips(page)).toEqual(['down:Down 2']);
+  await expect.poll(() => page.evaluate(() => window.__battle?.sunflowers())).toBeCloseTo(90, 5);
+  await saveShot(page, info, 'swirl-l41');
   expect(errors).toEqual([]);
 });

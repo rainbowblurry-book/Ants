@@ -26,8 +26,8 @@ import { BOT_TEAM } from './botConfig.ts';
 
 export const LEVELS_PER_BIOME = 10;
 export const BIOME_COUNT = 10;
-/** How many campaign levels exist now (Biomes 1 to 3). Level 0 is apart. Stage 9 raises it to 100. */
-export const BUILT_LEVELS = 30;
+/** How many campaign levels exist now (Biomes 1 to 5). Level 0 is apart. Stage 9 raises it to 100. */
+export const BUILT_LEVELS = 50;
 
 export type Slot = 'teach' | 'test' | 'twist' | 'rest' | 'boss';
 

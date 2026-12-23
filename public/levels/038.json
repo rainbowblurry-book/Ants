@@ -1,0 +1,52 @@
+{
+  "id": 38,
+  "biome": 4,
+  "slot": "twist",
+  "name": null,
+  "seed": 38,
+  "size": [960, 540],
+  "mask": "levels/038.mask",
+  "checksum": "4a944635",
+  "terrain": {
+    "kit": "trail",
+    "base": { "preset": "ridge", "baseY": 302, "amp": 22, "rough": 300 },
+    "stamps": [
+      { "id": "ramp", "x": 380, "y": 200, "flip": false, "w": 140, "h": 96 },
+      { "id": "puddle", "x": 500, "y": 284, "flip": false, "w": 110, "h": 26 },
+      { "id": "ramp", "x": 620, "y": 200, "flip": false, "w": 140, "h": 96 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 180 },
+    { "team": 0, "x": 270 },
+    { "team": 1, "x": 740 },
+    { "team": 1, "x": 825 },
+    { "team": 1, "x": 905 }
+  ],
+  "rival": { "colony": "pebble-punchers", "ai": 38 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 4, "min": 3, "step": 1, "every": 1, "fixedSign": -1 },
+      { "type": "gust", "chancePct": 25, "abs": 2, "fixedSign": -1 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 3, "pollen": 2, "grub": 2, "roller": 2, "plop": 4 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 8,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Trail: Level 3 to 4 (step 1 every turn, the builder's pick) that always blows left, plus the bell: 25% of turns add -2 (OVR-051).",
+    "Twist (DR-051): a puddle between two bouncy ramps."
+  ]
+}

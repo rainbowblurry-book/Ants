@@ -5,7 +5,8 @@
  * ## API
  *
  * - **Ids.** `BOSS_IDS`: `boss.biome1` (Big Mama Leafy, L10), `boss.biome2` (Foreman Chip, L20),
- *   `boss.biome3` (Captain S'more, L30). `bossDef(id)` returns the table row or null;
+ *   `boss.biome3` (Captain S'more, L30), `boss.biome4` (Sergeant Gravel, L40), `boss.biome5`
+ *   (Rancher Rosa, L50). `bossDef(id)` returns the table row or null;
  *   `isBossId(x)` checks a string.
  * - **Level file.** A boss level holds `"boss": { "id": "boss.biome2" }` and marks exactly one
  *   team 1 spawn `"boss": true`; the other team 1 spawns are the escorts (their count must be
@@ -48,7 +49,7 @@
  * Queen Gloria Glaze needs three phases with their own tricks (hood, fridge, both together), a
  * terrain pop, escorts that leave, and a sky-spawned sprinkle storm. `BossDef.phases` already
  * holds one `PhaseDef` per phase (HP threshold, loop, trick, refill), so she is a new row plus
- * those trick kinds; pellet bounces (pea, button) and sky spawns are not in `ClusterSpec` yet.
+ * those trick kinds; sky spawns are not in `ClusterSpec` yet.
  *
  * Pure: no Phaser, no clock.
  */
@@ -73,7 +74,13 @@ import {
   type WindGauge,
 } from './wind.ts';
 
-export const BOSS_IDS = ['boss.biome1', 'boss.biome2', 'boss.biome3'] as const;
+export const BOSS_IDS = [
+  'boss.biome1',
+  'boss.biome2',
+  'boss.biome3',
+  'boss.biome4',
+  'boss.biome5',
+] as const;
 export type BossId = (typeof BOSS_IDS)[number];
 
 /** One step of the boss loop, on the boss's own turns (DR-053). */
@@ -85,8 +92,10 @@ export type LoopStep = 'plain' | 'telegraph' | 'trick' | 'cluster';
  * - `flip`: the wind is set to `strength` levels against the wind blowing at the cue
  *   (away from the boss when that wind is calm).
  * - `updraft`: the level's updraft (its Column fields) is multiplied by `strength`.
+ * - `vane`: the wind is held at `strength` levels blowing away from the boss, with no up or down
+ *   part: a swirl stands still while the vane is tied (Rancher Rosa, OVR-051).
  */
-export type TrickKind = 'gust' | 'flip' | 'updraft';
+export type TrickKind = 'gust' | 'flip' | 'updraft' | 'vane';
 
 export interface TrickDef {
   kind: TrickKind;
@@ -136,15 +145,20 @@ export const CLUSTER_R = 20;
 export const CLUSTER_WIND_FACTOR = 0.8;
 export const CLUSTER_SPEED_MUL = 0.7;
 
-export type ClusterFlavour = 'seed' | 'wood-chip' | 'puff';
+export type ClusterFlavour = 'seed' | 'wood-chip' | 'puff' | 'gravel' | 'pea';
 
-/** DR-037 flavour modifiers (biomes 1–3; the rest arrive with their bosses). */
+/** DR-037 flavour modifiers (biomes 1–5; the rest arrive with their bosses). */
 export const FLAVOURS: Readonly<
-  Record<ClusterFlavour, { wind: number; gravity: number; count: number; dmg: number }>
+  Record<
+    ClusterFlavour,
+    { wind: number; gravity: number; count: number; dmg: number; bounce?: number }
+  >
 > = {
   seed: { wind: 1, gravity: 1, count: 0, dmg: 0 },
   'wood-chip': { wind: 1.2, gravity: 1, count: 0, dmg: 0 },
   puff: { wind: 1.2, gravity: 0.6, count: 0, dmg: 0 },
+  gravel: { wind: 0.5, gravity: 1.2, count: 0, dmg: 0 },
+  pea: { wind: 1, gravity: 1, count: 0, dmg: 0, bounce: 0.5 },
 };
 
 /** The cluster of boss b (DR-037): count 5 + ⌊(b−1)/3⌋, damage 8 + ⌊(b−1)/2⌋, plus the flavour. */
@@ -157,6 +171,7 @@ export function clusterFor(b: number, flavour: ClusterFlavour): ClusterSpec {
     windFactor: CLUSTER_WIND_FACTOR * f.wind,
     speedMul: CLUSTER_SPEED_MUL,
     gravityMul: f.gravity,
+    ...(f.bounce !== undefined ? { bounce: f.bounce } : {}),
   };
 }
 
@@ -206,7 +221,7 @@ function row(o: {
   };
 }
 
-/** DR-053 / PLAN §7 rows 1–3 (cluster numbers from DR-037, J13). */
+/** DR-053 / PLAN §7 rows 1–5 (cluster numbers from DR-037, J13). */
 export const BOSSES: Readonly<Record<BossId, BossDef>> = {
   'boss.biome1': row({
     id: 'boss.biome1',
@@ -239,6 +254,28 @@ export const BOSSES: Readonly<Record<BossId, BossDef>> = {
     trick: { kind: 'updraft', name: 'smokeThickens', strength: 2, rounds: 2 },
     cue: { visual: 'dark smoke puffs', sound: 'crackle swell' },
     flavour: 'puff',
+    escorts: 2,
+  }),
+  'boss.biome4': row({
+    id: 'boss.biome4',
+    index: 4,
+    hp: 390,
+    phases: 2,
+    // "bike gust, 5, 1 round". Phase 2's +1 clamps to 5 (DR-032): it only comes round sooner.
+    trick: { kind: 'gust', name: 'bikeGust', strength: 5, rounds: 1 },
+    cue: { visual: 'bell rings', sound: 'bell + bike whoosh' },
+    flavour: 'gravel',
+    escorts: 2,
+  }),
+  'boss.biome5': row({
+    id: 'boss.biome5',
+    index: 5,
+    hp: 420,
+    phases: 2,
+    // "vane sets wind, 4, 2 rounds"
+    trick: { kind: 'vane', name: 'weatherVane', strength: 4, rounds: 2 },
+    cue: { visual: 'weather vane spins', sound: 'creak' },
+    flavour: 'pea',
     escorts: 2,
   }),
 };
@@ -327,23 +364,30 @@ export class BossWind implements WindField {
     const a = this.inner.accel(x, y, tick);
     const t = this.fight.active;
     if (!t) return a;
-    if (t.level === null) {
-      // Updraft ×mul: the Columns' pull counts mul times; the rest of the wind is untouched.
-      let col = 0;
-      for (const c of this.columns) col += c.accel(x).y;
-      return { x: a.x, y: a.y + (t.mul - 1) * col };
-    }
-    return { x: t.level * WIND_K, y: a.y };
+    let col = 0;
+    for (const c of this.columns) col += c.accel(x).y;
+    // Updraft ×mul: the Columns' pull counts mul times; the rest of the wind is untouched.
+    if (t.level === null) return { x: a.x, y: a.y + (t.mul - 1) * col };
+    return { x: t.level * WIND_K, y: t.kind === 'vane' ? col : a.y };
   }
 
   gauge(tick?: number): WindGauge {
     const g = this.inner.gauge(tick);
     const t = this.fight.active;
     const out: WindGauge = { ...g };
-    if (t && t.level !== null) out.level = t.level;
+    // A trick that holds the wind level holds a gust turn's too.
+    if (t && t.level !== null) {
+      out.level = t.level;
+      out.gust = false;
+    }
+    if (t?.kind === 'vane') out.vertical = 0;
     if (t && t.level === null) out.columnMul = t.mul;
     const next = this.fight.nextLevel();
-    if (next !== null) out.next = next;
+    if (next !== null) {
+      out.next = next;
+      if (g.nextGust) out.nextGust = false;
+    }
+    if (g.nextVertical !== undefined && this.fight.nextHoldsVertical()) out.nextVertical = 0;
     const mul = this.fight.nextColumnMul();
     if (mul !== 1) out.nextColumnMul = mul;
     return out;
@@ -497,7 +541,7 @@ export class BossFight implements TurnBoss {
    * The trick in force on the next turn, or null when the level's own wind blows then: the
    * trick still running past this turn, or the cued trick if the boss's trick turn is next.
    */
-  private nextTrick(): { level: number | null; mul: number } | null {
+  private nextTrick(): TrickValue | null {
     const m = this.machine;
     if (!m) return null;
     const bossNext = isActive(this.bossAnt) && this.nextAntIndex(m) === this.ant;
@@ -515,6 +559,11 @@ export class BossFight implements TurnBoss {
    */
   nextLevel(): number | null {
     return this.nextTrick()?.level ?? null;
+  }
+
+  /** The next turn's wind has no up or down part because a `vane` trick holds it. */
+  nextHoldsVertical(): boolean {
+    return this.nextTrick()?.kind === 'vane';
   }
 
   /** The updraft multiplier on the next turn (the gauge's `nextColumnMul`), 1 when none. */

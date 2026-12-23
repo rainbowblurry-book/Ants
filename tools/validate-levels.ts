@@ -41,7 +41,7 @@
  *    against that one target on the starting terrain, Seed Spitter only, no
  *    walking, at the level's strongest wind blowing each way (and calm when
  *    the level has no wind), plus the level's Column fields (The Camp's smoke
- *    updraft) switched on: its best shot must deal at least
+ *    updraft) switched on, or for a swirl (Village Garden) in all eight directions: its best shot must deal at least
  *    REACH_MIN_DAMAGE. Seed only is the weakest case: every kit has it.
  *
  * The Level 70 Preview odds (ai-cap assert 9, OVR-023) are a separate test:
@@ -69,7 +69,13 @@ import {
 import { ANT_CAPSULE } from '../src/sim/physics.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { isSolidMaterial, Material, type TerrainGrid } from '../src/sim/terrain.ts';
-import { CompositeWind, LevelWind, type WindField } from '../src/sim/wind.ts';
+import {
+  CompositeWind,
+  LevelWind,
+  SWIRL_STEPS,
+  SwirlWind,
+  type WindField,
+} from '../src/sim/wind.ts';
 import {
   computeMargins,
   fitCanvas,
@@ -369,12 +375,20 @@ export function hudProblems(level: LoadedLevel): string[] {
   return out;
 }
 
-/** The solver's best Seed shot from `from` at `to`, alone on the starting terrain, in a fixed wind. */
-export function bestSeedScore(level: LoadedLevel, from: number, to: number, wind: number): number {
+/** The solver's best Seed shot from `from` at `to`, alone on the starting terrain, in a fixed wind (a level, or a field). */
+export function bestSeedScore(
+  level: LoadedLevel,
+  from: number,
+  to: number,
+  wind: number | WindField,
+): number {
   const grid = levelGrid(level);
   const all = levelAnts(level.file, grid);
   const ants = [all[from] as Ant, all[to] as Ant].map((a, i) => ({ ...a, id: i }));
-  const lw = new LevelWind({ maxAbs: Math.abs(wind), maxStep: 0, everyNTurns: 1, start: wind });
+  const lw =
+    typeof wind === 'number'
+      ? new LevelWind({ maxAbs: Math.abs(wind), maxStep: 0, everyNTurns: 1, start: wind })
+      : wind;
   const cols = columnFields(level.file.wind);
   const w: WindField = cols.length > 0 ? new CompositeWind([lw, ...cols]) : lw;
   const res = solve({
@@ -401,17 +415,24 @@ export function reachProblems(level: LoadedLevel): string[] {
   const out: string[] = [];
   const spawns = level.file.spawns;
   const max = maxWindAbs(level.file.wind);
-  const winds = max === 0 ? [0] : [-max, max];
+  const swirl = level.file.wind.fields.find((f) => f.type === 'swirl');
+  // A swirl is tried in each of its eight directions: up and down change the reach too.
+  const winds: { w: number | WindField; label: string }[] = swirl
+    ? Array.from({ length: SWIRL_STEPS }, (_, start) => ({
+        w: new SwirlWind({ magnitude: swirl.magnitude, start }),
+        label: `swirl step ${start}`,
+      }))
+    : (max === 0 ? [0] : [-max, max]).map((w) => ({ w, label: `wind ${w}` }));
   const team = (t: 0 | 1) => spawns.map((s, i) => (s.team === t ? i : -1)).filter((i) => i >= 0);
   for (const [targets, shooters, who] of [
     [team(1), team(0), 'rival'],
     [team(0), team(1), 'player ant'],
   ] as const) {
     for (const t of targets) {
-      for (const w of winds) {
+      for (const { w, label } of winds) {
         const ok = shooters.some((s) => bestSeedScore(level, s, t, w) >= REACH_MIN_DAMAGE);
         if (!ok)
-          out.push(`${who} at x ${spawns[t]?.x} cannot be reached by a Seed shot in wind ${w}`);
+          out.push(`${who} at x ${spawns[t]?.x} cannot be reached by a Seed shot in ${label}`);
       }
     }
   }

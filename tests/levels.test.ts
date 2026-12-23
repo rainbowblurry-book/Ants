@@ -32,6 +32,7 @@ import { maxWindAbs, ScriptedWind } from '../src/levels/wind.ts';
 import { slotOf as matchSlotOf } from '../src/save/matchSlot.ts';
 import { bossDef } from '../src/sim/boss.ts';
 import { Match } from '../src/sim/match.ts';
+import { WIND_K } from '../src/sim/physics.ts';
 import { Rng } from '../src/sim/rng.ts';
 import { decodeRle, encodeRle, Material } from '../src/sim/terrain.ts';
 import { dropLandingY, roundOfTurn, TURN_START_TICKS_EARLY } from '../src/sim/turn.ts';
@@ -142,15 +143,15 @@ describe('levels: the compiler', () => {
 });
 
 /**
- * PLAN §6 "All 100 levels", rows 1–30, and the slot table (timer 60 on teach, DR-043 ruling).
- * Ammo is Dewdrop / Pollen / Grub / Roller; null is "not unlocked yet" (not in the kit).
+ * PLAN §6 "All 100 levels", rows 1–50, and the slot table (timer 60 on teach, DR-043 ruling).
+ * Ammo is Dewdrop / Pollen / Grub / Roller / Plop; null is "not unlocked yet" (not in the kit).
  */
 type Row = {
   slot: string;
   you: number;
   rivals: number;
   ai: number;
-  ammo: [number | null, number | null, number | null, number | null];
+  ammo: [number | null, number | null, number | null, number | null, (number | null)?];
   par: number;
 };
 const n = null;
@@ -185,9 +186,29 @@ const TABLE: Record<number, Row> = {
   28: { slot: 'twist', you: 3, rivals: 3, ai: 28, ammo: [3, 2, 2, 2], par: 8 },
   29: { slot: 'rest', you: 3, rivals: 2, ai: 21, ammo: [9, 6, 5, 6], par: 6 },
   30: { slot: 'boss', you: 3, rivals: 3, ai: 35, ammo: [4, 3, 3, 3], par: 14 },
+  31: { slot: 'teach', you: 3, rivals: 3, ai: 31, ammo: [5, 3, 3, 4], par: 8 },
+  32: { slot: 'teach', you: 3, rivals: 3, ai: 32, ammo: [5, 3, 3, 4], par: 8 },
+  33: { slot: 'teach', you: 3, rivals: 3, ai: 33, ammo: [5, 3, 3, 4], par: 8 },
+  34: { slot: 'test', you: 3, rivals: 3, ai: 34, ammo: [4, 3, 3, 3, 5], par: 8 },
+  35: { slot: 'test', you: 3, rivals: 3, ai: 35, ammo: [4, 3, 3, 3, 4], par: 8 },
+  36: { slot: 'test', you: 3, rivals: 3, ai: 36, ammo: [4, 3, 3, 3, 4], par: 8 },
+  37: { slot: 'twist', you: 3, rivals: 3, ai: 37, ammo: [3, 2, 2, 2, 4], par: 8 },
+  38: { slot: 'twist', you: 3, rivals: 3, ai: 38, ammo: [3, 2, 2, 2, 4], par: 8 },
+  39: { slot: 'rest', you: 3, rivals: 2, ai: 31, ammo: [9, 6, 5, 6, 8], par: 6 },
+  40: { slot: 'boss', you: 3, rivals: 3, ai: 45, ammo: [4, 3, 3, 3, 4], par: 14 },
+  41: { slot: 'teach', you: 3, rivals: 3, ai: 41, ammo: [5, 3, 3, 4, 5], par: 8 },
+  42: { slot: 'teach', you: 3, rivals: 3, ai: 42, ammo: [5, 3, 3, 4, 5], par: 8 },
+  43: { slot: 'teach', you: 3, rivals: 3, ai: 43, ammo: [5, 3, 3, 4, 5], par: 8 },
+  44: { slot: 'test', you: 3, rivals: 4, ai: 44, ammo: [4, 3, 3, 3, 4], par: 10 },
+  45: { slot: 'test', you: 3, rivals: 4, ai: 45, ammo: [4, 3, 3, 3, 4], par: 10 },
+  46: { slot: 'test', you: 3, rivals: 4, ai: 46, ammo: [4, 3, 3, 3, 4], par: 10 },
+  47: { slot: 'twist', you: 3, rivals: 4, ai: 47, ammo: [3, 2, 2, 2, 4], par: 10 },
+  48: { slot: 'twist', you: 3, rivals: 4, ai: 48, ammo: [3, 2, 2, 2, 4], par: 10 },
+  49: { slot: 'rest', you: 3, rivals: 2, ai: 41, ammo: [9, 6, 5, 6, 8], par: 6 },
+  50: { slot: 'boss', you: 3, rivals: 3, ai: 55, ammo: [4, 3, 3, 3, 4], par: 14 },
 };
 
-/** The kit by level number (DR-052, DR-072, DR-009): Dewdrop L4, Pollen L11, Grub L14, Roller L24. */
+/** The kit by level number (DR-052, DR-072, DR-009): Dewdrop L4, Pollen L11, Grub L14, Roller L24, Plop L34. */
 function kitAt(id: number): string[] {
   const unlocks: [string, number][] = [
     ['seed', 1],
@@ -195,6 +216,7 @@ function kitAt(id: number): string[] {
     ['pollen', 11],
     ['grub', 14],
     ['roller', 24],
+    ['plop', 34],
   ];
   return unlocks.filter(([, at]) => id >= at).map(([w]) => w);
 }
@@ -204,11 +226,13 @@ const BIOME = {
   1: { kit: 'jungle', colony: 'leafcutter-louts' },
   2: { kit: 'clearing', colony: 'sawdust-sappers' },
   3: { kit: 'camp', colony: 'marshmallow-marauders' },
+  4: { kit: 'trail', colony: 'pebble-punchers' },
+  5: { kit: 'garden', colony: 'aphid-ranchers' },
 } as const;
 
-describe('levels: Biomes 1 to 3 data match PLAN §6', () => {
+describe('levels: Biomes 1 to 5 data match PLAN §6', () => {
   it('every built level has a row', () => {
-    expect(BUILT_LEVELS).toBe(30);
+    expect(BUILT_LEVELS).toBe(50);
     for (let id = 1; id <= BUILT_LEVELS; id++) expect(TABLE[id]).toBeDefined();
   });
 
@@ -219,7 +243,7 @@ describe('levels: Biomes 1 to 3 data match PLAN §6', () => {
       expect(def).not.toBeNull();
       const d = def as NonNullable<typeof def>;
       const f = level(levelKey(id)).file;
-      const biome = Math.ceil(id / 10) as 1 | 2 | 3;
+      const biome = Math.ceil(id / 10) as keyof typeof BIOME;
       expect(f.id).toBe(id);
       expect(f.biome).toBe(biome);
       expect(f.seed).toBe(id);
@@ -232,12 +256,12 @@ describe('levels: Biomes 1 to 3 data match PLAN §6', () => {
       expect(d.timer).toBe(row.slot === 'teach' ? 60 : 30);
       // Kit by level number (DR-052, DR-072, DR-009).
       expect(f.kit).toEqual(kitAt(id));
-      const [dew, pollen, grub, roller] = row.ammo;
+      const [dew, pollen, grub, roller, plop] = row.ammo;
       expect(f.ammo.dewdrop ?? null).toBe(dew);
       expect(f.ammo.pollen ?? null).toBe(pollen);
       expect(f.ammo.grub ?? null).toBe(grub);
       expect(f.ammo.roller ?? null).toBe(roller);
-      expect(f.ammo.plop ?? null).toBeNull();
+      expect(f.ammo.plop ?? null).toBe(plop ?? null);
       // Every limited kit weapon has an ammo count; Seed is unlimited.
       expect(f.ammo.seed).toBe('inf');
       for (const w of f.kit) if (w !== 'seed') expect(f.ammo[w]).toBeGreaterThan(0);
@@ -394,7 +418,7 @@ describe('levels: Biomes 1 to 3 data match PLAN §6', () => {
     }
   });
 
-  for (const id of [19, 29]) {
+  for (const id of [19, 29, 39, 49]) {
     it(`L${id} rest: 3 Seed Bundles and 3 Honey Drops fall in (DR-048, DR-051)`, () => {
       const m = campaignMatch(def(id), false);
       const drops = m.rules?.drops ?? [];
@@ -410,6 +434,32 @@ describe('levels: Biomes 1 to 3 data match PLAN §6', () => {
       { id: 'boss.biome2', hp: 330, phases: 1, escorts: 1, count: 5, dmg: 8, flavour: 'wood-chip' },
     ],
     [30, { id: 'boss.biome3', hp: 360, phases: 2, escorts: 2, count: 5, dmg: 9, flavour: 'puff' }],
+    [
+      40,
+      {
+        id: 'boss.biome4',
+        hp: 390,
+        phases: 2,
+        escorts: 2,
+        count: 6,
+        dmg: 9,
+        flavour: 'gravel',
+        wind: 0.4,
+      },
+    ],
+    [
+      50,
+      {
+        id: 'boss.biome5',
+        hp: 420,
+        phases: 2,
+        escorts: 2,
+        count: 6,
+        dmg: 10,
+        flavour: 'pea',
+        wind: 0.8,
+      },
+    ],
   ] as const) {
     it(`L${id} boss (DR-053, DR-037, PLAN §7): ${b.id}, ${b.hp} HP, ${b.escorts} escort(s)`, () => {
       const f = level(levelKey(id)).file;
@@ -421,7 +471,8 @@ describe('levels: Biomes 1 to 3 data match PLAN §6', () => {
       expect(d?.phases[0]?.loop).toEqual(['plain', 'telegraph', 'trick', 'cluster']);
       expect(d?.flavour).toBe(b.flavour);
       expect(d?.cluster).toMatchObject({ count: b.count, dmg: b.dmg, r: 20 });
-      expect(d?.cluster.windFactor).toBeCloseTo(0.96, 10); // 0.8, ×1.2 for wood chips and puffs
+      // DR-037: 0.8, ×1.2 for wood chips and puffs, ×0.5 for gravel, ×1 for peas.
+      expect(d?.cluster.windFactor).toBeCloseTo('wind' in b ? b.wind : 0.96, 10);
       expect(d?.cluster.speedMul).toBe(0.7);
       const m = campaignMatch(def(id), false);
       expect(m.boss?.id).toBe(b.id);
@@ -445,6 +496,107 @@ describe('levels: Biomes 1 to 3 data match PLAN §6', () => {
       expect(m.rules?.dewFromRound).toBe(30);
     });
   }
+
+  it('The Trail wind (DR-032, OVR-051): Level 3 to 4 one way for the whole level, a bell gust of +2, no bell on L40', () => {
+    for (let id = 31; id <= 40; id++) {
+      const f = level(levelKey(id)).file;
+      const lv = f.wind.fields[0] as { fixedSign: 1 | -1 };
+      expect(f.wind.fields[0]).toMatchObject({ type: 'level', min: 3, max: 4, step: 1, every: 1 });
+      const sign = lv.fixedSign;
+      expect(Math.abs(sign)).toBe(1);
+      expect(f.wind.fields.slice(1)).toEqual(
+        id === 40 ? [] : [{ type: 'gust', chancePct: 25, abs: 2, fixedSign: sign }],
+      );
+      const w = campaignMatch(def(id), false).wind;
+      const rng = Rng.fromString(`b4-${id}`);
+      let gusts = 0;
+      let told: number | undefined;
+      for (let t = 0; t < 400; t++) {
+        w.onTurnStart(t, rng);
+        const g = w.gauge();
+        if (told !== undefined) expect(g.level).toBe(told);
+        told = g.next;
+        expect(Math.sign(g.level)).toBe(sign);
+        // DR-032: the total clamps at ±5, on the gauge and in the air.
+        if (g.gust) expect(Math.abs(g.level)).toBe(5);
+        else expect([3, 4]).toContain(Math.abs(g.level));
+        expect(w.accel(300, 200, 0).x).toBe(g.level * WIND_K);
+        if (g.gust) gusts++;
+      }
+      if (id === 40) expect(gusts).toBe(0);
+      else {
+        expect(gusts).toBeGreaterThan(70);
+        expect(gusts).toBeLessThan(130);
+      }
+    }
+  });
+
+  it('the Garden wind (DR-032): the swirl turns 45° clockwise a turn, up and down included, told exactly', () => {
+    const ROUND = [
+      [3, 0],
+      [2, 2],
+      [0, 3],
+      [-2, 2],
+      [-3, 0],
+      [-2, -2],
+      [0, -3],
+      [2, -2],
+    ];
+    for (let id = 41; id <= 50; id++) {
+      const f = level(levelKey(id)).file;
+      expect(f.wind.fields).toHaveLength(1);
+      const spec = f.wind.fields[0] as { type: string; magnitude: number; start: number };
+      expect([spec.type, spec.magnitude]).toEqual(['swirl', 3]);
+      const w = campaignMatch(def(id), false).wind;
+      const rng = Rng.fromString('b5');
+      for (let t = 0; t < 20; t++) {
+        w.onTurnStart(t, rng);
+        const [x, y] = ROUND[(spec.start + t) % 8] as [number, number];
+        const [nx, ny] = ROUND[(spec.start + t + 1) % 8] as [number, number];
+        // y is down the screen in the air and up on the gauge.
+        expect(w.accel(300, 200, 7)).toEqual({ x: x * WIND_K, y: y * WIND_K });
+        expect(w.gauge()).toEqual({
+          level: x,
+          vertical: 0 - y,
+          gust: false,
+          next: nx,
+          nextVertical: 0 - ny,
+        });
+      }
+    }
+  });
+
+  it('kits: Trail pebbles ROCK, puddles WATER with dry banks, ramps BOUNCY; Garden beds SOFT, carrots and radishes HARD', () => {
+    const cellsOf = (id: number) => compileCells(level(levelKey(id)).file);
+    const stamps = (id: number, sid: string) => {
+      const list = level(levelKey(id)).file.terrain.stamps.filter((t) => t.id === sid);
+      expect(list.length, `L${id} ${sid}`).toBeGreaterThan(0);
+      return list as { x: number; y: number; w: number; h: number }[];
+    };
+    const want: [number, string, number][] = [
+      [31, 'pebble', Material.ROCK],
+      [37, 'ramp', Material.BOUNCY],
+      [38, 'ramp', Material.BOUNCY],
+      [41, 'bed', Material.SOFT],
+      [41, 'carrot', Material.HARD],
+      [42, 'radish', Material.HARD],
+    ];
+    for (const [id, sid, m] of want) {
+      const c = cellsOf(id);
+      for (const s of stamps(id, sid)) expect(c[(s.y + 4) * W + s.x], `L${id} ${sid}`).toBe(m);
+    }
+    // Every puddle holds water, and no water cell of any level has air beside or under it.
+    for (let id = 31; id <= 50; id++) {
+      const f = level(levelKey(id)).file;
+      const c = cellsOf(id);
+      for (const s of f.terrain.stamps.filter((t) => t.id === 'puddle'))
+        expect(c[(s.y + 4) * W + s.x], `L${id} puddle`).toBe(Material.WATER);
+      for (let i = 0; i < c.length; i++) {
+        if (c[i] !== Material.WATER) continue;
+        expect([c[i - 1], c[i + 1], c[i + W]], `L${id} cell ${i}`).not.toContain(Material.EMPTY);
+      }
+    }
+  });
 
   it('a boss id must name a biome boss (schema)', () => {
     const f = structuredClone(level(levelKey(20)).file);

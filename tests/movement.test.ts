@@ -322,6 +322,23 @@ describe('falling, landing and hazards (DR-022, DR-023, DR-026)', () => {
     expect(dryStandingPoint(g, 420)?.x).toBe(299.5);
   });
 
+  it('a puddle on a void map does the same: 6 ticks in it, back on dry ground, next turn lost (Biome 4)', () => {
+    const g = flat(300);
+    for (let y = 304; y < 330; y++) for (let x = 400; x < 500; x++) g.set(x, y, Material.WATER);
+    for (let x = 400; x < 500; x++) for (let y = 300; y < 304; y++) g.set(x, y, Material.EMPTY);
+    expect(g.bottom).toBe('void');
+    const a = createAnt(0, 0, 440, 290, 1);
+    a.state = 'air';
+    let swam = false;
+    for (let i = 0; i < 200 && !swam; i++) swam = stepAnt(a, g).swam === true;
+    expect(swam).toBe(true);
+    expect(a.skipNextTurn).toBe(true);
+    expect(a.state).toBe('ground');
+    expect(a.x).toBeLessThan(400);
+    expect(a.y).toBe(300);
+    expect(a.hp).toBe(100);
+  });
+
   it('with no dry ground within 200 px it swims to the nearest dry ground anywhere (OVR-011)', () => {
     const g = new TerrainGrid(960, 540, 'water');
     g.fillRect(0, 480, 960, 60, M.WATER);

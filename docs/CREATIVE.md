@@ -11,8 +11,8 @@ Reference files: **ant design reference: `art/reference/little-adventurer-2.0/`*
 - **Terrain (pillar 3):** soil body plus a grass or surface band along the top edge (biome-specific), with a lighter rim line on top. The outline is generated from the destructible mask (blur, threshold, stroke), so every crater gets the same rounded inked edge.
 - **Humans:** shown only as giant environment props (shoes, tents, furniture, hands in comics) or off-screen presences. They are never targets, never menacing, and their faces are never shown close up.
 
-## 2. Ant character (DR-007b; history in DR-007, DR-007a) · ⚠ FINAL ART NOT APPROVED (`ANT_ART_APPROVED = false`)
-**Direction:** "ANTS! Little Adventurer 2.0", chosen by the owner (DR-007b, 2026-12-16; references in `art/reference/little-adventurer-2.0/`). The master and all 24 frames are drawn in code by `tools/draw-ants-v2.ts` into `art/ants-v2/`. The owner approved the set as a development candidate; the integrated game still needs the owner's approval (D16).
+## 2. Ant character (DR-007b; history in DR-007, DR-007a) · final art approved by the owner, 2026-12-23
+**Direction:** "ANTS! Little Adventurer 2.0", chosen by the owner (DR-007b, 2026-12-16; references in `art/reference/little-adventurer-2.0/`). The master and all 24 frames are drawn in code by `tools/draw-ants-v2.ts` into `art/ants-v2/`. The owner approved the integrated game on 2026-12-23 (D16).
 
 **Body plan:**
 - **Head:** a big round friendly head with large warm-brown eyes (one white catchlight each), separate brows and cheeks.

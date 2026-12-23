@@ -1,0 +1,60 @@
+{
+  "id": 39,
+  "biome": 4,
+  "slot": "rest",
+  "name": null,
+  "seed": 39,
+  "size": [960, 540],
+  "mask": "levels/039.mask",
+  "checksum": "92b30cd0",
+  "terrain": {
+    "kit": "trail",
+    "base": { "preset": "flat", "baseY": 292, "amp": 14, "rough": 300 },
+    "stamps": [
+      { "id": "pebble", "x": 370, "y": 216, "flip": false, "w": 72, "h": 72 },
+      { "id": "pebble", "x": 450, "y": 232, "flip": false, "w": 56, "h": 56 },
+      { "id": "pebble", "x": 530, "y": 202, "flip": false, "w": 86, "h": 86 },
+      { "id": "pebble", "x": 620, "y": 226, "flip": false, "w": 62, "h": 62 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 90 },
+    { "team": 0, "x": 180 },
+    { "team": 0, "x": 270 },
+    { "team": 1, "x": 790 },
+    { "team": 1, "x": 890 }
+  ],
+  "rival": { "colony": "pebble-punchers", "ai": 31 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 4, "min": 3, "step": 1, "every": 1, "fixedSign": 1 },
+      { "type": "gust", "chancePct": 25, "abs": 2, "fixedSign": 1 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 9, "pollen": 6, "grub": 5, "roller": 6, "plop": 8 },
+  "pickups": [
+    { "kind": "honey", "x": 400, "round": 2 },
+    { "kind": "seeds", "x": 330, "round": 3 },
+    { "kind": "honey", "x": 560, "round": 5 },
+    { "kind": "seeds", "x": 500, "round": 6 },
+    { "kind": "honey", "x": 470, "round": 8 },
+    { "kind": "seeds", "x": 660, "round": 9 }
+  ],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 6,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Trail: Level 3 to 4 (step 1 every turn, the builder's pick) that always blows right, plus the bell: 25% of turns add +2 (OVR-051).",
+    "Rest (DR-051 'pebble bowling'): a row of round pebbles.",
+    "DR-048: 3 Honey Drops (rounds 2, 5, 8) and 3 Seed Bundles (rounds 3, 6, 9), as on L9; positions are authoring."
+  ]
+}

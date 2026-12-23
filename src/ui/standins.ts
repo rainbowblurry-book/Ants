@@ -95,6 +95,48 @@ const TRINKET_SHAPES: Record<string, Shape> = {
   },
 };
 
+/** Biome 4 and 5 (stage 9 batch 2): a pebble, a bicycle bell, a carrot, a sunflower. */
+Object.assign(TRINKET_SHAPES, {
+  'trinket.pebble-charm': (g, u, fill) => {
+    g.fillStyle(fill, 1).fillEllipse(0, u * 0.04, u * 0.76, u * 0.56);
+    g.lineStyle(OUT, color.ink, 1).strokeEllipse(0, u * 0.04, u * 0.76, u * 0.56);
+    g.lineStyle(2, color.ink, 1).lineBetween(-u * 0.2, u * 0.12, -u * 0.02, u * 0.18);
+    g.lineBetween(u * 0.08, -u * 0.08, u * 0.2, -u * 0.03);
+  },
+  'trinket.bike-bell': (g, u, fill) => {
+    g.lineStyle(OUT + 2, color.ink, 1).lineBetween(u * 0.2, u * 0.06, u * 0.4, u * 0.2);
+    g.fillStyle(fill, 1).lineStyle(OUT, color.ink, 1);
+    g.beginPath()
+      .arc(0, u * 0.1, u * 0.34, Math.PI, 0, false)
+      .closePath()
+      .fillPath()
+      .strokePath();
+    g.fillRoundedRect(-u * 0.4, u * 0.1, u * 0.8, u * 0.12, u * 0.05);
+    g.strokeRoundedRect(-u * 0.4, u * 0.1, u * 0.8, u * 0.12, u * 0.05);
+    disc(g, 0, -u * 0.28, u * 0.07, color.panel);
+  },
+  'trinket.carrot-pin': (g, u, fill) => {
+    g.lineStyle(OUT + 2, color['move-fill'], 1);
+    for (const x of [-0.14, 0, 0.14]) g.lineBetween(0, -u * 0.16, x * u, -u * 0.44);
+    g.fillStyle(fill, 1).fillTriangle(-u * 0.22, -u * 0.18, u * 0.22, -u * 0.18, 0, u * 0.44);
+    g.lineStyle(OUT, color.ink, 1);
+    g.strokeTriangle(-u * 0.22, -u * 0.18, u * 0.22, -u * 0.18, 0, u * 0.44);
+    g.lineStyle(2, color.ink, 1).lineBetween(-u * 0.15, u * 0.0, u * 0.02, u * 0.0);
+    g.lineBetween(-u * 0.02, u * 0.16, u * 0.08, u * 0.16);
+  },
+  'trinket.sunflower-badge': (g, u, fill) => {
+    for (const [r, f] of [
+      [0.14, color.ink],
+      [0.1, fill],
+    ] as const)
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        g.fillStyle(f, 1).fillCircle(Math.cos(a) * u * 0.29, Math.sin(a) * u * 0.29, u * r);
+      }
+    disc(g, 0, 0, u * 0.2, color['acorn-cap']);
+  },
+} satisfies Record<string, Shape>);
+
 const TRINKET_FILL: Record<string, number> = {
   'trinket.leaf-feather': color['move-fill'],
   'trinket.seed-pin': color.acorn,
@@ -104,6 +146,10 @@ const TRINKET_FILL: Record<string, number> = {
   'trinket.bottle-cap-badge': color.info,
   'trinket.marshmallow-charm': color.panel,
   'trinket.smore-pin': color['acorn-shade'],
+  'trinket.pebble-charm': color.disabled,
+  'trinket.bike-bell': color.info,
+  'trinket.carrot-pin': color.action,
+  'trinket.sunflower-badge': color.secondary,
 };
 
 /** A trinket icon. `id` may carry the `gold.` prefix. */
@@ -231,6 +277,21 @@ export function danceIcon(
     disc(g, 0, -size * 0.06, size * 0.12, color.action);
     g.lineStyle(OUT, color.ink, 1).lineBetween(-size * 0.24, size * 0.22, size * 0.24, size * 0.22);
     g.lineBetween(size * 0.22, -size * 0.04, size * 0.22, -size * 0.24);
+  } else if (id === 'dance.stomp') {
+    // One big foot coming down, with two dust lines.
+    g.fillStyle(color['ant-body'], 1).fillEllipse(0, -size * 0.02, size * 0.34, size * 0.24);
+    g.lineStyle(OUT, color.ink, 1).strokeEllipse(0, -size * 0.02, size * 0.34, size * 0.24);
+    for (const s of [-1, 1])
+      g.lineBetween(s * size * 0.12, size * 0.2, s * size * 0.28, size * 0.14);
+  } else if (id === 'dance.sway') {
+    // A stalk bending over: three leaning lines from one foot.
+    for (const [x, c] of [
+      [-0.2, color.disabled],
+      [0.2, color.success],
+    ] as const) {
+      g.lineStyle(OUT + 1, c, 1).lineBetween(0, size * 0.24, x * size, -size * 0.12);
+      g.fillStyle(c, 1).fillCircle(x * size, -size * 0.14, size * 0.08);
+    }
   } else {
     g.lineStyle(OUT + 1, color.action, 1);
     g.beginPath().moveTo(-size * 0.26, size * 0.06);

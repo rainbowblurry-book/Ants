@@ -27,6 +27,10 @@ export const SFX_NAMES = [
   'cue.leafGust',
   'cue.sawdustStorm',
   'cue.smokeThickens',
+  'cue.bikeGust',
+  'cue.weatherVane',
+  'gust.bell',
+  'gust.creak',
   'boss.load',
   'boss.roar',
 ] as const;
@@ -129,6 +133,29 @@ const PLANS: Record<SfxName, readonly Layer[]> = {
     ...[0.08, 0.2, 0.29, 0.43, 0.5, 0.61, 0.7].map((at, i) =>
       noise(at, 0.03, 0.25 + i * 0.05, bp(3800, 2400, 4)),
     ),
+  ],
+  // Sergeant Gravel: a bicycle "ring-ring", then the bike's whoosh.
+  'cue.bikeGust': [
+    ...[0, 0.09, 0.18, 0.27].map((at) => osc('triangle', at, 0.16, 2093, 2093, 0.3, 0.001, 0.12)),
+    ...[0.045, 0.135, 0.225].map((at) => osc('triangle', at, 0.14, 2637, 2637, 0.22, 0.001, 0.1)),
+    noise(0.34, 0.6, 0.6, bp(500, 2400, 1.2), 0.2, 0.3),
+  ],
+  // Rancher Rosa: the weather vane's rusty "creeeak-crik".
+  'cue.weatherVane': [
+    osc('sawtooth', 0, 0.42, 310, 520, 0.2, 0.05, 0.1),
+    osc('square', 0.02, 0.4, 317, 531, 0.1, 0.05, 0.1),
+    osc('sawtooth', 0.5, 0.22, 560, 380, 0.2, 0.02, 0.1),
+    noise(0, 0.5, 0.12, bp(1700, 2600, 6), 0.05, 0.1),
+  ],
+  // The Trail's bell, the turn before a gust (DR-032): one far "ding".
+  'gust.bell': [
+    osc('triangle', 0, 0.5, 1568, 1568, 0.3, 0.001, 0.42),
+    osc('sine', 0, 0.4, 3136, 3136, 0.12, 0.001, 0.34),
+  ],
+  // The Porch door, the turn before its gust: a short creak.
+  'gust.creak': [
+    osc('sawtooth', 0, 0.34, 190, 300, 0.18, 0.04, 0.1),
+    noise(0, 0.34, 0.1, bp(1200, 1900, 6), 0.05, 0.1),
   ],
   // "Cluster loading" (DR-053 R3): three rising clunks.
   'boss.load': [

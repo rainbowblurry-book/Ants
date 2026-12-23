@@ -61,9 +61,11 @@ import { openSettings } from '../html/settings';
 import type { AimPreview, BattleLink } from '../hud/link';
 import { t } from '../i18n';
 import { AimMemory } from '../input/aim';
+import { addBackdrop, backdropLook } from '../render/backdrop';
 import { CameraDirector } from '../render/camera';
 import { FixedStep } from '../render/loop';
 import { AntSprite, PickupSprites, ShotSprites, type Snapshot, snapshot } from '../render/sprites';
+import { SunflowerView, sunflowerAngle } from '../render/sunflower';
 import { TerrainView } from '../render/terrainView';
 import { type ColumnState, ColumnView, columnState } from '../render/updraft';
 import { clearSlot, slotOf, writeSlot } from '../save/matchSlot';
@@ -143,6 +145,8 @@ export interface BattleHook {
   knockOut(team: number): void;
   /** The Column zones drawn now (DR-125). */
   columns(): ColumnState;
+  /** Where the Garden's sunflowers look (degrees on screen), or null without them. */
+  sunflowers(): number | null;
   /** What started this Battle: `campaign:N`, `versus`, or `dev` (the direct-entry path). */
   mode(): string;
 }
@@ -202,6 +206,8 @@ export class Battle extends Phaser.Scene {
   private terrain!: TerrainView;
   /** The Column zones (DR-125): the Camp's smoke updraft. */
   private columns!: ColumnView;
+  /** The Garden's sunflowers: they look where the next wind blows (DR-032). */
+  private sunflowers!: SunflowerView;
   private ants: AntSprite[] = [];
   private shotsView!: ShotSprites;
   private pickups!: PickupSprites;
@@ -315,7 +321,6 @@ export class Battle extends Phaser.Scene {
     this.dots = [];
 
     const cam = this.cameras.main;
-    cam.setBackgroundColor(this.palette.sky);
     applyLogicalCamera(cam, this.s, 1);
     // OVR-013: a new screen width moves the world strip to the middle again.
     const layoutService = this.registry.get(REG_LAYOUT) as LayoutService | undefined;
@@ -351,16 +356,21 @@ export class Battle extends Phaser.Scene {
       for (const shot of [...this.match.shots, ...(this.match.shot ? [this.match.shot] : [])])
         this.shotEventIndex.set(shot, shot.events.length);
     }
+    const biome = this.level?.biome ?? this.level0?.file.biome ?? 1;
+    cam.setBackgroundColor(backdropLook(biome).sky);
     audioBattle(
       this.match,
-      this.level?.biome ?? this.level0?.file.biome ?? 1,
+      biome,
       this.level?.boss ?? false,
       this.level !== null || this.level0 !== null,
     );
     const grid = this.match.terrain;
 
+    // The static art review keeps its plain sky.
+    if (!this.staticMode) addBackdrop(this, biome);
     // Behind the terrain: a Column zone (DR-125) shows in the open air.
     this.columns = new ColumnView(this);
+    this.sunflowers = new SunflowerView(this);
     this.terrain = new TerrainView(this, grid, this.palette);
     this.dew = this.add.rectangle(0, 540, 960, 0, color.info).setOrigin(0, 0);
     this.pickups = new PickupSprites(this);
@@ -999,6 +1009,7 @@ export class Battle extends Phaser.Scene {
     this.pickups.update(m.world.pickups);
     const dewY = m.turns.dewY;
     this.columns.update(columnState(m.world.wind, m.tick), time);
+    this.sunflowers.update(sunflowerAngle(m.world.wind, m.tick), delta);
     this.dew.setPosition(0, dewY).setSize(960, Math.max(0, 540 - dewY));
 
     // Camera (render only).
@@ -1144,6 +1155,7 @@ export class Battle extends Phaser.Scene {
       seamCheck: (world, rgb) => this.seamCheck(world, rgb),
       knockOut: (team) => this.knockOut(team),
       columns: () => this.columns.shown,
+      sunflowers: () => this.sunflowers.shown,
       mode: () =>
         this.start
           ? this.start.kind === 'campaign'

@@ -32,10 +32,21 @@ export function playVoice(kind: VoiceKind, rng: IntRng): void {
   engine.playLayers(layers, engine.voiceBus);
 }
 
+/** What tells a gust turn a turn ahead (DR-032): The Trail's bell, the Porch door's creak. */
+const GUST_CUE: Readonly<Record<number, SfxName>> = { 4: 'gust.bell', 7: 'gust.creak' };
+
 /** Battle start: the biome motif, a boss variant, and who counts as "you". */
 export function audioBattle(m: MatchLike, biome: number, boss: boolean, solo: boolean): void {
   battleTrack = trackId(biome, boss);
-  observer = new MatchObserver(m, { sfx: playSfx, voice: playVoice }, { solo, humanTeam: 0 });
+  observer = new MatchObserver(
+    m,
+    { sfx: playSfx, voice: playVoice },
+    {
+      solo,
+      humanTeam: 0,
+      ...(GUST_CUE[biome] ? { gustCue: GUST_CUE[biome] } : {}),
+    },
+  );
 }
 
 /** Once per frame from Battle, after the sim ran. */

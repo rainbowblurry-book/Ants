@@ -1,5 +1,7 @@
 # CP3 build outline: Biomes 4–5 (The Trail, Village Garden), Levels 31–50
 
+> **Built 2026-12-23.** The open points below are settled in OVR-051 to OVR-055. Kept as the pattern for CP4.
+
 Written 2026-12-15 as prep only (owner: "keep heavy for later"). Nothing here is built. It follows ROADMAP CP3 and HANDOFF stage 9 ("each batch: kit, 20 levels, boss, comic, stickers and rewards"). Copy the CP2 pattern (OVR-044, OVR-045). Start only after CP2 is reviewed and on `main`.
 
 ## Sources (read these ids, not the whole doc set)
