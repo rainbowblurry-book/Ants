@@ -1503,9 +1503,11 @@ export class Hud extends Phaser.Scene {
       const sign = windLv > 0 ? `+${windLv}` : windLv < 0 ? `−${-windLv}` : '0';
       const up = Math.round(gauge.vertical);
       const text =
-        windLv === 0 && up !== 0
-          ? t(up > 0 ? 'hud.windUp' : 'hud.windDown', { n: Math.abs(up) })
-          : t('hud.wind', { v: sign });
+        up === 0
+          ? t('hud.wind', { v: sign })
+          : windLv === 0
+            ? t(up > 0 ? 'hud.windUp' : 'hud.windDown', { n: Math.abs(up) })
+            : t(up > 0 ? 'hud.windSideUp' : 'hud.windSideDown', { v: sign, n: Math.abs(up) });
       this.notices.push({
         text,
         priority: 'info',
@@ -1514,7 +1516,7 @@ export class Hud extends Phaser.Scene {
       });
     }
     this.lastWind = windLv;
-    this.wind.show(windLv, gauge.vertical, gauge.gust);
+    this.wind.show(windLv, gauge.vertical, gauge.gust ? m.turns.turn : null);
     const chips: EffectChip[] = [];
     // DR-126: the boss's Next chip leads the row until the trick fires, then a solid chip.
     if (boss?.next)

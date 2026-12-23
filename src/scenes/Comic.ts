@@ -324,10 +324,12 @@ export class Comic extends MenuScene {
     const bg = this.add.graphics();
     const tailX = Math.max(bx + 24 + 14, Math.min(bx + bw - 24 - 14, b.tipX));
     bg.fillStyle(color['meaning-white'], 1).lineStyle(4, color.ink, 1);
-    bg.fillTriangle(tailX - 14, by + bh - 2, tailX + 14, by + bh - 2, b.tipX, b.tipY);
-    bg.strokeTriangle(tailX - 14, by + bh - 2, tailX + 14, by + bh - 2, b.tipX, b.tipY);
     bg.fillRoundedRect(bx, by, bw, bh, 24).strokeRoundedRect(bx, by, bw, bh, 24);
-    bg.fillStyle(color['meaning-white'], 1).fillRect(tailX - 12, by + bh - 4, 24, 7);
+    // The tail opens the bubble's lower edge, then gets its own two sides.
+    bg.fillTriangle(tailX - 14, by + bh - 3, tailX + 14, by + bh - 3, b.tipX, b.tipY);
+    bg.lineBetween(tailX - 14, by + bh, b.tipX, b.tipY);
+    bg.lineBetween(tailX + 14, by + bh, b.tipX, b.tipY);
+    bg.fillStyle(color.ink, 1).fillCircle(b.tipX, b.tipY, 2);
     body.setPosition(bx + 18, by + 12);
     c.add([bg, body]);
     c.setPosition(0, 0);

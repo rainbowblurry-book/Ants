@@ -472,7 +472,8 @@ function b1p2(p: Panel): void {
   p.hero('blue', 'win', 160, 296, 0.86);
   // The seed, held up like a trophy.
   p.g.lineStyle(4, color.panel, 1);
-  for (let k = 0; k < 9; k++) {
+  // Not the two rays on the left: they would cross his cap.
+  for (let k = 2; k < 9; k++) {
     const a = Math.PI + (k / 8) * Math.PI;
     p.g.lineBetween(
       214 + Math.cos(a) * 28,
@@ -1091,8 +1092,9 @@ function b5p3(p: Panel): void {
   p.ridge(wave(352, 5, 80), LEAF, 5);
   // Dot, close up, points at them.
 
-  p.rod(200, 372, 292, 330, 13, color['ant-body'], 4);
-  p.rod(292, 330, 316, 250, 13, color['ant-body'], 4);
+  // The elbow stays above the caption card.
+  p.rod(200, 340, 296, 288, 13, color['ant-body'], 4);
+  p.rod(296, 288, 316, 246, 13, color['ant-body'], 4);
   p.rod(316, 246, 332, 210, 7, color['ant-body'], 4);
   p.blob(316, 246, 30, 30, color['ant-body'], 4);
   p.art('comic.dot', 146, 290, 1.07);

@@ -28,6 +28,7 @@ import {
   owns,
   ownsGold,
   PAGER_Y,
+  pageOf,
   plainId,
   sourceLevel,
   TRINKET_CELLS,
@@ -72,7 +73,8 @@ export class Wardrobe extends MenuScene {
   private ant = 0;
   private tab: Tab = 'trinket';
   /** The item page of the open tab. */
-  private page = 0;
+  /** The shown page of a list; null opens it at the equipped item. */
+  private page: number | null = null;
   private dyn: Phaser.GameObjects.GameObject[] = [];
   private hero: Phaser.GameObjects.Image | null = null;
   private side: Phaser.GameObjects.Image | null = null;
@@ -85,7 +87,7 @@ export class Wardrobe extends MenuScene {
   protected build(): void {
     this.ant = 0;
     this.tab = 'trinket';
-    this.page = 0;
+    this.page = null;
     this.dyn = [];
     this.hero = null;
     this.side = null;
@@ -148,6 +150,7 @@ export class Wardrobe extends MenuScene {
     for (let i = 0; i < WARDROBE_SLOTS; i++) {
       const rect = { x: this.edgeL, y: 88 + i * 104, w: 168, h: 96 };
       const b = this.button(`ant${i}`, rect, '', i === this.ant ? 'primary' : 'secondary', () => {
+        if (this.ant !== i) this.page = null;
         this.ant = i;
         this.refresh();
       });
@@ -268,7 +271,7 @@ export class Wardrobe extends MenuScene {
         '',
         this.tab === id ? 'primary' : 'secondary',
         () => {
-          if (this.tab !== id) this.page = 0;
+          if (this.tab !== id) this.page = null;
           this.tab = id;
           this.refresh();
         },
@@ -312,9 +315,9 @@ export class Wardrobe extends MenuScene {
       this.page = (page + d + pages) % pages;
       this.refresh();
     };
-    const at = (x: number) => ({ x, y: PAGER_Y, w: 96, h: 64 });
+    const at = (x: number) => ({ x, y: PAGER_Y, w: 64, h: 64 });
     this.keep(this.iconButton('page-prev', at(OPT.x + 12), 'ui.icon.chevron-l', go(-1)));
-    this.keep(this.iconButton('page-next', at(OPT.x + OPT.w - 108), 'ui.icon.chevron-r', go(1)));
+    this.keep(this.iconButton('page-next', at(OPT.x + OPT.w - 76), 'ui.icon.chevron-r', go(1)));
     const l = new BitmapLabel(this, OPT.x + OPT.w / 2, PAGER_Y + 30, '', 'label', color.ink);
     l.setTextOrigin(0.5, 0.5);
     l.fitTo(t('wardrobe.pageOf', { n: page + 1, max: pages }), 96);
@@ -325,8 +328,9 @@ export class Wardrobe extends MenuScene {
     const w = this.slot();
     const worn = w.trinket ? plainId(w.trinket) : null;
     const cells: (string | null)[] = [null, ...TRINKETS.map((x) => x.id)];
-    const pg = itemPage(cells.length, this.page, TRINKET_CELLS.whole, TRINKET_CELLS.paged);
-    this.buildPager(pg.page, pg.pages);
+    const { whole, paged } = TRINKET_CELLS;
+    this.page ??= pageOf(cells.indexOf(worn), cells.length, whole, paged);
+    const pg = itemPage(cells.length, this.page, whole, paged);
     cells.slice(pg.from, pg.to).forEach((id, i) => {
       const col = i % 4;
       const row = Math.floor(i / 4);
@@ -354,13 +358,15 @@ export class Wardrobe extends MenuScene {
       }
       this.keep(b);
     });
+    this.buildPager(pg.page, pg.pages);
   }
 
   private buildDances(): void {
     const w = this.slot();
     const rows: (string | null)[] = [null, ...DANCES.map((d) => d.id)];
-    const pg = itemPage(rows.length, this.page, DANCE_ROWS.whole, DANCE_ROWS.paged);
-    this.buildPager(pg.page, pg.pages);
+    const { whole, paged } = DANCE_ROWS;
+    this.page ??= pageOf(rows.indexOf(w.dance ?? null), rows.length, whole, paged);
+    const pg = itemPage(rows.length, this.page, whole, paged);
     rows.slice(pg.from, pg.to).forEach((id, i) => {
       const band = danceRowBand(i, pg.to - pg.from, pg.pages > 1);
       const rect = { x: OPT.x + 12, y: band.y, w: DANCE_ROW.w, h: band.h };
@@ -419,6 +425,7 @@ export class Wardrobe extends MenuScene {
         this.keep(rr);
       }
     });
+    this.buildPager(pg.page, pg.pages);
   }
 
   private buildName(): void {

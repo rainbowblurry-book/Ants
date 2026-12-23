@@ -55,6 +55,8 @@
   "hud.wind": "Wind {v}",
   "hud.windUp": "Wind up {n}",
   "hud.windDown": "Wind down {n}",
+  "hud.windSideUp": "Wind {v}, up {n}",
+  "hud.windSideDown": "Wind {v}, down {n}",
   "hud.gust": "Gust",
   "hud.gustNext": "Gust next",
   "hud.up": "Up",

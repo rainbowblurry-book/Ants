@@ -122,6 +122,7 @@ export class BossPlate extends Phaser.GameObjects.Container {
   private tween: Phaser.Tweens.Tween | null = null;
   private isActive = false;
   private phaseShown = 1;
+  private readonly tight: boolean;
   readonly box: JellyBox;
 
   constructor(
@@ -135,12 +136,22 @@ export class BossPlate extends Phaser.GameObjects.Container {
     super(scene, 0, 0);
     this.box = new Panel(scene, rect, tokens.shadowY.sm);
     const top = -rect.h / 2 + 18;
-    const b = badge(scene, 12 + 12 - rect.w / 2, top, team, 24);
+    // The badge leads the name; in a narrow plate (a small phone) it leads the bar instead, so
+    // that "Sergeant Gravel" fits.
+    this.tight = rect.w < 220;
+    const b = badge(
+      scene,
+      12 + 12 - rect.w / 2,
+      this.tight ? rect.h / 2 - 22 : top,
+      team,
+      this.tight ? 22 : 24,
+    );
+    const nameX = this.tight ? 12 : 38;
     // The name shrinks to the 18 px floor at most (DR-087).
-    const room = rect.w - 38 - 6;
+    const room = rect.w - nameX - (this.tight ? 12 : 6);
     const label = bodyFit(
       scene,
-      38 - rect.w / 2,
+      nameX - rect.w / 2,
       top,
       name,
       'body',
@@ -166,9 +177,10 @@ export class BossPlate extends Phaser.GameObjects.Container {
   private drawBar(hp: number): void {
     this.drawn = hp;
     // Left of the numeral (about 48 px at the right).
-    const w = Math.min(200, this.rect.w - 24 - 56);
+    const lead = this.tight ? 28 : 0;
+    const w = Math.min(200, this.rect.w - 24 - 56 - lead);
     const h = 20;
-    const x = 12 - this.rect.w / 2;
+    const x = 12 + lead - this.rect.w / 2;
     const y = this.rect.h / 2 - 12 - h;
     const f = Math.max(0, Math.min(1, hp / this.maxHp));
     this.bar.clear();
@@ -457,7 +469,9 @@ export class WindChip extends Phaser.GameObjects.Container {
   private box: JellyBox;
   private level = Number.NaN;
   private vertical = 0;
-  private gust = false;
+  private gustTurn: number | null = null;
+  /** Where the face rests, so that a cut-off shake leaves nothing behind. */
+  private restX: number | null = null;
   private phase = { t: 0 };
   private drift: Phaser.Tweens.Tween | null = null;
   private readonly lane: { x0: number; w: number; y: number };
@@ -563,7 +577,8 @@ export class WindChip extends Phaser.GameObjects.Container {
   private shake(): void {
     if (reducedMotion()) return;
     this.scene.tweens.killTweensOf(this.box.face);
-    const x = this.box.face.x;
+    this.restX ??= this.box.face.x;
+    const x = this.restX;
     this.scene.tweens.add({
       targets: this.box.face,
       x: { from: x - 2, to: x + 2 },
@@ -574,13 +589,16 @@ export class WindChip extends Phaser.GameObjects.Container {
     });
   }
 
-  /** `vertical` is the wind's up (+) or down (−) level; a gust turn shakes the chevrons (DR-125). */
-  show(level: number, vertical = 0, gust = false): void {
+  /**
+   * `vertical` is the wind's up (+) or down (−) level. `gustTurn` is the turn number while a gust
+   * blows, else null: every gust turn shakes the gauge once, also two in a row (DR-125).
+   */
+  show(level: number, vertical = 0, gustTurn: number | null = null): void {
     const lv = Math.round(level);
     const up = Math.round(vertical);
-    if (gust !== this.gust) {
-      this.gust = gust;
-      if (gust) this.shake();
+    if (gustTurn !== this.gustTurn) {
+      this.gustTurn = gustTurn;
+      if (gustTurn !== null) this.shake();
     }
     if (lv === this.level && up === this.vertical) return;
     const first = Number.isNaN(this.level);

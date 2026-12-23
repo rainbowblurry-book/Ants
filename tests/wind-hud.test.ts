@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { campaignMatch, levelDef } from '../src/game/campaign.ts';
 import { windAngle, windChips } from '../src/hud/windChips.ts';
-import { SUNFLOWERS, sunflowerAngle } from '../src/render/sunflower.ts';
+import { HEAD_Y, sunflowerAngle, sunflowerSpots } from '../src/render/sunflower.ts';
 import { Match } from '../src/sim/match.ts';
 
 const matchOf = (n: number, turnTicks = 30) => {
@@ -76,12 +76,17 @@ describe('the sunflowers (DR-032)', () => {
   it('the heads stand clear of the ground and of every starting ant, on every Garden level', () => {
     for (let n = 41; n <= 50; n++) {
       const m = matchOf(n);
-      for (const f of SUNFLOWERS) {
-        for (let x = f.x - 32; x <= f.x + 32; x += 4)
-          expect(m.world.grid.solidAt(x, f.y + 26), `L${n} x ${x}`).toBe(false);
+      const spots = sunflowerSpots((x, y) => m.world.grid.solidAt(x, y));
+      expect(spots).toHaveLength(2);
+      expect((spots[1] as number) - (spots[0] as number)).toBeGreaterThan(130);
+      for (const x0 of spots) {
+        // The face (17 px, 6 off centre) is in the open, below the HUD's chip row.
+        for (let x = x0 - 23; x <= x0 + 23; x += 1)
+          for (let y = HEAD_Y - 23; y <= HEAD_Y + 20; y += 1)
+            expect(m.world.grid.solidAt(x, y), `L${n} ${x},${y}`).toBe(false);
         for (const a of m.ants) {
-          const apart = Math.abs(a.x - f.x) > 70 || a.y - 60 > f.y + 26;
-          expect(apart, `L${n} ant ${a.x}`).toBe(true);
+          const apart = Math.abs(a.x - x0) > 40 || a.y - 48 > HEAD_Y + 26;
+          expect(apart, `L${n} ant ${a.x},${a.y} flower ${x0}`).toBe(true);
         }
       }
     }

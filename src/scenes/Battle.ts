@@ -65,7 +65,7 @@ import { addBackdrop, backdropLook } from '../render/backdrop';
 import { CameraDirector } from '../render/camera';
 import { FixedStep } from '../render/loop';
 import { AntSprite, PickupSprites, ShotSprites, type Snapshot, snapshot } from '../render/sprites';
-import { SunflowerView, sunflowerAngle } from '../render/sunflower';
+import { SunflowerView, sunflowerAngle, sunflowerSpots } from '../render/sunflower';
 import { TerrainView } from '../render/terrainView';
 import { type ColumnState, ColumnView, columnState } from '../render/updraft';
 import { clearSlot, slotOf, writeSlot } from '../save/matchSlot';
@@ -370,7 +370,10 @@ export class Battle extends Phaser.Scene {
     if (!this.staticMode) addBackdrop(this, biome);
     // Behind the terrain: a Column zone (DR-125) shows in the open air.
     this.columns = new ColumnView(this);
-    this.sunflowers = new SunflowerView(this);
+    this.sunflowers = new SunflowerView(
+      this,
+      sunflowerSpots((x, y) => grid.solidAt(x, y)),
+    );
     this.terrain = new TerrainView(this, grid, this.palette);
     this.dew = this.add.rectangle(0, 540, 960, 0, color.info).setOrigin(0, 0);
     this.pickups = new PickupSprites(this);

@@ -11,11 +11,35 @@ import type { WindField } from '../sim/wind';
 import { reducedMotion } from '../ui/motion';
 import { color } from '../ui/theme';
 
-/** Head centres in the world: between the teams' starting spots, above every Garden hill and bed. */
-export const SUNFLOWERS: readonly { x: number; y: number }[] = [
-  { x: 306, y: 166 },
-  { x: 640, y: 158 },
-];
+/** Head centres sit here: under the HUD's chip row, above the Garden's ground and beds. */
+export const HEAD_Y = 202;
+/** Half the width of open air a head needs, and how far down it must be open. */
+const CLEAR = 26;
+const CLEAR_DOWN = 20;
+/** Where each of the two flowers would like to stand, and the x range it may use. */
+const PLOTS = [
+  { x: 320, from: 304, to: 340 },
+  { x: 640, from: 480, to: 655 },
+] as const;
+
+/**
+ * The two head x positions on this ground: the free spot nearest to each plot, so that no
+ * carrot, radish or pebble hides a face. `solid` is the terrain test.
+ */
+export function sunflowerSpots(solid: (x: number, y: number) => boolean): number[] {
+  const free = (x: number) => {
+    for (let dx = -CLEAR; dx <= CLEAR; dx += 2)
+      for (let y = HEAD_Y - CLEAR; y <= HEAD_Y + CLEAR_DOWN; y += 4)
+        if (solid(x + dx, y)) return false;
+    return true;
+  };
+  return PLOTS.map((p) => {
+    for (let d = 0; d <= p.to - p.from; d++)
+      for (const x of [p.x + d, p.x - d]) if (x >= p.from && x <= p.to && free(x)) return x;
+    return p.x;
+  });
+}
+
 const PETALS = 14;
 /** A head turns this fast to a new wind, in degrees per ms. */
 const TURN_RATE = 0.4;
@@ -37,9 +61,12 @@ export class SunflowerView {
   /** The angle the heads look at (or are turning to), null when there are none. */
   shown: number | null = null;
 
-  constructor(scene: Phaser.Scene) {
+  constructor(
+    scene: Phaser.Scene,
+    private readonly spots: readonly number[],
+  ) {
     this.stems = scene.add.graphics();
-    for (const s of SUNFLOWERS) this.heads.push(scene.add.graphics().setPosition(s.x, s.y));
+    for (const x of spots) this.heads.push(scene.add.graphics().setPosition(x, HEAD_Y));
     this.setVisible(false);
   }
 
@@ -72,7 +99,8 @@ export class SunflowerView {
 
   private drawStems(): void {
     const g = this.stems.clear();
-    for (const { x, y } of SUNFLOWERS) {
+    const y = HEAD_Y;
+    for (const x of this.spots) {
       g.lineStyle(13, color.ink, 1).lineBetween(x, y, x, 540);
       g.lineStyle(7, color['move-fill'], 1).lineBetween(x, y, x, 540);
       for (const s of [-1, 1]) {
@@ -103,13 +131,11 @@ export class SunflowerView {
       const fy = uy * 6;
       g.fillStyle(color['acorn-cap'], 1).lineStyle(3, color.ink, 1);
       g.fillCircle(fx, fy, 17).strokeCircle(fx, fy, 17);
-      g.fillStyle(color['meaning-white'], 1);
-      // An arrowhead on the face, the same white chevron as the wind readout.
-      g.lineStyle(5, color['meaning-white'], 1);
-      const tip = { x: fx + ux * 8, y: fy + uy * 8 };
-      for (const s of [-1, 1])
-        g.lineBetween(tip.x, tip.y, tip.x - ux * 10 - uy * 9 * s, tip.y - uy * 10 + ux * 9 * s);
-      g.fillCircle(tip.x, tip.y, 2.5);
+      // A whole arrow, shaft and filled head: a bare chevron reads as "7" or "L" on the diagonals.
+      const at = (along: number, side: number) =>
+        [fx + ux * along - uy * side, fy + uy * along + ux * side] as const;
+      g.lineStyle(5, color['meaning-white'], 1).lineBetween(...at(-11, 0), ...at(2, 0));
+      g.fillStyle(color['meaning-white'], 1).fillTriangle(...at(0, -9), ...at(0, 9), ...at(13, 0));
     }
   }
 }

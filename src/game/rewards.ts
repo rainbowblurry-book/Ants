@@ -394,7 +394,7 @@ export function tabWidths(
  * The Wardrobe's item area is y 160..496 (DR-161). What fits shows at once; more is paged, with
  * a 64-tall pager row at PAGER_Y (OVR-053; the docs' drag scroll was never built).
  */
-export const PAGER_Y = 432;
+export const PAGER_Y = 436;
 
 /** Which items page `page` shows (0-based, held in range), of `count`. */
 export function itemPage(
@@ -407,6 +407,11 @@ export function itemPage(
   const pages = Math.ceil(count / paged);
   const p = Math.max(0, Math.min(pages - 1, page));
   return { from: p * paged, to: Math.min(count, (p + 1) * paged), page: p, pages };
+}
+
+/** The page that shows item `index`: where a list opens, so the equipped item is in view. */
+export function pageOf(index: number, count: number, whole: number, paged: number): number {
+  return count <= whole ? 0 : Math.floor(Math.max(0, index) / paged);
 }
 
 /** Trinket cells ("None" included): 4 rows of 4 without a pager, 3 rows with one. */

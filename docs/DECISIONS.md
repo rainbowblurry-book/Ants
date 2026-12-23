@@ -3348,8 +3348,9 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Overrides:** builds the parts of DR-125 that OVR-047 left out ("Gust", its shake, "Up"/"Down"); adds "Gust next", which DR-125 does not name.
 - **Change:**
   - **Chips:** "Gust" with a bolt on a gust turn, a dashed "Gust next" the turn before, "Up" or "Down" with 1–3 chevrons for a swirl's vertical part. The Level 70 Preview's door gust uses them too.
-  - **Gauge:** the chevrons turn to the wind's real direction. A wind straight up or down shows its size without a sign and is never "No wind". The gauge shakes ±2 px for 600 ms on a gust (not in reduced motion).
-  - **Sunflowers:** two in the Garden, behind the terrain. Their heads look where the wind blows next turn, Rosa's vane included.
+  - **Gauge:** the chevrons turn to the wind's real direction. A wind straight up or down shows its size without a sign and is never "No wind". The gauge shakes ±2 px for 600 ms on every gust turn (not in reduced motion). The wind notice names both parts ("Wind +2, down 2"). The level card shows its own biome's wind hint; it said "Gentle wind" everywhere.
+  - **Boss plate:** on a narrow screen the team badge leads the HP bar, so "Sergeant Gravel" fits.
+  - **Sunflowers:** two in the Garden, behind the terrain. Their heads look where the wind blows next turn, Rosa's vane included. They stand below the chip row, at the free spot nearest their place, so no carrot hides a face.
   - **Sound:** a bell on The Trail and a creak in the Preview, the turn before the gust; a cue of their own for the two bosses.
 - **Impact:** `src/hud/{windChips,readouts}.ts`, `src/render/sunflower.ts`, `src/scenes/{Hud,Battle}.ts`, `src/audio/{sfx,observer,index}.ts`, `tests/wind-hud.test.ts`, `e2e/updraft.spec.ts`.
 - **Tier:** T.
@@ -3359,7 +3360,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 ## OVR-053 · Biome 4–5 rewards, and pages in the Wardrobe
 - **Overrides:** the drag scroll of DR-161 and DR-164 becomes pages.
 - **Reason:** the docs give the rhythm (DR-071) but no names for these rewards. With 7 dance rows the list no longer fits, and pages keep every hit area at 64 px and work with keys.
-- **Change:** L31 and L41 sticker pages 6 and 7; L34 Mound Plop with its Dot card; L35 Stomp; L39 Pebble Charm; L40 Bike Bell; L45 Sway; L49 Carrot Pin; L50 Sunflower Badge (names and shapes are the builder's). A list that does not fit gets a pager row at y 432: dances past 5 rows, trinkets past 16 cells.
+- **Change:** L31 and L41 sticker pages 6 and 7; L34 Mound Plop with its Dot card; L35 Stomp; L39 Pebble Charm; L40 Bike Bell; L45 Sway; L49 Carrot Pin; L50 Sunflower Badge (names and shapes are the builder's). A list that does not fit gets a pager row at y 436: dances past 5 rows, trinkets past 16 cells. It opens on the page of the equipped item.
 - **Impact:** `src/game/rewards.ts`, `src/scenes/Wardrobe.ts`, `src/ui/{standins,dance}.ts`, `src/hud/{campaignTips,dotTipQueue}.ts`, `src/i18n/en.json`.
 - **Tier:** T.
 - **Status:** applied 2026-12-23.

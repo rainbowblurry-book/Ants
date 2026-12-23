@@ -17,6 +17,7 @@ Branch `claude/dazzling-lamport-95n15i` (the session's branch; DR-194's `build/s
 - **Levels:** 20 level files on two new kits; every level passes the validator, the Garden in all 8 wind directions. Contact sheet `ToUser/checklists/stage-09-b2-levels.png`.
 - **Screen and sound:** wind chips, a gauge that turns, sunflowers, bell and creak (OVR-052). Rewards and Wardrobe pages (OVR-053).
 - **Deviation from the plan (the owner's comment, 2026-12-23):** the story panels of Biomes 1–5 now use the approved ants (OVR-054), and battles have a simple backdrop (OVR-055). Both were due in stage 12.
+- **Review (2 reviewers, 2026-12-23):** no blockers; all findings fixed except the difficulty of Levels 40 and 50, which is the owner's call (Q-21).
 - **Bot check:** a level-45 bot finished a match on all 20 levels. It lost L32, L36, L40, L42, L46 and L50. A bot is not a person: nobody has played these levels by hand yet.
 
 ### Stage 12 (part) · R-09 ant redraw, Gates A–C — integrated 2026-12-16, CI green, waiting for the owner's phone check

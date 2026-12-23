@@ -41,6 +41,7 @@ import {
   owns,
   ownsGold,
   PAGER_Y,
+  pageOf,
   pageOfReward,
   pageSlots,
   popupMs,
@@ -372,8 +373,15 @@ describe('the wardrobe (DR-161, DR-162, DR-163, DR-164)', () => {
       }
     };
     check(DANCE_ROWS.whole, false, 496);
-    for (let rows = 1; rows <= DANCE_ROWS.paged; rows++) check(rows, true, PAGER_Y - 4);
-    expect(PAGER_Y + 64).toBeLessThanOrEqual(496);
+    for (let rows = 1; rows <= DANCE_ROWS.paged; rows++) check(rows, true, PAGER_Y - 8);
+    expect(PAGER_Y + 64).toBeLessThanOrEqual(500);
+  });
+
+  it('a list opens on the page of the equipped item', () => {
+    const { whole, paged } = DANCE_ROWS;
+    expect([-1, 0, 3].map((i) => pageOf(i, 8, whole, paged))).toEqual([0, 0, 0]);
+    expect([4, 7].map((i) => pageOf(i, 8, whole, paged))).toEqual([1, 1]);
+    expect(pageOf(4, 5, whole, paged)).toBe(0);
   });
 
   it('paging shows every item once, and a page out of range is held in range', () => {

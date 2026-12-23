@@ -607,7 +607,8 @@ export class LevelSelect extends MenuScene {
         .setDisplaySize(24, 24)
         .setTint(color.info),
     );
-    push(bodyFit(this, ix + 30, 376, t('windHint.0'), 'body', cssColor.ink, inner - 30));
+    const hint = t(`windHint.${Math.floor((id - 1) / LEVELS_PER_BIOME)}` as 'windHint.0');
+    push(bodyFit(this, ix + 30, 376, hint, 'body', cssColor.ink, inner - 30));
     const again = !!save.progress[String(id)]?.done;
     push(
       this.button(
