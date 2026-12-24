@@ -3424,3 +3424,14 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-24. The final art stays in stage 12.
 - **Revert plan:** the reward table is data; per panel in `src/ui/comicArt.ts`.
+
+## OVR-059 · The 3D look: scenery and ground rendered in Blender, from Biome 1 on
+- **Overrides:** CREATIVE §1 for the scenery and the ground (flat fills, no gradients); OVR-055's flat backdrop, biome by biome; the order of the roadmap (this comes before Biomes 8–10).
+- **Reason:** the owner, 2026-12-24: redo the game from Level 1 with Blender so it feels more premium, with good animation and backgrounds, less jagged, at zero cost.
+- **Change:** `art/blender/` renders each biome's parts with Blender (the free `bpy` package, no service and no account); the game ships only the finished WebP pictures in `public/assets/biome/N/`. Biome 1 (Levels 1–10, Practice, and any other battle set there) is the first. Backdrop in layers that slide with the camera, drifting clouds, sunbeams, plants that lean with the wind and fall when their ground goes; ground with soil, bark and leaf textures, grass, soft edges at twice the size, a thin ink line, and shaded crater walls. Pits show a dark back wall. The ten levels share one view: Levels 4–9 see it mirrored or in a warmer light, and the boss has the evening.
+- **Kept:** the rules of play and every level are untouched (render only). `?static=1` and a failed download use the flat look. Reduced motion keeps the scenery still. Biomes 2–7 keep OVR-055's look until theirs is made.
+- **Ants:** still the approved flat ants (DR-007b). `art/blender/ant.py` is a 3D sample of the same design (idle, walk, aim, hop, KO); it is not in the game, and replacing the ants needs the owner's yes.
+- **Impact:** `src/render/{terrainHd,terrainHdView,biomeArt,scenery}.ts`, `src/scenes/Battle.ts`, `art/blender/`, `public/assets/biome/1/`, `tests/terrain-hd.test.ts`.
+- **Tier:** T (the owner's direction).
+- **Status:** applied to Biome 1, 2026-12-24. Waiting for the owner's phone check before the other nine places.
+- **Revert plan:** take a biome out of `BIOME_ART` in `src/render/biomeArt.ts`.

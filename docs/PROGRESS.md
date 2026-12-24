@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage:** **stage 9 batch 3 (CP4, Levels 51–70, two bosses)**: built 2026-12-24 on `claude/dazzling-lamport-95n15i`, on top of batch 2 (CP3, Levels 31–50: CI green at 9bba8b9, the owner said "not now" to merging). Live: stages 9 batch 1, 10, the approved ants and "Send feedback". Next: CP5 (Biomes 8–9).
+**Current stage:** **stage 9 batch 3 (CP4, Levels 51–70, two bosses)**: built 2026-12-24 on `claude/dazzling-lamport-95n15i`, on top of batch 2 (CP3, Levels 31–50: CI green at 9bba8b9, the owner said "not now" to merging). Live: stages 9 batch 1, 10, the approved ants and "Send feedback". **Now:** the 3D look (OVR-059), Biome 1 done on the same branch, waiting for the owner's phone check. Next: Biomes 2–7 in that look, then CP5 (Biomes 8–9).
 
 **Owner's to-do list:** `ToUser/TODO.md` is the one place for questions, reviews and checks for the owner. This file does not copy them.
 
@@ -9,6 +9,11 @@
 **Branches:** one per stage, `build/stage-NN-name`, merged to `main` when CI is green (DR-194).
 
 ## Build log
+
+### The 3D look, Biome 1 (OVR-059) — built 2026-12-24
+- Blender scenery and textures for Levels 1–10 and Practice, about 290 KB. Texture memory in Level 1: 41 MB of the 96 MB budget.
+- A single blast repaints in 4.5–8 ms on this container's software renderer (budget: median 3 ms, p95 6 ms). Not measured on a phone yet.
+- **Open:** the owner's look at Level 1 and at the 3D ant sample; Biomes 2–10; the story pictures, map and menus in the new look.
 
 ### Stage 9 batch 3 · CP4: Picnic Park and The Porch, Levels 51–70 (HARD) — built 2026-12-24
 Branch `claude/dazzling-lamport-95n15i`, on top of CP3.

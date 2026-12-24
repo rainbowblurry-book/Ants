@@ -121,6 +121,7 @@ Each checkpoint ends with the **gate routine**:
 - **CP2 — stage 9 batch 1:** the boss loop, HARD (`src/sim/boss.ts`, telegraph HUD, the headless test "telegraph one full turn before the trick"), plus biomes 2–3.
 - **Deviation (2026-12-23, the owner's comment):** the story-panel art and a simple battle backdrop moved from CP9 to CP3 (OVR-054, OVR-055). From now on each batch draws its panels with the approved ants and brings its own backdrop.
 - **Status (2026-12-24):** CP3 built, CI green, not merged (the owner: "not now"). CP4 built on the same branch.
+- **Deviation (2026-12-24, the owner):** the look is redone in 3D with Blender from Level 1 (OVR-059). Order: Biome 1, the owner's phone check, Biomes 2–7, then Biomes 8–10 in the new look from the start (CP5, CP6).
 - **CP3–CP5 — stage 9 batches 2–4:** biomes 4–5, 6–7 and 8–9. Each has its kit, 20 levels, boss, comic, stickers and rewards. The validator and ai-cap pass, and each boss screenshot is saved.
 - **CP6 — stage 9 batch 5:** biome 10, Queen Gloria in 3 phases, the epilogue and The End, and the 10 two-player arenas plus Random. Then a 6-lens review.
 - **CP7 — stage 10, audio:** the WebAudio synth, biome motifs and boss variant, and ant blips. No sound before the first tap; mute and volume persist; Pause ducks to 25%.

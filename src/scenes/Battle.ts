@@ -55,10 +55,13 @@ import { openSettings } from '../html/settings';
 import type { AimPreview, BattleLink } from '../hud/link';
 import { t } from '../i18n';
 import { AimMemory } from '../input/aim';
+import { loadedLevel } from '../levels/store';
 import { addBackdrop, backdropLook } from '../render/backdrop';
+import { dropOtherArt, groundArt, loadBiomeArt } from '../render/biomeArt';
 import { CameraDirector } from '../render/camera';
 import { KITE_BIOME, type KiteState, KiteView, kiteSpot, kiteState } from '../render/kite';
 import { FixedStep } from '../render/loop';
+import { moodOf, plantSpots, SceneryView } from '../render/scenery';
 import {
   DOOR_BIOME,
   type DoorState,
@@ -68,6 +71,7 @@ import {
 } from '../render/screenDoor';
 import { AntSprite, PickupSprites, ShotSprites, type Snapshot, snapshot } from '../render/sprites';
 import { SunflowerView, sunflowerAngle, sunflowerSpots } from '../render/sunflower';
+import { TerrainHdView } from '../render/terrainHdView';
 import { TerrainView } from '../render/terrainView';
 import { type ColumnState, ColumnView, columnState } from '../render/updraft';
 import { clearSlot, slotOf, writeSlot } from '../save/matchSlot';
@@ -78,6 +82,7 @@ import { bossView } from '../sim/boss';
 import type { CommandBody } from '../sim/commands';
 import { Match } from '../sim/match';
 import { ANT_CAPSULE, GRAVITY, launchVelocity } from '../sim/physics';
+import { Material, type Rect } from '../sim/terrain';
 import type { MatchEvent } from '../sim/turn';
 import { muzzle, WEAPONS } from '../sim/weapons/index';
 import { CALM } from '../sim/wind';
@@ -209,7 +214,9 @@ function randomSeed(): number {
 export class Battle extends Phaser.Scene {
   private s: RenderScale = 1;
   private match!: Match;
-  private terrain!: TerrainView;
+  private terrain!: TerrainView | TerrainHdView;
+  /** The 3D backdrop (OVR-059), or null where a biome still has the flat one. */
+  private scenery: SceneryView | null = null;
   /** The Column zones (DR-125): the Camp's smoke updraft. */
   private columns!: ColumnView;
   /** The Garden's sunflowers: they look where the next wind blows (DR-032). */
@@ -303,6 +310,22 @@ export class Battle extends Phaser.Scene {
 
   preload(): void {
     loadSharedAssets(this);
+    if (this.isStatic()) return;
+    dropOtherArt(this, this.biomeOfStart());
+    loadBiomeArt(this, this.biomeOfStart());
+  }
+
+  /** The art review page (`?static=1`) keeps the plain look its checks read. */
+  private isStatic(): boolean {
+    return this.start === null && new URLSearchParams(location.search).get('static') === '1';
+  }
+
+  /** The biome this Battle plays in, known before the match is built. */
+  private biomeOfStart(): number {
+    const s = this.start;
+    if (s?.kind === 'campaign') return levelDef(s.level)?.biome ?? 1;
+    if (s?.kind === 'level0') return level0Def(s.part)?.file.biome ?? 1;
+    return 1;
   }
 
   create(): void {
@@ -376,16 +399,27 @@ export class Battle extends Phaser.Scene {
     const grid = this.match.terrain;
 
     // The static art review keeps its plain sky.
-    if (!this.staticMode) addBackdrop(this, biome);
+    const flat = terrainPalette(biome);
+    const art = this.staticMode ? null : groundArt(this, biome, flat);
+    const whole = this.wholeGround();
+    this.scenery = null;
+    const mood = moodOf(this.level ? ((this.level.id - 1) % 10) + 1 : 4);
+    if (art) {
+      const soil = (x: number, y: number) => whole.materialAt(x, y) === Material.SOIL;
+      const spots = plantSpots(whole, soil, this.match.ants);
+      this.scenery = new SceneryView(this, biome, spots, reducedMotion(), mood);
+    } else if (!this.staticMode) addBackdrop(this, biome);
     // Behind the terrain: a Column zone (DR-125) shows in the open air.
     this.columns = new ColumnView(this);
     // The props stand where the level's whole ground puts them, also in a resumed match.
-    const whole = this.wholeGround();
     const solid = (x: number, y: number) => whole.solidAt(x, y);
     this.sunflowers = new SunflowerView(this, sunflowerSpots(solid));
     this.kite = biome === KITE_BIOME ? new KiteView(this, kiteSpot(solid)) : null;
     this.door = biome === DOOR_BIOME ? new ScreenDoorView(this, doorSpot(solid)) : null;
-    this.terrain = new TerrainView(this, grid, terrainPalette(biome));
+    this.terrain = art
+      ? new TerrainHdView(this, grid, whole, art, this.s > 1 ? 2 : 1, this.pits())
+      : new TerrainView(this, grid, flat);
+    if (art) for (const img of this.terrain.images) img.setTint(mood.ground);
     this.dew = this.add.rectangle(0, 540, 960, 0, color.info).setOrigin(0, 0);
     this.pickups = new PickupSprites(this);
     this.match.ants.forEach((a, i) => {
@@ -430,6 +464,14 @@ export class Battle extends Phaser.Scene {
     if (this.start?.resumed && this.start.kind === 'level0')
       return level0Match(this.start.part, this.relaxed).terrain;
     return this.match.terrain;
+  }
+
+  /** The holes carved into the level's ground, whose back wall shows (OVR-059). */
+  private pits(): Rect[] {
+    const file = (this.level && loadedLevel(this.level.key)?.file) ?? this.level0?.file;
+    return (file?.terrain.stamps ?? [])
+      .filter((s) => s.id === 'pit')
+      .map((s) => ({ x: s.x - Math.floor((s.w ?? 0) / 2), y: s.y, w: s.w ?? 0, h: s.h ?? 0 }));
   }
 
   /** The match of a Battle the menus started (DR-012): a campaign level or a versus setup. */
@@ -1067,6 +1109,7 @@ export class Battle extends Phaser.Scene {
     c.centerOn(view.cx, view.cy);
     // What the HUD converts world points with (tags, edges, the sling).
     this.applied = { cx: view.cx, cy: view.cy, zoom: view.zoom };
+    this.scenery?.update(time, delta, out.cx, m.world.wind.gauge(m.tick).level, m.terrain);
     if (!this.drawBot()) this.drawPreview(this.link?.preview ?? null);
 
     if (this.memText) {

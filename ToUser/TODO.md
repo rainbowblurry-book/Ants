@@ -14,6 +14,7 @@ Updated: 2026-12-24. Levels 31–50 are tested and wait for your OK to go live. 
 | Q-21 | Are the bosses too hard (Levels 30 to 70)? | play, then pick | before v1.0 |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
 | C-08 | Stage 8 checklist: Levels 0–10, rewards, album, comic | test | end of stage 9 |
+| R-10 | The new 3D look: Level 1, and the 3D ant sample | look, then yes or changes | before the other nine places |
 | L-10 | Listen test: sounds and music | test | after stage 10 is live |
 | R-07 | Your feel notes (handling, power) | decide later | after the final UI |
 | R-02 | Phone speed check (ms) | check | stage 13 |
@@ -63,6 +64,13 @@ Updated: 2026-12-24. Levels 31–50 are tested and wait for your OK to go live. 
 
 
 ## Reviews and checks
+
+### R-10 · The new 3D look (5 minutes)
+Play Levels 1, 2 and 10 on your phone.
+1. Does it feel premium? What would you change?
+2. Can you still see the ants and the aiming dots easily?
+3. Does it run smoothly, also when a shot digs a hole?
+4. The 3D ant sample: should it replace the drawn ants?
 
 ### L-10 · Listen test (5 minutes, after stage 10 is live)
 - **Status:** open. The sounds are made in code and checked by tests, but nobody has heard them yet. Only your ears can say if they are good.

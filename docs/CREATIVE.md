@@ -3,7 +3,8 @@
 Source of truth for look, character, sound mood and tone. Each rule cites its Decision ID.
 Reference files: **ant design reference: `art/reference/little-adventurer-2.0/`** (the owner's chosen "Little Adventurer 2.0" concepts and spec, DR-007b); `art/reference/` (older previews and `ant-concept.webp`) and `art/source/` (the earlier Gemini references) are history only.
 
-## 1. World style (DR-001, DR-003a)
+## 1. World style (DR-001, DR-003a, OVR-059)
+- **3D look (OVR-059, the owner, 2026-12-24):** scenery and ground are being redone as soft, bright 3D renders at ant size: everyday things tower over the ants. Biome 1 is done. The scenery stays pale and slightly blurred, and the play layer stays sharp with a thin ink edge. The flat rules below still hold for the UI, the ants, and biomes not redone yet.
 - **Flash-era vector:** flat bright fills, thick plum outline `#2E1A47`, at most one flat shade tone per shape (the ant may use one light and one shade tone, DR-007b C4). **No gradients on characters or UI, no white glint streaks** (one small white catchlight per ant eye is allowed, DR-007b C3). The only gradients allowed are on the sky and on the soil body fill.
 - **Everything is curved:** rounded joins and caps on every stroke, no sharp corners. Stars and crowns use round line joins and ball tips.
 - **Outline weight at 960x540:** world objects 4–5 px, characters 3.5–4 px, distant background 3 px at 35–45% opacity.
