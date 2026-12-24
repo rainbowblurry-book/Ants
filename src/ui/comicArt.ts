@@ -376,8 +376,8 @@ class Panel {
   onHead(kind: 'side' | 'hero', x: number, y: number, s: number, flip: boolean): Pt {
     const d = flip ? -1 : 1;
     return kind === 'side'
-      ? { x: x + d * 9 * s, y: y - 51 * s }
-      : { x: x - d * 7 * s, y: y - 128 * s };
+      ? { x: x + d * 10 * s, y: y - 54 * s }
+      : { x: x + d * 7 * s, y: y - 121 * s };
   }
 
   /** The Sappers' hard hat: an upturned bottle cap. */
@@ -729,7 +729,7 @@ function b3p2(p: Panel): void {
   p.ridge(wave(330, 8, 80), mix(color.success, INK, 0.4), 5);
   // The Marauder, close up; the toasted marshmallow on its stick in front of the mouth.
   p.art('comic.rival', 676, 400, 1.28, true);
-  const hat = { x: 690, y: 74 };
+  const hat = { x: 656, y: 102 };
   p.box(hat.x - 62, hat.y - 44, 124, 62, 24, WHITE, 5);
   p.box(hat.x - 62, hat.y - 6, 124, 24, 12, color.acorn, 5);
   p.rod(-20, 330, 420, 226, 14, color['acorn-shade'], 4);

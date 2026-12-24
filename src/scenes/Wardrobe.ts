@@ -15,6 +15,7 @@
  * the "new" dot on items.
  */
 import type * as Phaser from 'phaser';
+import { ANT_SIDE, HERO_TRINKET_AT, SIDE_TRINKET_AT } from '../assets/manifest';
 import { SCENE } from '../game/flow';
 import {
   DANCE_ROWS,
@@ -58,10 +59,18 @@ const PREVIEW = { x: 200, y: 88, w: 400, h: 408 };
 const STRIP = { x: 216, y: 352, w: 368, h: 92 };
 const OPT = { x: 616, y: 88, w: 328, h: 408 };
 const HERO = { x: 400, y: 108 + 225, w: 180, h: 225 };
-const HERO_TRINKET = { x: 302, y: 215, size: 54 };
+const HERO_TRINKET = {
+  x: HERO.x + HERO.w * (HERO_TRINKET_AT.x - 0.5),
+  y: HERO.y - HERO.h * (1 - HERO_TRINKET_AT.y),
+  size: 42,
+};
 /** The side ant sits right of centre so the "In battle" tag (left) never meets its trinket. */
 const SIDE = { x: 440, y: 432 };
-const SIDE_TRINKET = { x: 386, y: 396, size: 24 };
+const SIDE_TRINKET = {
+  x: SIDE.x + ANT_SIDE.w * (SIDE_TRINKET_AT.x - 0.5),
+  y: SIDE.y - ANT_SIDE.h * (1 - SIDE_TRINKET_AT.y),
+  size: 20,
+};
 /** Dance rows (DR-164, B11): the row and its replay button are separate hit rects, gap 8. */
 const DANCE_ROW = { w: 224, h: 72, gap: 8, replay: 64 };
 /** Option tabs share the panel width, gap 8; each label keeps 8 px either side. */
@@ -154,7 +163,7 @@ export class Wardrobe extends MenuScene {
         this.ant = i;
         this.refresh();
       });
-      const side = image(this, -48, 14, 'ant.side.blue.idle').setDisplaySize(56, 40);
+      const side = image(this, -48, 14, 'ant.side.blue.idle').setDisplaySize(56, 51);
       const nm = bodyFit(this, -14, -30, this.nameOf(i), 'caption', cssColor.ink, 92, 1, true);
       b.face.add([side, nm]);
       const tr = this.save.wardrobe[String(i)]?.trinket;

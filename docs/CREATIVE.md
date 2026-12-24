@@ -4,7 +4,7 @@ Source of truth for look, character, sound mood and tone. Each rule cites its De
 Reference files: **ant design reference: `art/reference/little-adventurer-2.0/`** (the owner's chosen "Little Adventurer 2.0" concepts and spec, DR-007b); `art/reference/` (older previews and `ant-concept.webp`) and `art/source/` (the earlier Gemini references) are history only.
 
 ## 1. World style (DR-001, DR-003a, OVR-059)
-- **3D look (OVR-059, the owner, 2026-12-24):** scenery and ground are being redone as soft, bright 3D renders at ant size: everyday things tower over the ants. Biome 1 is done. The scenery stays pale and slightly blurred, and the play layer stays sharp with a thin ink edge. The flat rules below still hold for the UI, the ants, and biomes not redone yet.
+- **3D look (OVR-059, the owner, 2026-12-24):** scenery and ground are being redone as soft, bright 3D renders at ant size: everyday things tower over the ants. Biome 1 is done. The scenery stays pale and slightly blurred, and the play layer stays sharp with a thin ink edge. The ants are 3D too (OVR-061). The flat rules below still hold for the UI and for biomes not redone yet.
 - **Flash-era vector:** flat bright fills, thick plum outline `#2E1A47`, at most one flat shade tone per shape (the ant may use one light and one shade tone, DR-007b C4). **No gradients on characters or UI, no white glint streaks** (one small white catchlight per ant eye is allowed, DR-007b C3). The only gradients allowed are on the sky and on the soil body fill.
 - **Everything is curved:** rounded joins and caps on every stroke, no sharp corners. Stars and crowns use round line joins and ball tips.
 - **Outline weight at 960x540:** world objects 4–5 px, characters 3.5–4 px, distant background 3 px at 35–45% opacity.
@@ -14,6 +14,8 @@ Reference files: **ant design reference: `art/reference/little-adventurer-2.0/`*
 
 ## 2. Ant character (DR-007b; history in DR-007, DR-007a) · final art approved by the owner, 2026-12-23
 **Direction:** "ANTS! Little Adventurer 2.0", chosen by the owner (DR-007b, 2026-12-16; references in `art/reference/little-adventurer-2.0/`). The master and all 24 frames are drawn in code by `tools/draw-ants-v2.ts` into `art/ants-v2/`. The owner approved the integrated game on 2026-12-23 (D16).
+
+**In the game since 2026-12-24: the 3D version (OVR-061).** Same character, rendered with Blender from `art/blender/ant.py`, with soft shading and a thin ink edge, 88x80 side frames and real clips (breathe, blink, walk, aim in five directions, hop, flip, KO). Where the rules below say flat fills, drawn frames or 88x63, OVR-061 wins; the design rules (body plan, colours, teams, badges, expressions) still hold.
 
 **Body plan:**
 - **Head:** a big round friendly head with large warm-brown eyes (one white catchlight each), separate brows and cheeks.

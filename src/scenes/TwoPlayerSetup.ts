@@ -148,9 +148,9 @@ export class TwoPlayerSetupScene extends MenuScene {
       who.fitTo(t(tm === 0 ? 'setup.player1' : 'setup.player2'), 190);
       add(who);
       add(
-        image(this, x + 132, 216, `ant.hero.${tm === 0 ? 'blue' : 'amber'}.idle`).setDisplaySize(
-          77,
-          96,
+        image(this, x + 132, 218, `ant.hero.${tm === 0 ? 'blue' : 'amber'}.idle`).setDisplaySize(
+          70,
+          88,
         ),
       );
       for (let k = 0; k < ANTS_MAX; k++) {

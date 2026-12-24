@@ -1,5 +1,6 @@
 /**
- * Little Adventurer 2.0 ant set (R-09, Gates B and C): the 24 frames in art/ants-v2
+ * Little Adventurer 2.0 ant design set (R-09, Gates B and C), the model for the 3D ants (OVR-061;
+ * the game no longer shows these files): the 24 frames in art/ants-v2
  * drawn by tools/draw-ants-v2.ts. These checks hold the rules a machine can
  * check (DR-007b): six appendages, one shared character for both teams,
  * distinct badges, flat token-only colour, ant colours kept out of the UI
@@ -15,8 +16,6 @@ import {
   ANT_ART_APPROVED,
   ANT_FACE,
   ANT_HERO,
-  ANT_SIDE,
-  ASSETS,
   FACES,
   HERO_POSES,
   RASTER,
@@ -26,6 +25,9 @@ import {
 import { alphaBounds, downscale, rasterSvg } from '../tools/ant-proof-sheet.ts';
 import { ANT_V2_DIR, antArtV2, loadAntV2Palette } from '../tools/draw-ants-v2.ts';
 import { loadTheme, resolveSemanticColors } from '../tools/gen-theme.ts';
+
+/** The size the flat side art was drawn for (before OVR-061). */
+const ANT_SIDE = { w: 88, h: 63 };
 
 const art = antArtV2();
 const tokens = (svg: string) =>
@@ -279,35 +281,8 @@ describe('ant art v2, Gate B: the complete set (R-09)', () => {
     }
   });
 
-  it('is in the atlas under the same keys, frames and origins (Gate C), and approved', () => {
-    // Every ant frame is drawn from art/ants-v2, one source per frame, at the live sizes.
-    // The comic's two close-ups are the same files at a bigger size (OVR-054).
-    const v2 = SOURCES.filter(
-      (s) => s.src.startsWith('art/ants-v2/') && !s.frame.startsWith('comic/'),
-    );
-    expect(v2.map((s) => s.src.slice('art/ants-v2/'.length)).sort()).toEqual(
-      [...art.keys()].sort(),
-    );
-    expect(
-      SOURCES.filter((s) => s.frame.startsWith('ant/') && !s.src.startsWith('art/ants-v2/')),
-    ).toEqual([]);
-    for (const s of v2) {
-      const want = s.frame.startsWith('ant/side')
-        ? ANT_SIDE
-        : s.frame.startsWith('ant/hero')
-          ? ANT_HERO
-          : ANT_FACE;
-      expect({ w: s.w, h: s.h }, s.frame).toEqual(want);
-      expect(s.placeholder, s.frame).toBe(false);
-    }
-    // The ant ASSETS entries (keys, frame names, origins, hurtboxes, trinket anchors) are
-    // pinned to their pre-Gate-C value: swapping the art changed none of them.
-    const ant = Object.fromEntries(
-      Object.entries(ASSETS).filter(([k]) => k.startsWith('ant.') || k === 'dot.avatar'),
-    );
-    expect(createHash('sha256').update(JSON.stringify(ant)).digest('hex').slice(0, 16)).toBe(
-      '79408ba7d3f646a1',
-    );
+  it('is the approved design; the game shows its 3D version (OVR-061)', () => {
+    expect(SOURCES.filter((x) => x.src.startsWith('art/ants-v2/'))).toEqual([]);
     // The owner approved the integrated result on a phone on 2026-12-23 (D16, DR-007b Status).
     expect(ANT_ART_APPROVED).toBe(true);
   });

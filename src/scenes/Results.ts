@@ -14,18 +14,9 @@
  * or the replay card that saved nothing. Both lead to the Level 1 flow.
  */
 
-/**
- * STAND-IN trinket anchor (DR-162, J26) in the 120x150 hero art: beside the cap on its rear
- * (left) side, clear of the cap's outline, until the ant art has per-frame anchors.
- */
-const HERO_ART = { w: 120, h: 150, anchorX: 16, anchorY: 32 };
-
-/** The anchor on a hero image drawn with its feet at (`x`, `y`) and a `w` x `h` display size. */
+/** Where the trinket sits on a hero drawn with its feet at (`x`, `y`) and a `w` x `h` display size. */
 function heroAnchor(x: number, y: number, w: number, h: number): { x: number; y: number } {
-  return {
-    x: x - w / 2 + (w * HERO_ART.anchorX) / HERO_ART.w,
-    y: y - h + (h * HERO_ART.anchorY) / HERO_ART.h,
-  };
+  return { x: x + w * (HERO_TRINKET_AT.x - 0.5), y: y - h * (1 - HERO_TRINKET_AT.y) };
 }
 
 /** The victory hero: feet at (244, 284), 128x160. */
@@ -37,6 +28,7 @@ const PV = { x: 128, y: 60, w: 704, h: 420 };
 const PV_HERO = { x: PV.x + 24 + 120, y: PV.y + 24 + 300, w: 240, h: 300 };
 const PREVIEW_ANCHOR = heroAnchor(PV_HERO.x, PV_HERO.y, PV_HERO.w, PV_HERO.h);
 
+import { HERO_TRINKET_AT } from '../assets/manifest';
 import { BUILT_LEVELS, LEVELS_PER_BIOME, level0Def, levelDef } from '../game/campaign';
 import { needsComic } from '../game/comic';
 import {

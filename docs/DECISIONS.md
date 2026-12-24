@@ -3430,7 +3430,7 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Reason:** the owner, 2026-12-24: redo the game from Level 1 with Blender so it feels more premium, with good animation and backgrounds, less jagged, at zero cost.
 - **Change:** `art/blender/` renders each biome's parts with Blender (the free `bpy` package, no service and no account); the game ships only the finished WebP pictures in `public/assets/biome/N/`. Biome 1 (Levels 1–10, Practice, and any other battle set there) is the first. Backdrop in layers that slide with the camera, drifting clouds, sunbeams, plants that lean with the wind and fall when their ground goes; ground with soil, bark and leaf textures, grass, soft edges at twice the size, a thin ink line, and shaded crater walls. Pits show a dark back wall. The ten levels share one view: Levels 4–9 see it mirrored or in a warmer light, and the boss has the evening.
 - **Kept:** the rules of play and every level are untouched (render only). `?static=1` and a failed download use the flat look. Reduced motion keeps the scenery still. Biomes 2–7 keep OVR-055's look until theirs is made.
-- **Ants:** still the approved flat ants (DR-007b). `art/blender/ant.py` is a 3D sample of the same design (idle, walk, aim, hop, KO); it is not in the game, and replacing the ants needs the owner's yes.
+- **Ants:** the flat ants (DR-007b) at first; the 3D ones came with OVR-061.
 - **Impact:** `src/render/{terrainHd,terrainHdView,biomeArt,scenery}.ts`, `src/scenes/Battle.ts`, `art/blender/`, `public/assets/biome/1/`, `tests/terrain-hd.test.ts`.
 - **Tier:** T (the owner's direction).
 - **Status:** applied to Biome 1, 2026-12-24. Waiting for the owner's phone check before the other nine places.
@@ -3444,3 +3444,17 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-24. The live site has the old behaviour until the next merge.
 - **Revert plan:** `waitMs: 0`.
+
+## OVR-061 · 3D ants with real animation
+- **Overrides:** DR-007b C4 (flat fills) and the frame list in CREATIVE §2; the 88x63 side frame of DR-027 (the drawing only: the hurtbox is unchanged); the two-frame walk of R-03.
+- **Reason:** the owner, 2026-12-24, after a moving sample in Level 1: "Use the 3D ants".
+- **Change:** the same approved character (cap, scarf, badge, face, four legs and two arms), modelled in `art/blender/ant.py` and rendered into one atlas, `public/assets/ants/` (committed; `art/blender/ants.sh` makes it again). Side frames are 88x80 with a thin ink edge. Clips: breathing (8 frames), a blink about every 4 s, a walk of 8 frames tied to the distance walked so the feet do not slide, aiming with the arm in five directions, a hop that rises and falls, and a back-flip that turns once round. Hero poses, faces, story pictures and the app icon use the same model.
+- **Also fixed:** the ant whose turn it is now walks when it walks. Before, it slid along in its aiming pose.
+- **Trinkets** are pinned on the rear half of the cap, one spot per kind of frame (`HERO_TRINKET_AT`, `SIDE_TRINKET_AT`); this replaces DR-162's stand-in place beside the cap.
+- **Aim preview:** dots closer than 34 px to the ant are hidden, because they covered its face; the arm points there.
+- **Reduced motion:** no breathing, blinking or spinning.
+- **Kept:** `art/ants-v2` and its tests stay as the design reference; the game no longer shows it. The boss is still drawn at normal size (DR-053's 1.6x is open).
+- **Impact:** `src/assets/manifest.ts`, `src/render/{antClips,sprites}.ts`, `src/scenes/{Battle,Wardrobe,UiLab}.ts`, `tools/{build-ui,gen-pwa}.ts`, `art/blender/`, `tests/ant-frames.test.ts`.
+- **Tier:** T (the owner's direction).
+- **Status:** applied 2026-12-24; the owner's phone check is R-10.
+- **Revert plan:** go back to the commit before; the flat sources are still in `art/ants-v2`.

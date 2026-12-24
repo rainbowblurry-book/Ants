@@ -1,4 +1,4 @@
-# Handoff: ANTS! build → the 3D look (OVR-059): Biome 1 built; next the owner's phone check, then Biomes 2–7
+# Handoff: ANTS! build → the 3D look (OVR-059, OVR-061): Biome 1 and the ants built; next the owner's phone check, then Biomes 2–7
 Seq: 28 | Date: 2026-12-24 | main @03c65d6 (live: stages 9 batch 1, 10, the approved ants, "Send feedback") · claude/dazzling-lamport-95n15i = main + CP3 (9bba8b9, CI green) + CP4 (tip) | Status: the owner said "not now" to merging Levels 31–50, then asked for Levels 51–70. Merging either is NOT approved: ask. No auto-resume.
 Saved to: rainbowblurry-book/Ants, docs/SESSION_HANDOFF.md (the one and only handoff file; docs/HANDOFF.md is the build plan, docs/ROADMAP.md is the execution order)
 Active session: https://claude.ai/code/session_01MKXPHaXSMhdPjzdYP8Ft67.
@@ -13,14 +13,14 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - Trinkets sit where the old hat was (anchor still to do, stage 12).
 - **Local machine:** the ai-cap CPU budget (30 s) fails here on main too; CI decides. Tests near the 5 s default fail under load; run suites one at a time.
 - **Not built:** Levels 71–100 (biomes 8–10, 3 bosses), stage 11, the rest of stage 12 (weapons, pickups, trinkets, stickers, biome colours, the 1.6× boss), stage 13.
-- Logged: OVR-037..060 (next free OVR-061). Waiting on the owner: C-07, C-08, L-10 (listen test), Q-18 to Q-21, R-07, R-02, deleting old branches.
+- Logged: OVR-037..061 (next free OVR-062). Waiting on the owner: C-07, C-08, L-10 (listen test), Q-18 to Q-21, R-07, R-02, deleting old branches.
 
 - **itch.io (2026-12-22):** the owner's page is https://rainbowblurry.itch.io/ants (Restricted for now). Upload zip = `BASE_PATH=./ GITHUB_SHA=$(git rev-parse HEAD) npx vite build`, then zip the contents of `dist` with `index.html` at the root. The owner uploads it by hand. The owner plans to make this repo private after the ant phone check: GitHub Pages then likely stops, and CI minutes are limited.
 
 ## Decisions (with why)
 - Owner 2026-12-14: Q-01 A, Q-02 A, Q-03 A, Q-17 B (OVR-031..034). D16 approved by the owner 2026-12-23. Never claim owner approval or a device test that did not happen.
 - M2: publish the playtest checklist and keep building (owner). Reviews: 6-lens at M2, after all biomes, at the RC; 2-reviewer focused review after other stages.
-- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-061). No paid services.
+- Audio may run during stage 9 only in its own worktree. One branch per stage, ff-only merge to main after green CI. HARD = Opus subagents, ROUTINE = Sonnet + review. Never invent numbers (log OVR; next free OVR-062). No paid services.
 
 ## Do
 - Recovery = the repo: push every green chunk; update this file at every checkpoint.
@@ -44,13 +44,13 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - `levels:validate` / `levels:sheet` need `node --experimental-transform-types`.
 
 ## Next steps
-1. The 3D look (OVR-059): `art/blender/README.md` says how to render (needs a venv with `bpy` and Pillow). After the owner's yes on Level 1: Biomes 2–7 one at a time, then the 3D ants if the owner likes the sample (`art/blender/ant.py`), then story pictures, map and menus.
+1. The 3D look (OVR-059): `art/blender/README.md` says how to render (needs a venv with `bpy` and Pillow). After the owner's yes on Level 1: Biomes 2–7 one at a time, then story pictures, map and menus.
 1b. CP4 is reviewed and its CI is green (5972b55). Ask the owner: merge Levels 31–70 to main (that commit goes without the 3D look), and make the bosses easier (Q-21 B)?
 2. CP5 (Biomes 8–9, Levels 71–90) on the CP4 pattern, when the owner says go. Each batch draws its story panels with the approved ants (`src/ui/comicArt.ts`) and adds a look in `src/render/backdrop.ts`.
 3. CP6, then stage 11, the rest of stage 12, stage 13 (`docs/ROADMAP.md`).
 
 ## Key files & links
-- `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-060 last logged).
+- `docs/ROADMAP.md` (order, gates), `docs/HANDOFF.md` §3 stage 8 (acceptance), `docs/PROGRESS.md`, `docs/DECISIONS.md` (OVR-061 last logged).
 - `ToUser/TODO.md` (C-07, L-10). Live: https://rainbowblurry-book.github.io/Ants/ · CI: https://github.com/rainbowblurry-book/Ants/actions
 
 ## Previous handoffs

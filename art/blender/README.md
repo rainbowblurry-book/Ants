@@ -11,6 +11,9 @@ python3 -m venv ~/blender-env && ~/blender-env/bin/pip install bpy==5.3.1 pillow
 - `kit.py`: shared shapes (leaf, lathe, tube, ball), clay-like materials, light and cameras.
 - `biome01.py <part> <out.png> [percent] [samples]`: Jungle Home. Parts: `mid far soil bark leaves turf
   canopy cloud tuft sprout bloom`.
+- `ant.py <out dir> <blue|amber> [names]`: the ant, every pose. `ants.sh` renders all 110 frames (about 25
+  minutes on four cores), and `pack_ants.py <raw dir>` adds the ink edge and packs `public/assets/ants/`
+  and the app icon's face.
 - `compose.py <raw dir> <biome>`: haze, blur and WebP files for the game.
 - `render.sh <biome>`: all of it, about five minutes on four cores.
 

@@ -1,14 +1,15 @@
 /**
  * Sprites for ants, projectiles and pickups, drawn from manifest keys
  * (DR-195). Positions are interpolated between the last two sim states
- * (PLAN §1). Ants show the final side-pose frame for their state (R-03):
- * idle, a two-frame walk cycle, aim, hop, flip (back-flip) and ko.
+ * (PLAN §1). Ants are 3D renders played as short clips (OVR-061): breathing, blinking, a walk
+ * whose feet do not slide, an arm that follows the aim, a hop and a full back-flip.
  */
 import * as Phaser from 'phaser';
-import { ANT_SIDE, antSideKey, asset, RASTER, type SidePose } from '../assets/manifest';
+import { type AntClip, antClipKey, asset, RASTER } from '../assets/manifest';
 import type { Ant } from '../sim/movement';
 import type { Pickup } from '../sim/pickups';
 import type { Body } from '../sim/weapons/index';
+import { type AntView, antFrame } from './antClips';
 import { landSquash } from './juice';
 
 export interface Snapshot {
@@ -24,54 +25,43 @@ export function snapshot(ants: readonly Ant[], bodies: readonly Body[]): Snapsho
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-/** Walk cycle: the step frame and the stand frame swap every this many px walked. */
-const WALK_STRIDE = 8;
-
-/** The side frame for an ant's state. Exported for tests. */
-export function antPose(a: Ant, prevX: number | undefined, aiming: boolean): SidePose {
-  if (a.state === 'ko') return 'ko';
-  // A back-flip travels away from the way the ant faces (DR-036).
-  if (a.state === 'air') return a.vx * a.facing < 0 ? 'flip' : 'hop';
-  if (aiming) return 'aim';
-  if (prevX !== undefined && Math.abs(a.x - prevX) > 0.01) {
-    return Math.floor(a.x / WALK_STRIDE) % 2 === 0 ? 'walk' : 'idle';
-  }
-  return 'idle';
-}
-
 export class AntSprite {
   readonly image: Phaser.GameObjects.Image;
-  private pose: SidePose | null = null;
+  private key = '';
   private wasAir = false;
+  private launch = { vx: 0, vy: 0 };
 
   constructor(
     private readonly scene: Phaser.Scene,
     readonly index: number,
     private readonly team: number,
   ) {
-    const e = asset(antSideKey(team, 'idle'));
-    this.image = scene.add.image(0, 0, e.atlas, e.frame).setOrigin(e.originX, e.originY);
-    this.image.setDisplaySize(ANT_SIDE.w, ANT_SIDE.h);
-    this.setPose('idle');
+    const e = asset(antClipKey(team, 'idle', 0));
+    // Every frame has the same scale, so a frame change never disturbs the landing squash.
+    this.image = scene.add.image(0, 0, e.atlas, e.frame).setScale(1 / RASTER);
+    this.show('idle', 0);
   }
 
-  private setPose(pose: SidePose): void {
-    if (pose === this.pose) return;
-    this.pose = pose;
-    const e = asset(antSideKey(this.team, pose));
-    this.image.setFrame(e.frame);
-    this.image.setDisplaySize(ANT_SIDE.w, ANT_SIDE.h);
+  private show(clip: AntClip, k: number): void {
+    const key = antClipKey(this.team, clip, k);
+    if (key === this.key) return;
+    this.key = key;
+    const e = asset(key);
+    this.image.setFrame(e.frame).setOrigin(e.originX, e.originY);
   }
 
-  update(a: Ant, prev: { x: number; y: number } | undefined, alpha: number, aiming: boolean): void {
+  update(a: Ant, prev: { x: number; y: number } | undefined, alpha: number, view: AntView): void {
     const x = prev ? lerp(prev.x, a.x, alpha) : a.x;
     const y = prev ? lerp(prev.y, a.y, alpha) : a.y;
     this.image.setPosition(x, y);
     // The art faces right; mirror for left (DR-027).
     this.image.setFlipX(a.facing < 0);
-    this.setPose(antPose(a, prev?.x, aiming));
+    const air = a.state === 'air';
+    if (air && !this.wasAir) this.launch = { vx: a.vx, vy: a.vy };
+    const f = antFrame(a, this.index, x, prev?.x, this.launch, view);
+    this.show(f.clip, f.k);
     if (this.wasAir && a.state === 'ground') landSquash(this.scene, this.image);
-    this.wasAir = a.state === 'air';
+    this.wasAir = air;
     // Knocked-out ants leave the field (the stretcher animation is a later stage).
     this.image.setVisible(a.state !== 'ko');
   }

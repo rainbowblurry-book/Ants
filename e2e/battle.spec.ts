@@ -130,6 +130,6 @@ for (const s of [1, 2] as const) {
 test('?mem shows S, frame time, texture memory and atlas pages', async ({ page }) => {
   await openGame(page, '?mem', '__battle');
   await expect(page.locator('#mem')).toContainText(
-    /S=\d · [\d.]+ ms · textures [\d.]+ MB · atlas pages 1/,
+    /S=\d · [\d.]+ ms · textures [\d.]+ MB · atlas pages 2/,
   );
 });

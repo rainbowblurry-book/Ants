@@ -193,8 +193,8 @@ export class UiLab extends Phaser.Scene {
     ['seed', 'dewdrop', 'pollen', 'grub', 'roller', 'plop'].forEach((w, i) => {
       image(this, 560 + i * 48, 424, `weapon.icon.${w}`);
     });
-    image(this, 660, 528, 'ant.side.blue.idle').setDisplaySize(88, 63);
-    image(this, 780, 528, 'ant.side.amber.idle').setDisplaySize(88, 63).setFlipX(true);
+    image(this, 660, 528, 'ant.side.blue.idle');
+    image(this, 780, 528, 'ant.side.amber.idle').setFlipX(true);
     image(this, 900, 528, 'ant.hero.blue.idle').setScale(0.4);
 
     new FocusRing(this, this.focus);

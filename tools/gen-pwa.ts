@@ -8,14 +8,13 @@
  *   favicon.svg, favicon-32.png
  *
  * Colours come from theme.json, the art is the blue-cap ant face of
- * art/ants-v2/face-cocky.svg. No colour literal lives here (DR-088). There is no
+ * art/blender/icon-face.png. No colour literal lives here (DR-088). There is no
  * service worker yet (stage 13). Run with `node tools/gen-pwa.ts`.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
-import { resolveAntV2 } from './draw-ants-v2.ts';
 import { loadTheme, resolveSemanticColors, type ThemeJson } from './gen-theme.ts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -88,14 +87,11 @@ export function buildManifest(theme: ThemeJson, scope: string = DEFAULT_SCOPE): 
   };
 }
 
-/** Everything inside the face's own 100 viewBox, with theme tokens still as var(--x). */
-function faceInner(): string {
-  const svg = resolveAntV2(readFileSync(join(root, 'art/ants-v2/face-cocky.svg'), 'utf8'))
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .trim();
-  const m = /<svg[^>]*>([\s\S]*)<\/svg>/.exec(svg);
-  if (!m?.[1]) throw new Error('gen-pwa: face-cocky.svg has no body');
-  return m[1];
+/** The 3D face (OVR-061), in a 100 viewBox. art/blender/pack_ants.py writes it. */
+function faceInner(small: boolean): string {
+  const file = small ? 'icon-face-small.png' : 'icon-face.png';
+  const b64 = readFileSync(join(root, 'art/blender', file)).toString('base64');
+  return `<image width="100" height="100" href="data:image/png;base64,${b64}"/>`;
 }
 
 function tokenise(svg: string, theme: ThemeJson): string {
@@ -129,7 +125,7 @@ export function iconSvg(
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">` +
     plate +
-    `<svg x="${at}" y="${at}" width="${face}" height="${face}" viewBox="0 0 100 100">${faceInner()}</svg>` +
+    `<svg x="${at}" y="${at}" width="${face}" height="${face}" viewBox="0 0 100 100">${faceInner(kind === 'favicon')}</svg>` +
     `</svg>`;
   return tokenise(svg, theme);
 }

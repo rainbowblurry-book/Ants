@@ -16,7 +16,8 @@
 - Drawing one frame at 1280x720 without a graphics chip: 52 ms in Level 1, 45 ms in Level 11 (old look); 56–62 ms before empty sky pieces and hidden scenery were left out. If phones struggle, drop the sunbeams and corner leaves first.
 - CI on 41eb426: one desktop e2e failed twice (`bot.spec.ts`, Level 40 bot): the test had to catch a 0.9 s moment and came late. It now also accepts the bot's think phase.
 - CI on 7fb6395: the stepper e2e failed on desktop, and that was a real bug: a tap could move the aim 2 steps (OVR-060).
-- **Open:** the owner's look at Level 1 and at the 3D ant sample; Biomes 2–10; the story pictures, map and menus in the new look.
+- The 3D ants (OVR-061): every ant picture in the game, with real walk, aim, hop and flip clips. The owner chose them from the sample on 2026-12-24.
+- **Open:** the owner's look at Level 1 with the 3D ants on a phone; Biomes 2–10; trinkets, weapons and pickups in the new look; the story pictures, map and menus in the new look.
 
 ### Stage 9 batch 3 · CP4: Picnic Park and The Porch, Levels 51–70 (HARD) — built 2026-12-24
 Branch `claude/dazzling-lamport-95n15i`, on top of CP3.

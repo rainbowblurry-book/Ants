@@ -54,7 +54,7 @@ import { versusMatch } from '../game/twoPlayer';
 import { openSettings } from '../html/settings';
 import type { AimPreview, BattleLink } from '../hud/link';
 import { t } from '../i18n';
-import { AimMemory } from '../input/aim';
+import { AimMemory, DEFAULT_AIM } from '../input/aim';
 import { loadedLevel } from '../levels/store';
 import { addBackdrop, backdropLook } from '../render/backdrop';
 import { dropOtherArt, groundArt, loadBiomeArt } from '../render/biomeArt';
@@ -233,6 +233,8 @@ export class Battle extends Phaser.Scene {
   private prev: Snapshot | null = null;
   private alpha = 1;
   private staticMode = false;
+  /** The angle the preview shows, for the aiming ant's arm (OVR-061). */
+  private aimDeci = DEFAULT_AIM.angleDeci;
   private eventIndex = 0;
   private shotEventIndex = new WeakMap<object, number>();
   private blastCount = 0;
@@ -844,6 +846,7 @@ export class Battle extends Phaser.Scene {
       ? tokens.component.aimPreview.assistS
       : n * tokens.component.aimPreview.stepS;
     const dt = span / n;
+    this.aimDeci = p.angleDeci;
     const v = launchVelocity(p.angleDeci, p.powerMille, WEAPONS[p.weapon].wMul, a.facing);
     const m0 = muzzle(a);
     const at = (t: number) => ({ x: m0.x + v.x * t, y: m0.y + v.y * t + 0.5 * GRAVITY * t * t });
@@ -866,7 +869,9 @@ export class Battle extends Phaser.Scene {
         if (i > 0 && grid.solidAt(Math.round(x), Math.round(y))) stop = { x, y };
       }
       prev = q;
-      d.setVisible(!stop)
+      // Dots this close would cover the aiming ant's face; its arm points there instead (OVR-061).
+      const onAnt = Math.hypot(q.x - m0.x, q.y - m0.y) < 34;
+      d.setVisible(!stop && !onAnt)
         .setPosition(q.x, q.y)
         .setAlpha(i >= 8 ? 0.5 : 1);
     }
@@ -1067,8 +1072,13 @@ export class Battle extends Phaser.Scene {
     const m = this.match;
     if (this.terrain.sync()) this.scenery?.fit(m.terrain);
     const aimingAnt = m.phase === 'aim' ? m.turns.ant : -1;
+    const still = reducedMotion() || this.staticMode;
     m.ants.forEach((a, i) => {
-      this.ants[i]?.update(a, this.prev?.ants[i], this.alpha, i === aimingAnt);
+      this.ants[i]?.update(a, this.prev?.ants[i], this.alpha, {
+        time,
+        aimDeci: i === aimingAnt ? this.aimDeci : null,
+        still,
+      });
     });
     this.shotsView.update(m.shot?.bodies ?? [], this.prev, this.alpha);
     this.pickups.update(m.world.pickups);

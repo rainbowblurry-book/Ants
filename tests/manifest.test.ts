@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   ANT_ART_APPROVED,
+  ANT_CLIPS,
+  ANT_HERO,
   ANT_SIDE,
   ASSETS,
   ATLAS_PAGE_MAX,
@@ -43,10 +45,26 @@ function walk(dir: string): string[] {
   return out;
 }
 
+/** The committed ant atlas (art/blender/pack_ants.py, OVR-061). */
+const antPage = (
+  JSON.parse(readFileSync(join(root, 'public', `${ATLASES.ants.path}.json`), 'utf8')) as {
+    textures: {
+      image: string;
+      size: { w: number; h: number };
+      frames: {
+        filename: string;
+        frame: { x: number; y: number; w: number; h: number };
+        sourceSize: { w: number; h: number };
+      }[];
+    }[];
+  }
+).textures;
+const antAtlas = new Map(antPage.flatMap((t) => t.frames).map((f) => [f.filename, f]));
+
 describe('asset manifest (DR-195)', () => {
   it('every key has a frame in its atlas', () => {
     const missing = Object.entries(ASSETS)
-      .filter(([, e]) => !planned.has(e.frame))
+      .filter(([, e]) => !(e.atlas === 'ants' ? antAtlas.has(e.frame) : planned.has(e.frame)))
       .map(([k]) => k);
     expect(missing).toEqual([]);
   });
@@ -86,8 +104,11 @@ describe('asset manifest (DR-195)', () => {
       r: ANT_CAPSULE.radius,
     });
     const antKeys = Object.keys(ASSETS).filter((k) => k.startsWith('ant.') || k === 'dot.avatar');
-    // 2 teams x (6 side + 4 hero) + 4 faces + the Dot avatar.
-    expect(antKeys.length).toBe(2 * (SIDE_POSES.length + HERO_POSES.length) + FACES.length + 1);
+    // 2 teams x (6 side poses + 4 hero + every clip frame) + 4 faces + the Dot avatar.
+    const clips = Object.values(ANT_CLIPS).reduce((n, k) => n + k, 0);
+    expect(antKeys.length).toBe(
+      2 * (SIDE_POSES.length + HERO_POSES.length + clips) + FACES.length + 1,
+    );
     const ph = placeholders();
     expect(ph.filter((k) => antKeys.includes(k))).toEqual([]);
     expect(ph).toContain('terrain.palette');
@@ -95,15 +116,10 @@ describe('asset manifest (DR-195)', () => {
     expect(ph.includes('ant.art.unapproved')).toBe(!ANT_ART_APPROVED);
     // UI art is final, not placeholder.
     expect(ph.some((k) => k.startsWith('ui.'))).toBe(false);
-    // Each ant key has its own frame from art/ants-v2 (R-09 Gate C), and no source is a PNG cut-out.
-    for (const k of antKeys) {
-      const src = SOURCES.find((s) => s.frame === ASSETS[k]?.frame);
-      expect(src?.src, k).toMatch(/^art\/ants-v2\/.+\.svg$/);
-      expect(src?.placeholder, k).toBe(false);
-    }
-    expect(SOURCES.filter((s) => s.src.endsWith('.png'))).toEqual([]);
-    const side = SOURCES.find((s) => s.frame === ASSETS['ant.side.blue.walk']?.frame);
-    expect(side && { w: side.w, h: side.h }).toEqual(ANT_SIDE);
+    // Every ant comes from the 3D atlas (OVR-061), none from the UI atlas.
+    for (const k of antKeys) expect(ASSETS[k]?.atlas, k).toBe('ants');
+    expect(SOURCES.filter((x) => /ant/.test(x.src.split('/')[1] ?? ''))).toEqual([]);
+    expect(SOURCES.filter((x) => x.src.endsWith('.png'))).toEqual([]);
     expect(ASSETS['ant.side.blue.walk']?.frame).not.toBe(ASSETS['ant.side.blue.idle']?.frame);
     expect(ASSETS['ant.side.blue.idle']?.frame).not.toBe(ASSETS['ant.side.amber.idle']?.frame);
   });
@@ -120,22 +136,30 @@ describe('asset manifest (DR-195)', () => {
     }
   });
 
-  it('ant frames exist in the built atlas (npm run assets)', (ctx) => {
-    const file = join(root, 'public', `${ATLASES.shared.path}.json`);
-    // Built by `npm run assets` (CI runs it before the tests); shown as skipped without it.
-    if (!existsSync(file)) ctx.skip();
-    const json = JSON.parse(readFileSync(file, 'utf8')) as {
-      textures: { frames: { filename: string; frame: { w: number; h: number } }[] }[];
-    };
-    const frames = new Map(json.textures.flatMap((t) => t.frames).map((f) => [f.filename, f]));
-    for (const [k, e] of Object.entries(ASSETS)) {
-      if (!k.startsWith('ant.') && k !== 'dot.avatar') continue;
-      expect(frames.has(e.frame), k).toBe(true);
-    }
-    expect(frames.get(ASSETS['ant.side.amber.aim']?.frame ?? '')?.frame).toMatchObject({
+  it('the ant atlas is one page with a frame for every key, at 2 px per logical px, none unused', () => {
+    expect(antPage).toHaveLength(ATLASES.ants.resident);
+    const page = antPage[0];
+    if (!page) throw new Error('no page');
+    expect(Math.max(page.size.w, page.size.h)).toBeLessThanOrEqual(ATLAS_PAGE_MAX);
+    const file = readFileSync(
+      join(root, 'public', ATLASES.ants.path.replace(/[^/]+$/, ''), page.image),
+    );
+    expect(file.subarray(8, 12).toString()).toBe('WEBP');
+    expect(file.length / 1024).toBeLessThan(900);
+    expect(antAtlas.get(ASSETS['ant.side.amber.aim']?.frame ?? '')?.sourceSize).toEqual({
       w: ANT_SIDE.w * RASTER,
       h: ANT_SIDE.h * RASTER,
     });
+    expect(antAtlas.get(ASSETS['ant.hero.blue.idle']?.frame ?? '')?.sourceSize).toEqual({
+      w: ANT_HERO.w * RASTER,
+      h: ANT_HERO.h * RASTER,
+    });
+    const used = new Set(Object.values(ASSETS).map((e) => e.frame));
+    expect([...antAtlas.keys()].filter((f) => !used.has(f))).toEqual([]);
+    for (const [n, { frame: f }] of antAtlas) {
+      expect(f.x + f.w, n).toBeLessThanOrEqual(page.size.w);
+      expect(f.y + f.h, n).toBeLessThanOrEqual(page.size.h);
+    }
   });
 });
 

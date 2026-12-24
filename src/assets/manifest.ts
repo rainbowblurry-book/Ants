@@ -27,6 +27,8 @@ export const ATLAS_PAGE_MAX = 2048;
  */
 export const ATLASES = {
   shared: { path: 'assets/gen/shared', resident: 2 },
+  /** The 3D ants (OVR-061), rendered by art/blender/ants.sh and committed. */
+  ants: { path: 'assets/ants/ants', resident: 1 },
 } as const;
 export type AtlasId = keyof typeof ATLASES;
 
@@ -55,8 +57,6 @@ export interface AssetEntry {
   originX: number;
   originY: number;
   placeholder: boolean;
-  /** DR-162: where a trinket attaches, frame px from the origin. null until final art. */
-  trinketAnchor?: { x: number; y: number } | null;
   /** DR-027 hurtbox, logical px from the feet: capsule centre above the feet, half segment, radius. */
   hurtbox?: { centreUp: number; halfSeg: number; r: number };
 }
@@ -121,17 +121,48 @@ export type WeaponArt = (typeof WEAPON_ART)[number];
 export const TEAM_NAMES = ['blue', 'amber'] as const;
 export type TeamName = (typeof TEAM_NAMES)[number];
 
-/** Ant poses and faces (CREATIVE §2). tools/draw-ants.ts draws one SVG per entry. */
+/** Ant poses and faces (CREATIVE §2): the pictures menus and comics name. */
 export const SIDE_POSES = ['walk', 'idle', 'aim', 'hop', 'flip', 'ko'] as const;
 export type SidePose = (typeof SIDE_POSES)[number];
 export const HERO_POSES = ['idle', 'cocky', 'win', 'lose'] as const;
 export const FACES = ['cocky', 'aim', 'oops', 'dizzy'] as const;
 
 /**
- * DR-027: the ant is drawn 88x63 (the 140x100 side art frame at 0.63); the
- * hurtbox is a capsule 22 px above the feet.
+ * The ant's moving pictures (OVR-061): frames per clip, as art/blender/ant.py renders them. An aim
+ * clip is one direction of the arm (`AIM_CLIP_DEG`) with four frames of breathing.
  */
-export const ANT_SIDE = { w: 88, h: 63 } as const;
+export const ANT_CLIPS = {
+  idle: 8,
+  blink: 1,
+  walk: 8,
+  aim0: 4,
+  aim1: 4,
+  aim2: 4,
+  aim3: 4,
+  aim4: 4,
+  hop: 2,
+  flip: 8,
+  ko: 1,
+} as const;
+export type AntClip = keyof typeof ANT_CLIPS;
+export const AIM_CLIP_DEG = [-20, 10, 40, 60, 80] as const;
+/** The still that stands for a pose: its clip and frame. */
+const POSE_FRAME: Record<SidePose, [AntClip, number]> = {
+  walk: ['walk', 2],
+  idle: ['idle', 0],
+  aim: ['aim2', 0],
+  hop: ['hop', 0],
+  flip: ['flip', 3],
+  ko: ['ko', 0],
+};
+
+/** The side ant's frame: 9 px per unit of the 3D model, feet on the bottom edge (OVR-061). */
+export const ANT_SIDE = { w: 88, h: 80 } as const;
+/** Where a trinket is pinned: on the rear half of the cap, as a share of the frame (DR-162). */
+export const HERO_TRINKET_AT = { x: 0.385, y: 0.235 } as const;
+export const SIDE_TRINKET_AT = { x: 0.56, y: 0.345 } as const;
+/** A back-flip frame is a square about the body's middle, which is 32.4 px above the feet. */
+const ANT_FLIP = { size: 96, feetY: 0.5 + 32.4 / 96 } as const;
 // The sim owns the capsule (physics.ts); the manifest mirrors it, never a copy (DR-195).
 const ANT_HURTBOX = {
   centreUp: ANT_CAPSULE.centreUp,
@@ -142,18 +173,6 @@ const ANT_HURTBOX = {
 export const ANT_HERO = { w: 128, h: 160 } as const;
 /** Head-only faces: square for the 64 px Dot avatar (UI.md §4). */
 export const ANT_FACE = { w: 64, h: 64 } as const;
-/** The comic's close-up frames. */
-const COMIC_FACE = { w: 240, h: 240 } as const;
-const COMIC_HERO = { w: 224, h: 280 } as const;
-
-/**
- * The ant art (R-09, DR-007b): the Little Adventurer 2.0 set drawn by
- * tools/draw-ants-v2.ts, with its own palette (art/ants-v2/palette.json).
- * Gate C put it in the atlas under the same keys, frames and origins as the
- * R-03 set in art/ants.
- */
-const ANTS = 'art/ants-v2';
-
 function buildSources(): SourceDef[] {
   const out: SourceDef[] = [];
   const add = (frame: string, src: string, w: number, h: number, placeholder = false) =>
@@ -182,19 +201,6 @@ function buildSources(): SourceDef[] {
   }
   add('ph/pickup-honey', 'art/placeholder/pickup-honey.svg', 32, 32, true);
   add('ph/pickup-seeds', 'art/placeholder/pickup-seeds.svg', 32, 32, true);
-  // The ants (R-03, CREATIVE §2): one frame per team and pose, faces once.
-  for (const team of TEAM_NAMES) {
-    for (const pose of SIDE_POSES) {
-      add(`ant/side-${pose}-${team}`, `${ANTS}/side-${pose}-${team}.svg`, ANT_SIDE.w, ANT_SIDE.h);
-    }
-    for (const pose of HERO_POSES) {
-      add(`ant/hero-${pose}-${team}`, `${ANTS}/hero-${pose}-${team}.svg`, ANT_HERO.w, ANT_HERO.h);
-    }
-  }
-  for (const f of FACES) add(`ant/face-${f}`, `${ANTS}/face-${f}.svg`, ANT_FACE.w, ANT_FACE.h);
-  // The comic's close-ups (DR-111): the same art, rasterised big enough to stay sharp.
-  add('comic/dot', `${ANTS}/face-aim.svg`, COMIC_FACE.w, COMIC_FACE.h);
-  add('comic/rival', `${ANTS}/hero-cocky-amber.svg`, COMIC_HERO.w, COMIC_HERO.h);
   return out;
 }
 
@@ -233,34 +239,41 @@ function buildAssets(): Record<string, AssetEntry> {
   ph('pickup.honey', 'ph/pickup-honey');
   ph('pickup.seeds', 'ph/pickup-seeds');
   for (const team of TEAM_NAMES) {
-    for (const pose of SIDE_POSES) {
-      out[`ant.side.${team}.${pose}`] = {
-        frame: `ant/side-${pose}-${team}`,
-        atlas: 'shared',
+    const side = (key: string, clip: AntClip, k: number) => {
+      out[key] = {
+        frame: `ant/side-${clip}-${k}-${team}`,
+        atlas: 'ants',
         // Feet at the bottom centre (the sim's ant y is the feet line, DR-027).
         originX: 0.5,
-        originY: 1,
+        originY: clip === 'flip' ? ANT_FLIP.feetY : 1,
         placeholder: false,
-        trinketAnchor: null,
         hurtbox: ANT_HURTBOX,
       };
+    };
+    for (const pose of SIDE_POSES) side(`ant.side.${team}.${pose}`, ...POSE_FRAME[pose]);
+    for (const [clip, n] of Object.entries(ANT_CLIPS) as [AntClip, number][]) {
+      for (let k = 0; k < n; k++) side(`ant.side.${team}.${clip}.${k}`, clip, k);
     }
     for (const pose of HERO_POSES) {
       out[`ant.hero.${team}.${pose}`] = {
         frame: `ant/hero-${pose}-${team}`,
-        atlas: 'shared',
+        atlas: 'ants',
         originX: 0.5,
         originY: 1,
         placeholder: false,
-        trinketAnchor: null,
       };
     }
   }
-  for (const f of FACES) ui(`ant.face.${f}`, `ant/face-${f}`);
-  ui('comic.dot', 'comic/dot');
-  ui('comic.rival', 'comic/rival', 0.5, 1);
+  const ant = (key: string, frame: string, originY = 0.5) => {
+    out[key] = { frame, atlas: 'ants', originX: 0.5, originY, placeholder: false };
+  };
+  // Faces are team-neutral, drawn with the Blue cap.
+  for (const f of FACES) ant(`ant.face.${f}`, `ant/face-${f}-blue`);
+  // The comic's close-ups (DR-111): the same models, rendered big enough to stay sharp.
+  ant('comic.dot', 'ant/face-aim-big-blue');
+  ant('comic.rival', 'ant/hero-cocky-big-amber', 1);
   // Dot squints at everything (STORY.md), so her avatar is the aim face.
-  ui('dot.avatar', 'ant/face-aim');
+  ant('dot.avatar', 'ant/face-aim-blue');
   return out;
 }
 
@@ -279,6 +292,11 @@ export function sliceKey(set: SliceSet, layer: SliceLayer): AssetKey {
 
 export function antSideKey(team: number, pose: SidePose): AssetKey {
   return `ant.side.${TEAM_NAMES[team] ?? 'blue'}.${pose}`;
+}
+
+/** One frame of a clip. `k` wraps. */
+export function antClipKey(team: number, clip: AntClip, k: number): AssetKey {
+  return `ant.side.${TEAM_NAMES[team] ?? 'blue'}.${clip}.${k % ANT_CLIPS[clip]}`;
 }
 
 export function badgeKey(team: number): AssetKey {
@@ -343,8 +361,8 @@ export function terrainPalette(biome: number): TerrainPalette {
 }
 
 /**
- * R-09: the owner approved the ant art in art/ants-v2 on a phone, in the live game,
- * on 2026-12-23 (D16; the Status line on DR-007b).
+ * R-09: the owner approved the ant design on a phone, in the live game, on 2026-12-23 (D16; the
+ * Status line on DR-007b), and its 3D version from a sample on 2026-12-24 (OVR-061).
  */
 export const ANT_ART_APPROVED = true;
 

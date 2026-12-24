@@ -1,5 +1,5 @@
 /**
- * Loads the shared atlas and the bitmap fonts named in the manifest
+ * Loads the atlases (UI and ants) and the bitmap fonts named in the manifest
  * (DR-195, DR-081). Paths come from the manifest only. Stage 7's Preload
  * scene will call this once; until then each scene calls it in `preload()`
  * (Phaser skips keys that are already loaded).
