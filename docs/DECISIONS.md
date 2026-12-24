@@ -3383,3 +3383,41 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T.
 - **Status:** applied 2026-12-23. The final biome art, the terrain colours and real parallax stay in stage 12.
 - **Revert plan:** drop the `addBackdrop` line in Battle.
+
+## OVR-056 · CP4 rules: Picnic Park's kite gust, the Porch's door gust, two bosses
+- **Overrides:** fills gaps in DR-032, DR-037, DR-053 and DR-070; replaces the stand-in Porch kit of Level 0 Part 2.
+- **Reason:** the docs give each wind's size but not the door gust's chance, nor how a "+4 then −3" trick splits over its rounds, nor what a sesame or button pellet does.
+- **Change:**
+  - **Kite gust (L51–60):** Level max 1, plus a gust of ±3 on 35% of turns, told one turn ahead. The twist levels L57–58 blow the Garden's swirl under the same gust.
+  - **Door gust (L61–69):** no wind, plus a gust of ±5 on 35% of turns (the docs give no chance; this is Picnic Park's). **L70 has none:** the door is Lady Latch's trick there, as the bell is Sergeant Gravel's on L40.
+  - **Duke of Crumbs (L60):** 450 HP, 2 phases, 2 escorts. "Napkin flag" blows 4 away from him for one round, then 3 back for one round; 5 and 4 in phase 2. Sesame cluster 8 × 8, radius 14.
+  - **Lady Latch (L70):** 480 HP, 2 phases, 3 escorts. "Door propped" blows 3 away for 3 rounds, 4 in phase 2. Button cluster 7 × 11; a button bounces once at 0.6 of its speed.
+  - **Porch kit:** `porch` replaces `porch-standin`. The Level 0 Preview keeps its exact ground, and Level 64 is the same layout, as DR-070 asks.
+  - **Validator:** reach is checked in every swirl direction with the gust to the left, none, and to the right.
+- **Impact:** `src/sim/{boss,turn}.ts`, `src/levels/kits/{picnic,porch}.ts`, `src/levels/{schema,compile,catalog}.ts`, `public/levels/051–070`, `public/levels/000-preview.json`, `tools/validate-levels.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-24.
+- **Revert plan:** the winds are data in the level files; the bosses are two rows in `BOSSES`.
+
+## OVR-057 · Reading a gust that can blow either way: signed chip, kite, screen door, two-gust banner
+- **Overrides:** the "Gust next" chip of OVR-052 (it had no number).
+- **Reason:** the bell gust always blew the level's own way. A kite or door gust can blow to either side, and a player who only hears "gust next" cannot aim for it.
+- **Change:**
+  - **Chip:** "Gust next −4" gives the level and the side, on every gust level and in the Preview. The gauge's ghost arrow stays the boss's alone.
+  - **Kite (L51–60):** hangs in open air. The turn before a gust its string is pulled to the coming side; in the gust it leans over.
+  - **Screen door (L61–70 and the Preview):** shut in a calm, ajar to the coming side the turn before, wide open while it blows. Lady Latch's cue props it ajar as soon as it is given. It stands on whole boards.
+  - **Banner:** the Duke's says "Two gusts in 2 turns".
+  - **Sound:** a string snap for the kite, the creak for the door, and a cue for each boss.
+- **Impact:** `src/hud/{windChips,readouts}.ts`, `src/render/{airSpot,kite,screenDoor,sunflower}.ts`, `src/scenes/{Hud,Battle}.ts`, `src/audio/{sfx,index}.ts`, `src/i18n/en.json`, `tests/wind-hud.test.ts`, `e2e/updraft.spec.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-24.
+- **Revert plan:** drop the `KiteView` and `ScreenDoorView` lines in Battle; drop `{n}` from `hud.gustNext`.
+
+## OVR-058 · Biome 6–7 rewards, story panels and backdrops
+- **Overrides:** nothing; fills the DR-071 rhythm, and carries OVR-054 and OVR-055 on to two more biomes.
+- **Reason:** the docs give the rhythm and the story text, but no names for these rewards.
+- **Change:** L51 and L61 sticker pages 8 and 9; L55 Jiggle; L59 Jelly Charm; L60 Napkin Flag; L65 Bow; L69 Button Pin; L70 House Key (names and shapes are the builder's). Six new story panels with the approved ants. Picnic Park has round trees; the Porch has the house's boards and railing, and its ground has a wooden edge instead of grass.
+- **Impact:** `src/game/{rewards,comic}.ts`, `src/ui/{comicArt,dance,standins}.ts`, `src/render/backdrop.ts`, `src/assets/manifest.ts`, `src/i18n/en.json`.
+- **Tier:** T.
+- **Status:** applied 2026-12-24. The final art stays in stage 12.
+- **Revert plan:** the reward table is data; per panel in `src/ui/comicArt.ts`.

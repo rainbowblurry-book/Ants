@@ -14,7 +14,8 @@ import { CLEARING } from './kits/clearing.ts';
 import { type Canvas, type Kit, newCanvas } from './kits/common.ts';
 import { GARDEN } from './kits/garden.ts';
 import { JUNGLE } from './kits/jungle.ts';
-import { PORCH_STANDIN } from './kits/porch.ts';
+import { PICNIC } from './kits/picnic.ts';
+import { PORCH } from './kits/porch.ts';
 import { TRAIL } from './kits/trail.ts';
 import { type KitId, LEVEL_SIZE, type LevelFile } from './schema.ts';
 
@@ -24,7 +25,8 @@ export const KITS: Readonly<Record<KitId, Kit>> = {
   camp: CAMP,
   trail: TRAIL,
   garden: GARDEN,
-  'porch-standin': PORCH_STANDIN,
+  picnic: PICNIC,
+  porch: PORCH,
 };
 
 /** Compiles a level's terrain recipe to cells (row-major material ids). */

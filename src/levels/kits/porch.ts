@@ -1,23 +1,32 @@
 /**
- * A STAND-IN Porch kit for the Level 70 Preview only (DR-070 "the Porch test
- * layout (L64), door shut"). The real Porch kit (Biome 7) arrives in stage 9;
- * until then this is the least the Preview needs, from DR-022 materials:
+ * The Porch kit (Biome 7, and the Level 70 Preview, DR-070; STORY: welcome-mat bristles, soft and
+ * shreddable; ceramic flower pots, hard; wooden planks with gaps). The screen door is wind data and
+ * a render prop (DR-032, src/render/screenDoor.ts).
  *
- * - The deck (wooden planks) is SOIL. DR-022 names no material for planks;
- *   the builder's pick, so the Preview craters like ordinary ground.
- * - `plankGap` (carve): a gap between planks, w wide, from the deck top at y
- *   down h, vertical walls (STORY: "wooden planks with gaps").
- * - `pot` HARD: a ceramic flower pot (DR-022 HARD lists 7 pots), a
- *   trapezoid w wide at the base and 3/4 of that at the top, h tall, top at y,
- *   grounded below (wider at the top would leave air under the rim).
- * - `mat` SOFT: a welcome-mat slab (DR-022 SOFT lists 7 mat), h thick, w
- *   wide, top at y, grounded below.
+ * Materials come from DR-022: pots HARD ("7 pots"), mat SOFT ("7 mat"). DR-022 names no material
+ * for planks: SOIL (the builder's pick), so the deck craters like ordinary ground. The twist
+ * levels' jelly (DR-051: Biome 6's idea) is Picnic Park's, BOUNCY. Integer maths only.
  *
- * No door, no Lady Latch (DR-070). Integer maths only.
+ * Presets:
+ * - `deck`: one flat deck (with `amp`, a slow warp).
+ * - `steps`: porch steps, STEP_W px wide: level at both ends, one and then two steps of `amp` px
+ *   lower toward the middle.
+ *
+ * Stamps (x is the centre; y, w, h in px):
+ * - `plankGap` (carve): a gap between planks, w wide, from the deck top at y down h, with vertical
+ *   walls. One that reaches the bottom of the world is a hole to fall through.
+ * - `pot` HARD: a ceramic flower pot, a trapezoid w wide at the base and 3/4 of that at the top,
+ *   h tall, top at y, grounded below (wider at the top would leave air under the rim).
+ * - `mat` SOFT: a welcome-mat slab, h thick, w wide, top at y, grounded below.
+ * - `jelly` BOUNCY: Picnic Park's jelly.
+ * - `potFort` (boss fortress, DR-053): the Jungle Home fort shape (HARD shell, SOFT core, a SOFT
+ *   seam facing the player), here one giant flower pot full of soft earth.
  */
 import { Material } from '../../sim/terrain.ts';
 import type { StampPlacement } from '../schema.ts';
 import { type Canvas, groundColumn, idiv, type Kit, roughness, setCell } from './common.ts';
+import { JUNGLE } from './jungle.ts';
+import { blanket, jelly } from './picnic.ts';
 
 function plankGap(c: Canvas, s: StampPlacement): void {
   const w = s.w ?? 16;
@@ -40,20 +49,24 @@ function pot(c: Canvas, s: StampPlacement): void {
     groundColumn(c, x, s.y + h, Material.SOIL);
 }
 
-function mat(c: Canvas, s: StampPlacement): void {
-  const w = s.w ?? 200;
-  const h = s.h ?? 12;
-  const x0 = s.x - idiv(w, 2);
-  for (let x = x0; x < x0 + w; x++) {
-    for (let y = s.y; y < s.y + h; y++) setCell(c, x, y, Material.SOFT);
-    groundColumn(c, x, s.y + h, Material.SOIL);
-  }
-}
+/** How many steps down the deck is in each STEP_W px band, from the left edge. */
+const STEPS = [0, 0, 1, 2, 2, 1, 0, 0] as const;
+const STEP_W = 120;
 
-export const PORCH_STANDIN: Kit = {
+type StampFn = Kit['stamps'][string];
+
+export const PORCH: Kit = {
   presets: {
     deck: (x, _w, seed, amp, rough) => roughness(x, seed, 240, amp, rough),
+    steps: (x, _w, _seed, amp) => amp * (STEPS[idiv(x, STEP_W)] ?? 0),
   },
-  stamps: { plankGap, pot, mat },
+  stamps: {
+    plankGap,
+    pot,
+    // A picnic blanket's shape, thinner.
+    mat: (c, s) => blanket(c, { ...s, w: s.w ?? 200, h: s.h ?? 12 }),
+    jelly,
+    potFort: JUNGLE.stamps.leafFort as StampFn,
+  },
   ground: Material.SOIL,
 };

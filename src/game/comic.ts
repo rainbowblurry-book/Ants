@@ -1,7 +1,7 @@
 /**
  * The comics (DR-110 to DR-112, STORY.md "Comic panels"). Pure: no Phaser.
  *
- * Biomes 1 to 5 (Jungle Home to Village Garden) are written; Biomes 6 to 10 come with
+ * Biomes 1 to 7 (Jungle Home to The Porch) are written; Biomes 8 to 10 come with
  * their levels in later stage 9 batches. `comicFor(levelId)` is the hook the flow calls: it returns the comic that plays
  * before a level, which is the biome's first level (UI.md §3), or null. The panels' text
  * is in en.json under `comic.<biome>.<panel>.caption` and `.bubble` (STORY wording, exact).
@@ -27,7 +27,13 @@ export type ComicScene =
   | 'b4p3'
   | 'b5p1'
   | 'b5p2'
-  | 'b5p3';
+  | 'b5p3'
+  | 'b6p1'
+  | 'b6p2'
+  | 'b6p3'
+  | 'b7p1'
+  | 'b7p2'
+  | 'b7p3';
 
 export interface ComicBubble {
   text: StringKey;
@@ -38,7 +44,7 @@ export interface ComicBubble {
 
 export interface ComicPanel {
   scene: ComicScene;
-  /** Absent where STORY gives the panel only a bubble (Biome 4, panel 3). */
+  /** Absent where STORY gives the panel only a bubble (panel 3 of Biomes 4, 6 and 7). */
   caption?: StringKey;
   /** The caption sits bottom-right by default (DR-112). */
   captionSide: 'right' | 'left';
@@ -128,12 +134,44 @@ const BIOME_5: ComicDef = {
   ],
 };
 
+/** STORY "Biome 6 · Picnic Park": the sandwich castle, the Crumb Bandits' grape, the kite. */
+const BIOME_6: ComicDef = {
+  biome: 6,
+  panels: [
+    { scene: 'b6p1', caption: 'comic.6.1.caption', captionSide: 'right' },
+    { scene: 'b6p2', caption: 'comic.6.2.caption', captionSide: 'left' },
+    {
+      scene: 'b6p3',
+      captionSide: 'right',
+      // Pip, in front, holding on.
+      bubble: { text: 'comic.6.3.bubble', tipX: 330, tipY: 196 },
+    },
+  ],
+};
+
+/** STORY "Biome 7 · The Porch": the postcard from the steps, the creaking hinge, the Dandies. */
+const BIOME_7: ComicDef = {
+  biome: 7,
+  panels: [
+    { scene: 'b7p1', caption: 'comic.7.1.caption', captionSide: 'right' },
+    { scene: 'b7p2', caption: 'comic.7.2.caption', captionSide: 'left' },
+    {
+      scene: 'b7p3',
+      captionSide: 'right',
+      // Lady Latch, in front of her Doorstep Dandies.
+      bubble: { text: 'comic.7.3.bubble', tipX: 470, tipY: 168 },
+    },
+  ],
+};
+
 const COMICS: Readonly<Record<number, ComicDef>> = {
   1: BIOME_1,
   2: BIOME_2,
   3: BIOME_3,
   4: BIOME_4,
   5: BIOME_5,
+  6: BIOME_6,
+  7: BIOME_7,
 };
 
 /** The comic of a biome, or null while its panels are not written. */

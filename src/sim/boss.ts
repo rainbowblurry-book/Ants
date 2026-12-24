@@ -6,7 +6,8 @@
  *
  * - **Ids.** `BOSS_IDS`: `boss.biome1` (Big Mama Leafy, L10), `boss.biome2` (Foreman Chip, L20),
  *   `boss.biome3` (Captain S'more, L30), `boss.biome4` (Sergeant Gravel, L40), `boss.biome5`
- *   (Rancher Rosa, L50). `bossDef(id)` returns the table row or null;
+ *   (Rancher Rosa, L50), `boss.biome6` (Duke of Crumbs, L60), `boss.biome7` (Lady Latch, L70).
+ *   `bossDef(id)` returns the table row or null;
  *   `isBossId(x)` checks a string.
  * - **Level file.** A boss level holds `"boss": { "id": "boss.biome2" }` and marks exactly one
  *   team 1 spawn `"boss": true`; the other team 1 spawns are the escorts (their count must be
@@ -80,6 +81,8 @@ export const BOSS_IDS = [
   'boss.biome3',
   'boss.biome4',
   'boss.biome5',
+  'boss.biome6',
+  'boss.biome7',
 ] as const;
 export type BossId = (typeof BOSS_IDS)[number];
 
@@ -88,7 +91,9 @@ export type LoopStep = 'plain' | 'telegraph' | 'trick' | 'cluster';
 
 /**
  * A boss trick (DR-053 table):
- * - `gust`: the wind is set to `strength` levels blowing away from the boss.
+ * - `gust`: the wind is set to `strength` levels blowing away from the boss. With `back` (the Duke
+ *   of Crumbs' napkin flag, "+4 then −3") it blows that way for the first round only, then `back`
+ *   levels toward the boss for the rest.
  * - `flip`: the wind is set to `strength` levels against the wind blowing at the cue
  *   (away from the boss when that wind is calm).
  * - `updraft`: the level's updraft (its Column fields) is multiplied by `strength`.
@@ -105,6 +110,8 @@ export interface TrickDef {
   strength: number;
   /** Rounds it lasts (a round is one turn each, DR-044). */
   rounds: number;
+  /** `gust` only: from its second round it blows this many levels the other way. */
+  back?: number;
 }
 
 /** One phase of a boss (DR-053 phases; DR-054 has three). */
@@ -145,13 +152,13 @@ export const CLUSTER_R = 20;
 export const CLUSTER_WIND_FACTOR = 0.8;
 export const CLUSTER_SPEED_MUL = 0.7;
 
-export type ClusterFlavour = 'seed' | 'wood-chip' | 'puff' | 'gravel' | 'pea';
+export type ClusterFlavour = 'seed' | 'wood-chip' | 'puff' | 'gravel' | 'pea' | 'sesame' | 'button';
 
-/** DR-037 flavour modifiers (biomes 1–5; the rest arrive with their bosses). */
+/** DR-037 flavour modifiers (biomes 1–7; the rest arrive with their bosses). */
 export const FLAVOURS: Readonly<
   Record<
     ClusterFlavour,
-    { wind: number; gravity: number; count: number; dmg: number; bounce?: number }
+    { wind: number; gravity: number; count: number; dmg: number; bounce?: number; r?: number }
   >
 > = {
   seed: { wind: 1, gravity: 1, count: 0, dmg: 0 },
@@ -159,6 +166,8 @@ export const FLAVOURS: Readonly<
   puff: { wind: 1.2, gravity: 0.6, count: 0, dmg: 0 },
   gravel: { wind: 0.5, gravity: 1.2, count: 0, dmg: 0 },
   pea: { wind: 1, gravity: 1, count: 0, dmg: 0, bounce: 0.5 },
+  sesame: { wind: 1, gravity: 1, count: 2, dmg: -2, r: 14 },
+  button: { wind: 1, gravity: 1, count: 0, dmg: 0, bounce: 0.6 },
 };
 
 /** The cluster of boss b (DR-037): count 5 + ⌊(b−1)/3⌋, damage 8 + ⌊(b−1)/2⌋, plus the flavour. */
@@ -167,7 +176,7 @@ export function clusterFor(b: number, flavour: ClusterFlavour): ClusterSpec {
   return {
     count: 5 + Math.floor((b - 1) / 3) + f.count,
     dmg: 8 + Math.floor((b - 1) / 2) + f.dmg,
-    r: CLUSTER_R,
+    r: f.r ?? CLUSTER_R,
     windFactor: CLUSTER_WIND_FACTOR * f.wind,
     speedMul: CLUSTER_SPEED_MUL,
     gravityMul: f.gravity,
@@ -188,7 +197,11 @@ function standardPhases(hp: number, count: number, trick: TrickDef): PhaseDef[] 
     out.push({
       fromHp: hp / 2,
       loop: LOOP_2,
-      trick: { ...trick, strength: trick.strength + 1 },
+      trick: {
+        ...trick,
+        strength: trick.strength + 1,
+        ...(trick.back !== undefined ? { back: trick.back + 1 } : {}),
+      },
       refill: true,
     });
   }
@@ -221,7 +234,7 @@ function row(o: {
   };
 }
 
-/** DR-053 / PLAN §7 rows 1–5 (cluster numbers from DR-037, J13). */
+/** DR-053 / PLAN §7 rows 1–7 (cluster numbers from DR-037, J13). */
 export const BOSSES: Readonly<Record<BossId, BossDef>> = {
   'boss.biome1': row({
     id: 'boss.biome1',
@@ -278,6 +291,28 @@ export const BOSSES: Readonly<Record<BossId, BossDef>> = {
     flavour: 'pea',
     escorts: 2,
   }),
+  'boss.biome6': row({
+    id: 'boss.biome6',
+    index: 6,
+    hp: 450,
+    phases: 2,
+    // "napkin flag gusts, +4 then −3, 2 rounds": one round each way.
+    trick: { kind: 'gust', name: 'napkinFlag', strength: 4, rounds: 2, back: 3 },
+    cue: { visual: 'napkin flag stiffens', sound: 'flap' },
+    flavour: 'sesame',
+    escorts: 2,
+  }),
+  'boss.biome7': row({
+    id: 'boss.biome7',
+    index: 7,
+    hp: 480,
+    phases: 2,
+    // "door propped, sustained 3, 3 rounds"
+    trick: { kind: 'gust', name: 'doorPropped', strength: 3, rounds: 3 },
+    cue: { visual: 'door swings open', sound: 'long creak' },
+    flavour: 'button',
+    escorts: 3,
+  }),
 };
 
 export function isBossId(x: unknown): x is BossId {
@@ -303,6 +338,8 @@ export interface TrickValue {
   /** The updraft multiplier (updraft), else 1. */
   mul: number;
   rounds: number;
+  /** The level it sets from its second round (a gust with `back`), else null: `level` all along. */
+  backLevel: number | null;
 }
 
 export interface ActiveTrick extends TrickValue {
@@ -319,11 +356,22 @@ function clampLevel(v: number): number {
  * boss, `windNow` the level blowing at the cue.
  */
 export function trickValue(trick: TrickDef, away: 1 | -1, windNow: number): TrickValue {
-  const base = { kind: trick.kind, name: trick.name, rounds: trick.rounds };
+  const base = { kind: trick.kind, name: trick.name, rounds: trick.rounds, backLevel: null };
   if (trick.kind === 'updraft') return { ...base, level: null, mul: trick.strength };
   const w = Math.round(windNow);
   const sign = trick.kind === 'flip' && w !== 0 ? (w > 0 ? -1 : 1) : away;
-  return { ...base, level: clampLevel(sign * trick.strength), mul: 1 };
+  return {
+    ...base,
+    level: clampLevel(sign * trick.strength),
+    mul: 1,
+    backLevel: trick.back === undefined ? null : clampLevel(-sign * trick.back),
+  };
+}
+
+/** The level a trick sets with `turnsLeft` turns still to blow (null: an updraft trick). */
+export function trickLevelAt(t: TrickValue, turnsLeft: number): number | null {
+  // Its first round is its first two turns (DR-044).
+  return t.backLevel !== null && turnsLeft <= 2 * (t.rounds - 1) ? t.backLevel : t.level;
 }
 
 // --------------------------------------------------------------------- wind
@@ -367,8 +415,9 @@ export class BossWind implements WindField {
     let col = 0;
     for (const c of this.columns) col += c.accel(x).y;
     // Updraft ×mul: the Columns' pull counts mul times; the rest of the wind is untouched.
-    if (t.level === null) return { x: a.x, y: a.y + (t.mul - 1) * col };
-    return { x: t.level * WIND_K, y: t.kind === 'vane' ? col : a.y };
+    const level = trickLevelAt(t, t.turnsLeft);
+    if (level === null) return { x: a.x, y: a.y + (t.mul - 1) * col };
+    return { x: level * WIND_K, y: t.kind === 'vane' ? col : a.y };
   }
 
   gauge(tick?: number): WindGauge {
@@ -376,8 +425,9 @@ export class BossWind implements WindField {
     const t = this.fight.active;
     const out: WindGauge = { ...g };
     // A trick that holds the wind level holds a gust turn's too.
-    if (t && t.level !== null) {
-      out.level = t.level;
+    const level = t ? trickLevelAt(t, t.turnsLeft) : null;
+    if (level !== null) {
+      out.level = level;
       out.gust = false;
     }
     if (t?.kind === 'vane') out.vertical = 0;
@@ -416,7 +466,13 @@ export interface BossView {
    * A cued trick that has not fired yet: the dashed "Next" chip and the ghost arrow. `inTurns` is
    * how many turns the player still gets before it (one per living rival, the one now included).
    */
-  next: { name: string; level: number | null; mul: number; inTurns: number } | null;
+  next: {
+    name: string;
+    level: number | null;
+    backLevel: number | null;
+    mul: number;
+    inTurns: number;
+  } | null;
   /** The trick blowing now: the solid chip with rounds left. */
   active: { name: string; level: number | null; mul: number; roundsLeft: number } | null;
 }
@@ -541,15 +597,15 @@ export class BossFight implements TurnBoss {
    * The trick in force on the next turn, or null when the level's own wind blows then: the
    * trick still running past this turn, or the cued trick if the boss's trick turn is next.
    */
-  private nextTrick(): TrickValue | null {
+  private nextTrick(): (TrickValue & { at: number | null }) | null {
     const m = this.machine;
     if (!m) return null;
     const bossNext = isActive(this.bossAnt) && this.nextAntIndex(m) === this.ant;
     if (bossNext && this.nextStep === 'cluster') return null;
     const t = this.active;
-    if (t && t.turnsLeft > 1) return t;
+    if (t && t.turnsLeft > 1) return { ...t, at: trickLevelAt(t, t.turnsLeft - 1) };
     const p = this.pending;
-    if (bossNext && this.nextStep === 'trick' && p) return p;
+    if (bossNext && this.nextStep === 'trick' && p) return { ...p, at: p.level };
     return null;
   }
 
@@ -558,7 +614,7 @@ export class BossFight implements TurnBoss {
    * blows then (the gauge's exact `next`, DR-031).
    */
   nextLevel(): number | null {
-    return this.nextTrick()?.level ?? null;
+    return this.nextTrick()?.at ?? null;
   }
 
   /** The next turn's wind has no up or down part because a `vane` trick holds it. */
@@ -635,6 +691,7 @@ export class BossFight implements TurnBoss {
       turn: m.turn,
       trick: v.name,
       level: v.level,
+      backLevel: v.backLevel,
       mul: v.mul,
     });
     return TURN_END_BOSS_CARD_TICKS;
@@ -679,6 +736,8 @@ export class BossFight implements TurnBoss {
       t ? t.turnsLeft : -1,
       t?.level ?? 99,
       t?.mul ?? 0,
+      p?.backLevel ?? 99,
+      t?.backLevel ?? 99,
       this.telegraphTurn,
       this.trickTurn,
       this.world.cluster ? 1 : 0,
@@ -710,10 +769,21 @@ export function bossView(fight: BossFight): BossView {
     segments: fight.def.phases.length,
     phase: fight.phase,
     next: p
-      ? { name: p.name, level: p.level, mul: p.mul, inTurns: fight.playerTurnsToTrick() }
+      ? {
+          name: p.name,
+          level: p.level,
+          backLevel: p.backLevel,
+          mul: p.mul,
+          inTurns: fight.playerTurnsToTrick(),
+        }
       : null,
     active: t
-      ? { name: t.name, level: t.level, mul: t.mul, roundsLeft: fight.trickRoundsLeft() }
+      ? {
+          name: t.name,
+          level: trickLevelAt(t, t.turnsLeft),
+          mul: t.mul,
+          roundsLeft: fight.trickRoundsLeft(),
+        }
       : null,
   };
 }

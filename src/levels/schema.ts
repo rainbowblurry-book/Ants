@@ -33,7 +33,7 @@ import type { WeaponId } from '../sim/weapons/types.ts';
 export const LEVEL_SIZE = [960, 540] as const;
 
 export type LevelSlot = 'teach' | 'test' | 'twist' | 'rest' | 'boss' | 'practice' | 'preview';
-export type KitId = 'jungle' | 'clearing' | 'camp' | 'trail' | 'garden' | 'porch-standin';
+export type KitId = 'jungle' | 'clearing' | 'camp' | 'trail' | 'garden' | 'picnic' | 'porch';
 export type Level0Part = 'practice' | 'preview';
 
 /** A stamp placed on the base terrain (DR-025). x, y, w, h in world px. */

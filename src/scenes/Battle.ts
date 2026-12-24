@@ -18,13 +18,7 @@
  */
 import * as Phaser from 'phaser';
 import { BOT_SIMS_PER_FRAME } from '../ai/bot';
-import {
-  ANT_SIDE,
-  ATLASES,
-  MAX_RESIDENT_PAGES,
-  TERRAIN_PALETTE_PLACEHOLDER,
-  type TerrainPalette,
-} from '../assets/manifest';
+import { ANT_SIDE, ATLASES, MAX_RESIDENT_PAGES, terrainPalette } from '../assets/manifest';
 import { audioBattle, audioBattleEnd, audioFrame } from '../audio';
 import { applyLogicalCamera, REG_RENDER_SCALE } from '../boot/config';
 import type { RenderScale } from '../boot/renderScale';
@@ -63,7 +57,15 @@ import { t } from '../i18n';
 import { AimMemory } from '../input/aim';
 import { addBackdrop, backdropLook } from '../render/backdrop';
 import { CameraDirector } from '../render/camera';
+import { KITE_BIOME, type KiteState, KiteView, kiteSpot, kiteState } from '../render/kite';
 import { FixedStep } from '../render/loop';
+import {
+  DOOR_BIOME,
+  type DoorState,
+  doorSpot,
+  doorState,
+  ScreenDoorView,
+} from '../render/screenDoor';
 import { AntSprite, PickupSprites, ShotSprites, type Snapshot, snapshot } from '../render/sprites';
 import { SunflowerView, sunflowerAngle, sunflowerSpots } from '../render/sunflower';
 import { TerrainView } from '../render/terrainView';
@@ -72,6 +74,7 @@ import { clearSlot, slotOf, writeSlot } from '../save/matchSlot';
 import { defaultTwoPlayer, type TwoPlayerSetup } from '../save/schema';
 import { REG_SAVE, type SaveService } from '../save/service';
 import type { SaveStore } from '../save/store';
+import { bossView } from '../sim/boss';
 import type { CommandBody } from '../sim/commands';
 import { Match } from '../sim/match';
 import { ANT_CAPSULE, GRAVITY, launchVelocity } from '../sim/physics';
@@ -147,6 +150,9 @@ export interface BattleHook {
   columns(): ColumnState;
   /** Where the Garden's sunflowers look (degrees on screen), or null without them. */
   sunflowers(): number | null;
+  /** What Picnic Park's kite and the Porch's screen door show, or null in the other biomes. */
+  kite(): KiteState | null;
+  door(): DoorState | null;
   /** What started this Battle: `campaign:N`, `versus`, or `dev` (the direct-entry path). */
   mode(): string;
 }
@@ -208,6 +214,9 @@ export class Battle extends Phaser.Scene {
   private columns!: ColumnView;
   /** The Garden's sunflowers: they look where the next wind blows (DR-032). */
   private sunflowers!: SunflowerView;
+  /** Picnic Park's kite and the Porch's screen door: the next gust and its side (DR-032). */
+  private kite: KiteView | null = null;
+  private door: ScreenDoorView | null = null;
   private ants: AntSprite[] = [];
   private shotsView!: ShotSprites;
   private pickups!: PickupSprites;
@@ -224,7 +233,6 @@ export class Battle extends Phaser.Scene {
   private frozen: { cx: number; cy: number; zoom: number } | null = null;
   private memText: HTMLElement | null = null;
   private frameMs: number[] = [];
-  private palette: TerrainPalette = TERRAIN_PALETTE_PLACEHOLDER;
   private link: BattleLink | null = null;
   private applied = { cx: 480, cy: 270, zoom: 1 };
   private dots: Phaser.GameObjects.Image[] = [];
@@ -374,7 +382,10 @@ export class Battle extends Phaser.Scene {
       this,
       sunflowerSpots((x, y) => grid.solidAt(x, y)),
     );
-    this.terrain = new TerrainView(this, grid, this.palette);
+    const solid = (x: number, y: number) => grid.solidAt(x, y);
+    this.kite = biome === KITE_BIOME ? new KiteView(this, kiteSpot(solid)) : null;
+    this.door = biome === DOOR_BIOME ? new ScreenDoorView(this, doorSpot(solid)) : null;
+    this.terrain = new TerrainView(this, grid, terrainPalette(biome));
     this.dew = this.add.rectangle(0, 540, 960, 0, color.info).setOrigin(0, 0);
     this.pickups = new PickupSprites(this);
     this.match.ants.forEach((a, i) => {
@@ -1013,6 +1024,11 @@ export class Battle extends Phaser.Scene {
     const dewY = m.turns.dewY;
     this.columns.update(columnState(m.world.wind, m.tick), time);
     this.sunflowers.update(sunflowerAngle(m.world.wind, m.tick), delta);
+    this.kite?.update(kiteState(m.world.wind.gauge(m.tick)), time);
+    this.door?.update(
+      doorState(m.world.wind.gauge(m.tick), m.boss ? (bossView(m.boss).next?.level ?? null) : null),
+      delta,
+    );
     this.dew.setPosition(0, dewY).setSize(960, Math.max(0, 540 - dewY));
 
     // Camera (render only).
@@ -1159,6 +1175,8 @@ export class Battle extends Phaser.Scene {
       knockOut: (team) => this.knockOut(team),
       columns: () => this.columns.shown,
       sunflowers: () => this.sunflowers.shown,
+      kite: () => this.kite?.shown ?? null,
+      door: () => this.door?.shown ?? null,
       mode: () =>
         this.start
           ? this.start.kind === 'campaign'

@@ -1,6 +1,6 @@
 # Progress
 
-**Current stage:** **stage 9 batch 2 (CP3, Levels 31–50, two bosses)**: built 2026-12-23 on `claude/dazzling-lamport-95n15i`, waiting for CI, the review and the owner's OK to merge. Live: stages 9 batch 1, 10, the approved ants and "Send feedback". Next: CP4 (Biomes 6–7).
+**Current stage:** **stage 9 batch 3 (CP4, Levels 51–70, two bosses)**: built 2026-12-24 on `claude/dazzling-lamport-95n15i`, on top of batch 2 (CP3, Levels 31–50: CI green at 9bba8b9, the owner said "not now" to merging). Live: stages 9 batch 1, 10, the approved ants and "Send feedback". Next: CP5 (Biomes 8–9).
 
 **Owner's to-do list:** `ToUser/TODO.md` is the one place for questions, reviews and checks for the owner. This file does not copy them.
 
@@ -9,6 +9,13 @@
 **Branches:** one per stage, `build/stage-NN-name`, merged to `main` when CI is green (DR-194).
 
 ## Build log
+
+### Stage 9 batch 3 · CP4: Picnic Park and The Porch, Levels 51–70 (HARD) — built 2026-12-24
+Branch `claude/dazzling-lamport-95n15i`, on top of CP3.
+
+- **Rules:** the kite and door gusts, the Duke of Crumbs' two-way gust and Lady Latch's three-round one, sesame and button pellets (OVR-056).
+- **Levels:** 20 level files on the new `picnic` kit and the real `porch` kit; every level passes the validator. Level 64 is the Preview's layout. Contact sheet `ToUser/checklists/stage-09-b3-levels.png`.
+- **Screen and sound:** "Gust next" with its level and side, the kite, the screen door (OVR-057). Rewards, six story panels, two backdrops (OVR-058).
 
 ### Stage 9 batch 2 · CP3: The Trail and Village Garden, Levels 31–50 (HARD) — built 2026-12-23
 Branch `claude/dazzling-lamport-95n15i` (the session's branch; DR-194's `build/stage-…` name was not used, so CI is started by hand).

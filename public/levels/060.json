@@ -1,0 +1,68 @@
+{
+  "id": 60,
+  "biome": 6,
+  "slot": "boss",
+  "name": null,
+  "seed": 60,
+  "size": [960, 540],
+  "mask": "levels/060.mask",
+  "checksum": "61269120",
+  "terrain": {
+    "kit": "picnic",
+    "base": { "preset": "rolling", "baseY": 286, "amp": 12, "rough": 300 },
+    "stamps": [
+      { "id": "blanket", "x": 390, "y": 270, "flip": false, "w": 150, "h": 14 },
+      { "id": "sandwich", "x": 540, "y": 188, "flip": false, "w": 76, "h": 100 },
+      { "id": "sandwichFort", "x": 820, "y": 220, "flip": false, "w": 280, "h": 150 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 84 },
+    { "team": 0, "x": 150 },
+    { "team": 0, "x": 216 },
+    { "team": 0, "x": 282 },
+    { "team": 1, "x": 720 },
+    { "team": 1, "x": 800, "boss": true },
+    { "team": 1, "x": 880 }
+  ],
+  "rival": { "colony": "crumb-bandits", "ai": 65 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 1, "step": 1, "every": 1 },
+      { "type": "gust", "chancePct": 35, "abs": 3 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4, "pollen": 3, "grub": 3, "roller": 3, "plop": 4 },
+  "pickups": [
+    { "kind": "seeds", "x": 300, "round": 3 },
+    { "kind": "seeds", "x": 480, "round": 6 },
+    { "kind": "seeds", "x": 620, "round": 9 },
+    { "kind": "seeds", "x": 300, "round": 12 },
+    { "kind": "seeds", "x": 480, "round": 15 },
+    { "kind": "seeds", "x": 620, "round": 18 },
+    { "kind": "seeds", "x": 300, "round": 21 },
+    { "kind": "seeds", "x": 480, "round": 24 },
+    { "kind": "seeds", "x": 620, "round": 27 },
+    { "kind": "seeds", "x": 300, "round": 30 },
+    { "kind": "seeds", "x": 480, "round": 33 },
+    { "kind": "seeds", "x": 620, "round": 36 },
+    { "kind": "seeds", "x": 300, "round": 39 }
+  ],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 14,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": { "id": "boss.biome6" },
+  "notes": [
+    "DR-032 Picnic Park: Level max 1 (step 1 every turn, the builder's pick) plus the kite: 35% of turns gust 3 either way.",
+    "Boss (DR-053, PLAN §7): Duke of Crumbs, 450 HP, 2 phases, 2 escorts, on a huge sandwich (HARD shell, SOFT core, the weak seam facing the player).",
+    "The boss block is just the table id; HP, phases, loop, trick, cue, cluster and escorts live in src/sim/boss.ts. Seed Bundle every 3rd round at x 300/480/620 as on L10."
+  ]
+}

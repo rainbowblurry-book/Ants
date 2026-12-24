@@ -10,6 +10,7 @@ import type * as Phaser from 'phaser';
 import type { WindField } from '../sim/wind';
 import { reducedMotion } from '../ui/motion';
 import { color } from '../ui/theme';
+import { airSpot } from './airSpot';
 
 /** Head centres sit here: under the HUD's chip row, above the Garden's ground and beds. */
 export const HEAD_Y = 202;
@@ -27,17 +28,16 @@ const PLOTS = [
  * carrot, radish or pebble hides a face. `solid` is the terrain test.
  */
 export function sunflowerSpots(solid: (x: number, y: number) => boolean): number[] {
-  const free = (x: number) => {
-    for (let dx = -CLEAR; dx <= CLEAR; dx += 2)
-      for (let y = HEAD_Y - CLEAR; y <= HEAD_Y + CLEAR_DOWN; y += 4)
-        if (solid(x + dx, y)) return false;
-    return true;
-  };
-  return PLOTS.map((p) => {
-    for (let d = 0; d <= p.to - p.from; d++)
-      for (const x of [p.x + d, p.x - d]) if (x >= p.from && x <= p.to && free(x)) return x;
-    return p.x;
-  });
+  return PLOTS.map((p) =>
+    airSpot(solid, {
+      want: p.x,
+      from: p.from,
+      to: p.to,
+      half: CLEAR,
+      top: HEAD_Y - CLEAR,
+      bottom: HEAD_Y + CLEAR_DOWN,
+    }),
+  );
 }
 
 const PETALS = 14;

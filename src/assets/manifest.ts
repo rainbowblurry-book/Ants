@@ -336,6 +336,12 @@ export const TERRAIN_PALETTE_PLACEHOLDER: TerrainPalette = {
   ink: color.ink,
 };
 
+/** The placeholder palette of a biome: the Porch's deck has a wooden edge, not grass. */
+export function terrainPalette(biome: number): TerrainPalette {
+  if (biome !== 7) return TERRAIN_PALETTE_PLACEHOLDER;
+  return { ...TERRAIN_PALETTE_PLACEHOLDER, band: color['acorn-shade'] };
+}
+
 /**
  * R-09: the owner approved the ant art in art/ants-v2 on a phone, in the live game,
  * on 2026-12-23 (D16; the Status line on DR-007b).

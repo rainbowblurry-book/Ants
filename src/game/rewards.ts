@@ -1,5 +1,5 @@
 /**
- * Rewards of Level 0 and Levels 1 to 50 (DR-071, DR-070, DR-141, DR-142, DR-160 to DR-164,
+ * Rewards of Level 0 and Levels 1 to 70 (DR-071, DR-070, DR-141, DR-142, DR-160 to DR-164,
  * J26, J42, J43). Pure: no Phaser, no clock.
  *
  * Everything earned is a string id in `save.unlocks` (DR-071):
@@ -67,6 +67,14 @@ export const POPUP_MS: Record<number, number> = {
   45: 1500,
   49: 1800,
   50: 1500,
+  51: 1200,
+  55: 1500,
+  59: 1800,
+  60: 1500,
+  61: 1200,
+  65: 1500,
+  69: 1800,
+  70: 1500,
 };
 export const GOLD_EXTRA_MS = 600;
 
@@ -79,7 +87,7 @@ export const nickId = (n: number): string => `nick.${String(n).padStart(2, '0')}
  * From L11 (DR-071 rhythm, J26): a biome's sticker page on its first level, a dance on its L5
  * (a nickname is the L3 picker already), a trinket on its rest level (L9) and a big trinket on
  * its boss (L10); the weapon unlocks at L14, L24 and L34 (DR-009, DR-142) add to that. The docs name
- * none of the B2 to B5 trinkets or dances: their names are the builder's (en.json).
+ * none of the B2 to B7 trinkets or dances: their names are the builder's (en.json).
  */
 export const LEVEL_REWARDS: Readonly<Record<number, readonly RewardDef[]>> = {
   1: [{ id: 'trinket.leaf-feather', kind: 'trinket' }],
@@ -118,6 +126,16 @@ export const LEVEL_REWARDS: Readonly<Record<number, readonly RewardDef[]>> = {
   45: [{ id: 'dance.sway', kind: 'dance' }],
   49: [{ id: 'trinket.carrot-pin', kind: 'trinket' }],
   50: [{ id: 'trinket.sunflower-badge', kind: 'trinket' }],
+  // Biome 6 · Picnic Park (album page 8).
+  51: [{ id: 'sticker.page.8', kind: 'sticker' }],
+  55: [{ id: 'dance.jiggle', kind: 'dance' }],
+  59: [{ id: 'trinket.jelly-charm', kind: 'trinket' }],
+  60: [{ id: 'trinket.napkin-flag', kind: 'trinket' }],
+  // Biome 7 · The Porch (album page 9).
+  61: [{ id: 'sticker.page.9', kind: 'sticker' }],
+  65: [{ id: 'dance.bow', kind: 'dance' }],
+  69: [{ id: 'trinket.button-pin', kind: 'trinket' }],
+  70: [{ id: 'trinket.house-key', kind: 'trinket' }],
 };
 
 /** Level 0 Part 2 (DR-070): the win card's trinket and the lose card's sticker. */
@@ -221,7 +239,11 @@ export interface TrinketDef {
     | 'trinket.pebbleCharm'
     | 'trinket.bikeBell'
     | 'trinket.carrotPin'
-    | 'trinket.sunflowerBadge';
+    | 'trinket.sunflowerBadge'
+    | 'trinket.jellyCharm'
+    | 'trinket.napkinFlag'
+    | 'trinket.buttonPin'
+    | 'trinket.houseKey';
   /** Where it comes from: a level (shown as "Clear Level N"), or 0 for the Level 0 Preview. */
   level: number;
 }
@@ -238,6 +260,10 @@ export const TRINKETS: readonly TrinketDef[] = [
   { id: 'trinket.bike-bell', name: 'trinket.bikeBell', level: 40 },
   { id: 'trinket.carrot-pin', name: 'trinket.carrotPin', level: 49 },
   { id: 'trinket.sunflower-badge', name: 'trinket.sunflowerBadge', level: 50 },
+  { id: 'trinket.jelly-charm', name: 'trinket.jellyCharm', level: 59 },
+  { id: 'trinket.napkin-flag', name: 'trinket.napkinFlag', level: 60 },
+  { id: 'trinket.button-pin', name: 'trinket.buttonPin', level: 69 },
+  { id: 'trinket.house-key', name: 'trinket.houseKey', level: 70 },
   { id: 'trinket.brass-doorknob-pin', name: 'trinket.brassDoorknobPin', level: 0 },
 ];
 
@@ -249,7 +275,9 @@ export interface DanceDef {
     | 'dance.shuffle'
     | 'dance.bounce'
     | 'dance.stomp'
-    | 'dance.sway';
+    | 'dance.sway'
+    | 'dance.jiggle'
+    | 'dance.bow';
   level: number;
 }
 
@@ -260,6 +288,8 @@ export const DANCES: readonly DanceDef[] = [
   { id: 'dance.bounce', name: 'dance.bounce', level: 25 },
   { id: 'dance.stomp', name: 'dance.stomp', level: 35 },
   { id: 'dance.sway', name: 'dance.sway', level: 45 },
+  { id: 'dance.jiggle', name: 'dance.jiggle', level: 55 },
+  { id: 'dance.bow', name: 'dance.bow', level: 65 },
 ];
 
 /** The weapons a level reward adds to the kit (DR-142). */

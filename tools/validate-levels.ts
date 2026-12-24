@@ -41,7 +41,8 @@
  *    against that one target on the starting terrain, Seed Spitter only, no
  *    walking, at the level's strongest wind blowing each way (and calm when
  *    the level has no wind), plus the level's Column fields (The Camp's smoke
- *    updraft) switched on, or for a swirl (Village Garden) in all eight directions: its best shot must deal at least
+ *    updraft) switched on, or for a swirl (Village Garden) in all eight directions
+ *    (with a gust field too, Picnic Park's twist: also with the gust blowing each way): its best shot must deal at least
  *    REACH_MIN_DAMAGE. Seed only is the weakest case: every kit has it.
  *
  * The Level 70 Preview odds (ai-cap assert 9, OVR-023) are a separate test:
@@ -417,11 +418,18 @@ export function reachProblems(level: LoadedLevel): string[] {
   const max = maxWindAbs(level.file.wind);
   const swirl = level.file.wind.fields.find((f) => f.type === 'swirl');
   // A swirl is tried in each of its eight directions: up and down change the reach too.
+  const gust = level.file.wind.fields.reduce((n, f) => n + (f.type === 'gust' ? f.abs : 0), 0);
   const winds: { w: number | WindField; label: string }[] = swirl
-    ? Array.from({ length: SWIRL_STEPS }, (_, start) => ({
-        w: new SwirlWind({ magnitude: swirl.magnitude, start }),
-        label: `swirl step ${start}`,
-      }))
+    ? Array.from({ length: SWIRL_STEPS }, (_, start) => start).flatMap((start) =>
+        (gust ? [-gust, 0, gust] : [0]).map((g) => {
+          const s = new SwirlWind({ magnitude: swirl.magnitude, start });
+          const blow = new LevelWind({ maxAbs: 5, maxStep: 0, everyNTurns: 1, start: g });
+          return {
+            w: g ? new CompositeWind([s, blow]) : s,
+            label: `swirl step ${start}${g ? ` with a gust of ${g}` : ''}`,
+          };
+        }),
+      )
     : (max === 0 ? [0] : [-max, max]).map((w) => ({ w, label: `wind ${w}` }));
   const team = (t: 0 | 1) => spawns.map((s, i) => (s.team === t ? i : -1)).filter((i) => i >= 0);
   for (const [targets, shooters, who] of [

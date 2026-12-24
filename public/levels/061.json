@@ -1,0 +1,53 @@
+{
+  "id": 61,
+  "biome": 7,
+  "slot": "teach",
+  "name": null,
+  "seed": 61,
+  "size": [960, 540],
+  "mask": "levels/061.mask",
+  "checksum": "b1028745",
+  "terrain": {
+    "kit": "porch",
+    "base": { "preset": "deck", "baseY": 298, "amp": 0, "rough": 300 },
+    "stamps": [
+      { "id": "mat", "x": 190, "y": 286, "flip": false, "w": 250, "h": 12 },
+      { "id": "pot", "x": 470, "y": 186, "flip": false, "w": 100, "h": 112 },
+      { "id": "plankGap", "x": 590, "y": 298, "flip": false, "w": 16, "h": 56 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 84 },
+    { "team": 0, "x": 150 },
+    { "team": 0, "x": 216 },
+    { "team": 0, "x": 282 },
+    { "team": 1, "x": 740 },
+    { "team": 1, "x": 825 },
+    { "team": 1, "x": 905 }
+  ],
+  "rival": { "colony": "doorstep-dandies", "ai": 61 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 0, "step": 0, "every": 1 },
+      { "type": "gust", "chancePct": 35, "abs": 5 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 5, "pollen": 3, "grub": 3, "roller": 4, "plop": 5 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 8,
+  "timer": 60,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Porch: Level 0 plus the screen door: 35% of turns gust 5 either way, creaking a turn ahead (the chance is Picnic Park's, OVR-056).",
+    "Teach: a welcome mat (SOFT), a flower pot (HARD) and one plank gap."
+  ]
+}

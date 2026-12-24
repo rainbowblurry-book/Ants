@@ -12,7 +12,7 @@ import { type Rect, worldOffset } from '../ui/layout';
 import { motionMs, reducedMotion } from '../ui/motion';
 import { BitmapLabel, bodyFit, bodyText } from '../ui/text';
 import { type ColorToken, color, cssColor, cssOnColor, onColor, tokens } from '../ui/theme';
-import { windAngle } from './windChips';
+import { signedLevel, windAngle } from './windChips';
 
 const teamFill = (team: number): ColorToken => (team === 0 ? 'team-a' : 'team-b');
 const teamShade = (team: number): ColorToken => (team === 0 ? 'team-a-shade' : 'team-b-shade');
@@ -557,7 +557,7 @@ export class WindChip extends Phaser.GameObjects.Container {
     const angle = windAngle(lv, this.vertical);
     const calm = angle === null;
     this.calm.setVisible(calm && !ghost);
-    const text = lv > 0 ? `+${lv}` : lv < 0 ? `−${-lv}` : String(Math.abs(this.vertical));
+    const text = lv === 0 ? String(Math.abs(this.vertical)) : signedLevel(lv);
     this.num.setVisible(!calm || ghost).setText(text);
     for (const img of this.chevrons) img.setVisible(!calm && !ghost).setAngle(angle ?? 0);
   }

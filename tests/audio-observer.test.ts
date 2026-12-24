@@ -219,7 +219,7 @@ describe('match observer', () => {
     const tricks = BOSS_IDS.map((id) => BOSSES[id].phases.map((p) => p.trick.name)[0] as string);
     const { m, o, cues } = rig();
     for (const trick of tricks)
-      push(m, ev({ kind: 'bossTelegraph', turn: 1, trick, level: 3, mul: 1 }));
+      push(m, ev({ kind: 'bossTelegraph', turn: 1, trick, level: 3, backLevel: null, mul: 1 }));
     push(
       m,
       ev({ kind: 'bossTrick', turn: 3, trick: tricks[0] }),

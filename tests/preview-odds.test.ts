@@ -7,7 +7,7 @@
  * (public/levels/000-preview.json), 200 seeds. The player side must win 35–60%
  * of them; if not, DR-070 tunes the rival HP (50–70), never the bot.
  *
- * STATUS (CP1 review fixes, measured with this file's seeds): on the stand-in Porch layout, now
+ * STATUS (CP1 review fixes, measured with this file's seeds): on the Porch layout (now also Level 64), now
  * lifted 2 px for J50 and with the door gust (DR-032 gust turn, capped at 3 by DR-070: ±3 on 35%
  * of turns), the AI-25 stand-in wins 98 of 200 (0.490, 2 draws) at 60 HP, inside the band. No
  * retune was needed (the stage 8 calm layout gave 100 of 200).

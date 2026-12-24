@@ -1,6 +1,6 @@
 # To do for you (owner)
 
-Updated: 2026-12-23. You approved the new ants (R-09, done). Levels 31–50 are built and wait for the tests and your OK to go live. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
+Updated: 2026-12-24. Levels 31–50 are tested and wait for your OK to go live. Levels 51–70 are built on top of them. How to use this file: see `README.md` in this folder. Answered items are in `archive/ANSWERED.md`.
 
 **Your stage 6 answers are in** (D13 A, D14 A, D15 A, D16 redraw). The stage 6 test marks (T16–T21, T09, T13, T14) were not saved on the page, so they move to the stage 7 checklist. The ant redraw plan is R-09 below.
 
@@ -11,7 +11,7 @@ Updated: 2026-12-23. You approved the new ants (R-09, done). Levels 31–50 are 
 | Q-18 | Seed Bundle on Levels 9–10: give Pollen or not? | pick | stage 9 |
 | Q-19 | Level 30 boss smoke: how strong? | pick | stage 9 review |
 | Q-20 | Ants on the same spot: may a shot hit the teammate? | pick | before v1.0 |
-| Q-21 | Are the bosses too hard (Levels 30, 40, 50)? | play, then pick | before v1.0 |
+| Q-21 | Are the bosses too hard (Levels 30 to 70)? | play, then pick | before v1.0 |
 | C-07 | Stage 7 checklist: menus, Settings, saved matches | test | end of stage 8 |
 | C-08 | Stage 8 checklist: Levels 0–10, rewards, album, comic | test | end of stage 9 |
 | L-10 | Listen test: sounds and music | test | after stage 10 is live |

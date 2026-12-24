@@ -6,7 +6,7 @@
  * 384), so what matters stays out of that corner.
  *
  * Depth is by tone, as in the game: far shapes are pale and have no outline, near props have the
- * ink outline. Humans appear only as giant props (a shoe, a glove, a wheel, a watering can) and
+ * ink outline. Humans appear only as giant props (a shoe, a glove, a wheel, a watering can, a door) and
  * never as targets (CREATIVE §1).
  */
 import type * as Phaser from 'phaser';
@@ -1100,6 +1100,395 @@ function b5p3(p: Panel): void {
   p.art('comic.dot', 146, 290, 1.07);
 }
 
+// ------------------------------------------------------------------- biome 6
+
+const NAPKIN = mix(color.panel, WHITE, 0.55);
+const GRAPE = mix(color['ink-soft'], color.action, 0.35);
+
+/** A picnic blanket in checks, from `y` down, its rows wider the nearer they are. */
+function checks(p: Panel, y: (x: number) => number, cloth: number = color.action): void {
+  p.ridge(y, NAPKIN, 5);
+  let top = 0;
+  for (let r = 0; r < 7; r++) {
+    const h = 20 + r * 9;
+    const w = 46 + r * 16;
+    for (let i = -10; i < 12; i++) {
+      if ((i + r) % 2 !== 0) continue;
+      const at = (x: number, dy: number): Pt => ({ x, y: y(x) + dy });
+      const [a, b] = [434 + i * w, 434 + (i + 1) * w];
+      const [c, d] = [434 + i * (w + 16), 434 + (i + 1) * (w + 16)];
+      if (b < -90 || a > ART.w + 90) continue;
+      const t = Math.max(5, top);
+      p.poly([at(a, t), at(b, t), at(d, top + h), at(c, top + h)], mix(cloth, WHITE, 0.25));
+    }
+    top += h;
+  }
+}
+
+function park(p: Panel): void {
+  p.sky(mix(color.info, WHITE, 0.5), mix(color.secondary, WHITE, 0.55), 300);
+  p.ridge(wave(176, 14, 110), mix(LEAF, WHITE, 0.6));
+  for (const [x, s] of [
+    [60, 1],
+    [250, 0.8],
+    [820, 1.1],
+  ] as const) {
+    p.g.fillStyle(mix(color['acorn-shade'], WHITE, 0.4), 1).fillRect(x - 6 * s, 130, 12 * s, 60);
+    p.blob(x, 116, 96 * s, 82 * s, mix(LEAF, WHITE, 0.46));
+  }
+}
+
+/** One slice of bread: a crust round a soft crumb. */
+function bread(p: Panel, x: number, y: number, w: number, h: number): void {
+  p.box(x - w / 2, y, w, h, h * 0.42, color['acorn-shade'], 4);
+  p.g
+    .fillStyle(mix(color.secondary, WHITE, 0.45), 1)
+    .fillRoundedRect(x - w / 2 + 7, y + 6, w - 14, h - 12, h * 0.3);
+}
+
+/** A sandwich tower standing on `y`: bread, lettuce, cheese, tomato, bread … */
+function sandwichTower(p: Panel, x: number, y: number, w: number, n: number): void {
+  let at = y;
+  const slice = w * 0.17;
+  for (let i = 0; i < n; i++) {
+    at -= slice;
+    bread(p, x, at, w, slice);
+    if (i === n - 1) break;
+    const fill = [LIME, color.secondary, color.action][i % 3] as number;
+    at -= slice * 0.5;
+    const pts: Pt[] = [
+      { x: x - w * 0.53, y: at },
+      { x: x + w * 0.53, y: at },
+    ];
+    for (let k = 0; k <= 10; k++)
+      pts.push({ x: x + w * (0.55 - k * 0.11), y: at + slice * (k % 2 ? 0.75 : 0.45) });
+    p.poly(pts, fill, 4);
+  }
+}
+
+/** A napkin flag on a toothpick. */
+function napkinFlag(p: Panel, x: number, y: number, h: number, dir: 1 | -1): void {
+  p.rod(x, y, x, y - h, 5, color.acorn, 3);
+  p.poly(
+    [
+      { x, y: y - h },
+      { x: x + dir * h * 0.72, y: y - h + h * 0.12 },
+      { x: x + dir * h * 0.52, y: y - h * 0.72 },
+      { x: x + dir * h * 0.72, y: y - h * 0.46 },
+      { x, y: y - h * 0.5 },
+    ],
+    color['team-b'],
+    4,
+  );
+}
+
+function b6p1(p: Panel): void {
+  park(p);
+  p.sun(150, 58, 28);
+  p.cloud(320, 60, 0.9);
+  // The castle: three towers on the blanket's far dunes.
+  sandwichTower(p, 452, 236, 104, 4);
+  sandwichTower(p, 700, 236, 104, 4);
+  sandwichTower(p, 576, 240, 158, 5);
+  napkinFlag(p, 576, 58, 44, 1);
+  checks(p, wave(228, 9, 120, 0.4));
+  // The Queen's pot, set down beside it.
+  p.potQueen(812, 178, 66, 62, 0.5, true);
+  // The heroes, jaws dropped.
+  p.hero('blue', 'lose', 232, 372, 1.04);
+  p.hero('blue', 'win', 96, 384, 1.18);
+}
+
+/** A bandit's napkin over the lower face, tied behind the head. `p0` is the top of its head. */
+function mask(p: Panel, p0: Pt, s: number, dir: 1 | -1): void {
+  const at = (dx: number, dy: number): Pt => ({ x: p0.x + dir * dx * s, y: p0.y + dy * s });
+  p.poly([at(-10, 27), at(20, 27), at(21, 34), at(6, 46), at(-8, 36)], color.action, 3);
+  p.poly([at(-9, 27), at(-24, 22), at(-20, 34)], color.action, 3);
+  for (const [dx, dy] of [
+    [0, 32],
+    [11, 32],
+    [6, 39],
+  ] as const) {
+    const q = at(dx, dy);
+    p.g.fillStyle(WHITE, 1).fillCircle(q.x, q.y, 2.6 * s);
+  }
+}
+
+function b6p2(p: Panel): void {
+  park(p);
+  p.cloud(560, 52, 0.9);
+  sandwichTower(p, 118, 214, 118, 3);
+  checks(p, wave(206, 5, 120), color.info);
+  // Speed lines behind them.
+  p.g.lineStyle(6, WHITE, 1);
+  for (const [x, y, w] of [
+    [596, 300, 60],
+    [604, 336, 44],
+    [250, 150, 70],
+    [262, 182, 46],
+  ] as const)
+    p.g.lineBetween(x, y, x + w, y);
+  // The look-out in front, then two with the grape on their backs.
+  p.ant('amber', 'walk', 400, 226, 1.1);
+  mask(p, p.onHead('side', 400, 226, 1.1, false), 1.1, 1);
+  p.ant('amber', 'walk', 690, 364, 1.35);
+  mask(p, p.onHead('side', 690, 364, 1.35, false), 1.35, 1);
+  p.ant('amber', 'walk', 806, 364, 1.35);
+  mask(p, p.onHead('side', 806, 364, 1.35, false), 1.35, 1);
+  p.rod(726, 172, 760, 146, 7, color['acorn-shade'], 3);
+  p.leaf(752, 152, 62, 30, -14, LEAF, 4);
+  p.blob(718, 222, 172, 132, GRAPE, 5);
+  p.blob(700, 208, 120, 84, mix(GRAPE, WHITE, 0.18));
+  p.g.fillStyle(WHITE, 0.85).fillEllipse(676, 188, 36, 20);
+}
+
+function b6p3(p: Panel): void {
+  park(p);
+  // The kite, high on the right, and its string across the panel.
+  p.poly(
+    [
+      { x: 742, y: 20 },
+      { x: 806, y: 74 },
+      { x: 768, y: 142 },
+      { x: 700, y: 80 },
+    ],
+    color.secondary,
+    5,
+  );
+  p.poly(
+    [
+      { x: 742, y: 20 },
+      { x: 806, y: 74 },
+      { x: 752, y: 78 },
+    ],
+    color.action,
+    4,
+  );
+  p.poly(
+    [
+      { x: 752, y: 78 },
+      { x: 768, y: 142 },
+      { x: 700, y: 80 },
+    ],
+    color.info,
+    4,
+  );
+  checks(p, wave(262, 5, 120));
+  p.g.lineStyle(9, INK, 1).lineBetween(752, 80, 512, 420);
+  p.g.lineStyle(4, WHITE, 1).lineBetween(752, 80, 512, 420);
+  // Its twang.
+  for (const [x, y] of [
+    [690, 168],
+    [650, 224],
+  ] as const) {
+    p.g.lineStyle(5, INK, 1);
+    p.g.lineBetween(x - 30, y - 16, x - 18, y - 32).lineBetween(x + 22, y + 22, x + 34, y + 6);
+  }
+  p.gust(36, 22, 130, 1);
+  p.gust(470, 186, 110, 1);
+  // Pip leans into it; the others lift off.
+  p.ant('blue', 'hop', 156, 330, 1.35, true, 16);
+  p.ant('blue', 'flip', 786, 330, 1.35, false, 24);
+  p.hero('blue', 'cocky', 322, 388, 1.16);
+}
+
+// ------------------------------------------------------------------- biome 7
+
+/** The house wall in boards, down to `low`. */
+function boards(p: Panel, low: number): void {
+  const wall = mix(color.info, WHITE, 0.62);
+  p.g.fillStyle(wall, 1).fillRect(0, 0, ART.w, low);
+  p.g.fillStyle(mix(wall, INK, 0.12), 1);
+  for (let y = 30; y < low; y += 34) p.g.fillRect(0, y, ART.w, 4);
+}
+
+/** Deck planks from `y` down, their joints running toward the viewer. */
+function deck(p: Panel, y: number): void {
+  const wood = color.acorn;
+  p.g.fillStyle(wood, 1).fillRect(0, y, ART.w, ART.h - y);
+  p.g.lineStyle(5, INK, 1).lineBetween(0, y, ART.w, y);
+  p.g.lineStyle(4, mix(wood, INK, 0.42), 1);
+  for (let i = -8; i <= 8; i++) p.g.lineBetween(434 + i * 70, y + 3, 434 + i * 150, ART.h);
+}
+
+function b7p1(p: Panel): void {
+  boards(p, 262);
+  // The door at the top of the steps.
+  p.g.fillStyle(INK, 1).fillRect(494, -10, 160, 142);
+  p.g.fillStyle(color['acorn-shade'], 1).fillRect(500, -10, 148, 138);
+  p.g.fillStyle(mix(color.info, color.panel, 0.55), 1).fillRect(520, -10, 108, 110);
+  p.blob(634, 78, 14, 14, color.gold, 3);
+  // Three wooden steps.
+  for (const [x, y, w] of [
+    [452, 126, 420],
+    [410, 168, 470],
+    [368, 212, 520],
+  ] as const) {
+    p.g.fillStyle(mix(color['acorn-shade'], INK, 0.2), 1).fillRect(x + 8, y, w, 52);
+    p.box(x, y, w + 60, 18, 6, color.acorn, 4);
+  }
+  deck(p, 256);
+  p.potQueen(812, 116, 84, 52, 0.62, true);
+  // The giant mat, bristles up.
+  const mat = mix(color['acorn-shade'], color.secondary, 0.3);
+  p.poly(
+    [
+      { x: -20, y: 280 },
+      { x: 312, y: 280 },
+      { x: 286, y: 420 },
+      { x: -20, y: 420 },
+    ],
+    mat,
+    5,
+  );
+  p.g.lineStyle(4, INK, 1);
+  for (let x = 4; x < 310; x += 13) p.g.lineBetween(x, 281, x + ((x * 7) % 5) - 2, 268);
+  p.g.lineStyle(5, mix(mat, INK, 0.35), 1).strokeRoundedRect(-30, 300, 310, 150, 14);
+  // The Queen's postcard has landed in front of them.
+  p.poly(
+    [
+      { x: 186, y: 150 },
+      { x: 312, y: 128 },
+      { x: 326, y: 204 },
+      { x: 200, y: 226 },
+    ],
+    NAPKIN,
+    5,
+  );
+  p.poly(
+    [
+      { x: 196, y: 158 },
+      { x: 250, y: 149 },
+      { x: 260, y: 206 },
+      { x: 206, y: 215 },
+    ],
+    mix(DEW, color.info, 0.3),
+  );
+  p.blob(228, 188, 26, 26, color.gold, 3);
+  p.g.lineStyle(4, INK, 1);
+  for (const k of [0, 1, 2]) p.g.lineBetween(268 + k * 2, 158 + k * 14, 306 + k * 2, 151 + k * 14);
+  p.hero('blue', 'cocky', 92, 356, 1.14);
+  p.ant('blue', 'aim', 222, 372, 1.4);
+}
+
+function b7p2(p: Panel): void {
+  boards(p, ART.h + 10);
+  // The jamb on the right, the door's edge in front of the dark hall.
+  p.g.fillStyle(mix(INK, color.panel, 0.12), 1).fillRect(330, 0, 420, ART.h);
+  p.box(740, -20, 160, 460, 4, color.panel, 6);
+  p.box(610, -20, 96, 460, 4, color['acorn-shade'], 6);
+  p.g.lineStyle(4, mix(color['acorn-shade'], INK, 0.3), 1);
+  for (const x of [632, 654, 680]) p.g.lineBetween(x, 0, x - 4, ART.h);
+  // The hinge: two leaves on a barrel, five screws, one drop of rust.
+  const brass = mix(color.gold, INK, 0.12);
+  p.box(622, 92, 92, 196, 12, brass, 6);
+  p.box(742, 92, 92, 196, 12, brass, 6);
+  for (let i = 0; i < 5; i++)
+    p.box(706, 84 + i * 43, 46, 40, 10, i % 2 ? brass : mix(brass, WHITE, 0.25), 5);
+  p.blob(729, 78, 34, 24, mix(brass, WHITE, 0.25), 5);
+  for (const [x, y] of [
+    [662, 126],
+    [662, 190],
+    [662, 254],
+    [794, 126],
+    [794, 190],
+    [794, 254],
+  ] as const) {
+    p.blob(x, y, 28, 28, color.disabled, 4);
+    p.g.lineStyle(4, INK, 1).lineBetween(x - 8, y - 5, x + 8, y + 5);
+  }
+  p.blob(729, 312, 18, 28, color['acorn-shade'], 4);
+  // The creak: a wobbly line from the hinge, wilder the further it gets.
+  const pts: Pt[] = [];
+  for (let x = 592; x >= 40; x -= 6) {
+    const k = (592 - x) / 552;
+    pts.push({ x, y: 126 + Math.sin(k * 46) * (8 + k * 46) });
+  }
+  const line = (w: number, c: number) =>
+    p.g.lineStyle(w, c, 1).strokePoints(pts as never, false, false);
+  line(18, INK);
+  line(9, color.secondary);
+}
+
+/** A bowtie with a button for its knot, at the neck of a rival. */
+function bowtie(p: Panel, x: number, y: number, w: number): void {
+  for (const s of [-1, 1])
+    p.poly(
+      [
+        { x, y },
+        { x: x + s * w * 0.55, y: y - w * 0.28 },
+        { x: x + s * w * 0.55, y: y + w * 0.28 },
+      ],
+      color.action,
+      3,
+    );
+  p.blob(x, y, w * 0.4, w * 0.4, color.info, 3);
+  for (const s of [-1, 1]) p.g.fillStyle(INK, 1).fillCircle(x + s * w * 0.07, y, w * 0.035);
+}
+
+/** A slingshot: a forked twig, a band and a seed in it. */
+function slingshot(p: Panel, x: number, y: number, s: number, dir: 1 | -1): void {
+  const wood = color['acorn-shade'];
+  p.rod(x, y, x, y - 34 * s, 7 * s, wood, 3);
+  p.rod(x, y - 34 * s, x - 16 * s, y - 62 * s, 6 * s, wood, 3);
+  p.rod(x, y - 34 * s, x + 16 * s, y - 62 * s, 6 * s, wood, 3);
+  const q: Pt = { x: x - dir * 34 * s, y: y - 50 * s };
+  p.g.lineStyle(4, INK, 1);
+  p.g.lineBetween(x - 16 * s, y - 60 * s, q.x, q.y).lineBetween(x + 16 * s, y - 60 * s, q.x, q.y);
+  p.blob(q.x, q.y, 20 * s, 15 * s, color.secondary, 3);
+}
+
+function b7p3(p: Panel): void {
+  boards(p, 262);
+  // The screen door behind them, wide open.
+  p.g.fillStyle(INK, 1).fillRect(330, 14, 216, 250);
+  p.g.fillStyle(mix(INK, color.panel, 0.16), 1).fillRect(340, 24, 196, 240);
+  p.poly(
+    [
+      { x: 540, y: 24 },
+      { x: 676, y: -10 },
+      { x: 676, y: 292 },
+      { x: 540, y: 262 },
+    ],
+    color['acorn-shade'],
+    5,
+  );
+  p.poly(
+    [
+      { x: 562, y: 40 },
+      { x: 654, y: 20 },
+      { x: 654, y: 262 },
+      { x: 562, y: 244 },
+    ],
+    mix(color.info, color.panel, 0.55),
+    4,
+  );
+  deck(p, 262);
+  for (const [x, y, s, flip] of [
+    [176, 318, 1.0, false],
+    [700, 314, 1.0, true],
+  ] as const) {
+    p.hero('amber', 'cocky', x, y, s, flip);
+    bowtie(p, x + (flip ? 6 : -6) * s, y - 62 * s, 46 * s);
+    slingshot(p, x + (flip ? -66 : 66) * s, y - 14 * s, 1.1, flip ? -1 : 1);
+  }
+  // One is still bowing.
+  p.ant('amber', 'idle', 806, 360, 1.3, true, -14);
+  // Lady Latch, bigger, in front, with a key for a headpiece.
+  p.hero('amber', 'cocky', 432, 372, 1.2);
+  const at = p.onHead('hero', 432, 372, 1.2, false);
+  for (const [w, c] of [
+    [17, INK],
+    [9, color.gold],
+  ] as const) {
+    p.g.lineStyle(w, c, 1).lineBetween(at.x, at.y + 4, at.x, at.y - 34);
+    p.g.strokeCircle(at.x, at.y - 46, 13);
+    p.g.lineBetween(at.x, at.y - 6, at.x + 15, at.y - 6);
+    p.g.lineBetween(at.x, at.y - 20, at.x + 12, at.y - 20);
+  }
+  bowtie(p, 425, 298, 60);
+}
+
 const DRAW: Record<ComicScene, (p: Panel) => void> = {
   b1p1,
   b1p2,
@@ -1117,6 +1506,12 @@ const DRAW: Record<ComicScene, (p: Panel) => void> = {
   b5p1,
   b5p2,
   b5p3,
+  b6p1,
+  b6p2,
+  b6p3,
+  b7p1,
+  b7p2,
+  b7p3,
 };
 
 /** Paints a panel into `layer` (a Container at the art rect's origin). */

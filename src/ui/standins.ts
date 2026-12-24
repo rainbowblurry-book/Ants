@@ -137,6 +137,55 @@ Object.assign(TRINKET_SHAPES, {
   },
 } satisfies Record<string, Shape>);
 
+/** Biome 6 and 7 (stage 9 batch 3): a jelly, a napkin flag, a button, a key. */
+Object.assign(TRINKET_SHAPES, {
+  'trinket.jelly-charm': (g, u, fill) => {
+    g.fillStyle(fill, 1).lineStyle(OUT, color.ink, 1);
+    g.beginPath()
+      .arc(0, u * 0.14, u * 0.34, Math.PI, 0, false)
+      .closePath()
+      .fillPath()
+      .strokePath();
+    g.fillStyle(color.panel, 1).fillEllipse(-u * 0.13, -u * 0.04, u * 0.14, u * 0.1);
+    g.fillStyle(color.panel, 1).fillRoundedRect(-u * 0.42, u * 0.14, u * 0.84, u * 0.14, u * 0.06);
+    g.strokeRoundedRect(-u * 0.42, u * 0.14, u * 0.84, u * 0.14, u * 0.06);
+  },
+  'trinket.napkin-flag': (g, u, fill) => {
+    g.lineStyle(OUT + 2, color.ink, 1).lineBetween(-u * 0.28, -u * 0.4, -u * 0.28, u * 0.42);
+    g.fillStyle(fill, 1).fillRect(-u * 0.26, -u * 0.36, u * 0.62, u * 0.42);
+    g.fillStyle(color.action, 1);
+    for (const [x, y] of [
+      [-0.26, -0.36],
+      [0.05, -0.36],
+      [-0.105, -0.15],
+      [0.205, -0.15],
+    ] as const)
+      g.fillRect(x * u, y * u, u * 0.155, u * 0.21);
+    g.lineStyle(OUT, color.ink, 1).strokeRect(-u * 0.26, -u * 0.36, u * 0.62, u * 0.42);
+  },
+  'trinket.button-pin': (g, u, fill) => {
+    disc(g, 0, 0, u * 0.38, fill);
+    g.lineStyle(2, color.ink, 1).strokeCircle(0, 0, u * 0.27);
+    for (const [x, y] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ] as const)
+      g.fillStyle(color.ink, 1).fillCircle(x * u * 0.1, y * u * 0.1, u * 0.055);
+  },
+  'trinket.house-key': (g, u, fill) => {
+    for (const [w, c] of [
+      [u * 0.14 + OUT * 2, color.ink],
+      [u * 0.14, fill],
+    ] as const) {
+      g.lineStyle(w, c, 1).strokeCircle(-u * 0.2, 0, u * 0.17);
+      g.lineBetween(-u * 0.02, 0, u * 0.42, 0);
+      for (const x of [0.22, 0.38]) g.lineBetween(u * x, 0, u * x, u * 0.17);
+    }
+  },
+} satisfies Record<string, Shape>);
+
 const TRINKET_FILL: Record<string, number> = {
   'trinket.leaf-feather': color['move-fill'],
   'trinket.seed-pin': color.acorn,
@@ -150,6 +199,10 @@ const TRINKET_FILL: Record<string, number> = {
   'trinket.bike-bell': color.info,
   'trinket.carrot-pin': color.action,
   'trinket.sunflower-badge': color.secondary,
+  'trinket.jelly-charm': color.action,
+  'trinket.napkin-flag': color.panel,
+  'trinket.button-pin': color.info,
+  'trinket.house-key': color.disabled,
 };
 
 /** A trinket icon. `id` may carry the `gold.` prefix. */
@@ -283,6 +336,28 @@ export function danceIcon(
     g.lineStyle(OUT, color.ink, 1).strokeEllipse(0, -size * 0.02, size * 0.34, size * 0.24);
     for (const s of [-1, 1])
       g.lineBetween(s * size * 0.12, size * 0.2, s * size * 0.28, size * 0.14);
+  } else if (id === 'dance.jiggle') {
+    // A jelly: a dome that wobbles, with a wave line on each side.
+    g.fillStyle(color.action, 1).lineStyle(OUT, color.ink, 1);
+    g.beginPath()
+      .arc(0, size * 0.16, size * 0.2, Math.PI, 0, false)
+      .closePath()
+      .fillPath()
+      .strokePath();
+    for (const s of [-1, 1]) {
+      g.lineBetween(s * size * 0.28, -size * 0.08, s * size * 0.33, size * 0.02);
+      g.lineBetween(s * size * 0.33, size * 0.02, s * size * 0.28, size * 0.12);
+    }
+  } else if (id === 'dance.bow') {
+    // A figure bending at the waist.
+    g.lineStyle(OUT + 1, color.success, 1).lineBetween(
+      -size * 0.12,
+      size * 0.24,
+      -size * 0.12,
+      -size * 0.06,
+    );
+    g.lineBetween(-size * 0.12, -size * 0.06, size * 0.14, -size * 0.02);
+    disc(g, size * 0.2, size * 0.02, size * 0.08, color.success);
   } else if (id === 'dance.sway') {
     // A stalk bending over: three leaning lines from one foot.
     for (const [x, c] of [

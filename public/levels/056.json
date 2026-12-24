@@ -1,0 +1,54 @@
+{
+  "id": 56,
+  "biome": 6,
+  "slot": "test",
+  "name": null,
+  "seed": 56,
+  "size": [960, 540],
+  "mask": "levels/056.mask",
+  "checksum": "b48e591e",
+  "terrain": {
+    "kit": "picnic",
+    "base": { "preset": "hills", "baseY": 288, "amp": 16, "rough": 300 },
+    "stamps": [
+      { "id": "jelly", "x": 360, "y": 248, "flip": false, "w": 100, "h": 42 },
+      { "id": "sandwich", "x": 485, "y": 158, "flip": false, "w": 96, "h": 130 },
+      { "id": "jelly", "x": 610, "y": 248, "flip": false, "w": 100, "h": 42 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 84 },
+    { "team": 0, "x": 150 },
+    { "team": 0, "x": 216 },
+    { "team": 0, "x": 282 },
+    { "team": 1, "x": 690 },
+    { "team": 1, "x": 765 },
+    { "team": 1, "x": 840 },
+    { "team": 1, "x": 908 }
+  ],
+  "rival": { "colony": "crumb-bandits", "ai": 56 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 1, "step": 1, "every": 1 },
+      { "type": "gust", "chancePct": 35, "abs": 3 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4, "pollen": 3, "grub": 3, "roller": 3, "plop": 4 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 10,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 Picnic Park: Level max 1 (step 1 every turn, the builder's pick) plus the kite: 35% of turns gust 3 either way.",
+    "Test: one big sandwich tower between two jellies."
+  ]
+}

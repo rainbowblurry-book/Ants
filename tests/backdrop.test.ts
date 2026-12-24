@@ -22,7 +22,7 @@ describe('the backdrop (OVR-055)', () => {
   it('every built biome has its own sky; one without a look falls back to the plain cream', () => {
     const skies = Array.from({ length: BUILT_LEVELS / 10 }, (_, i) => backdropLook(i + 1).sky);
     expect(new Set(skies).size).toBe(skies.length);
-    expect(backdropLook(7).sky).toBe(color.panel);
+    expect(backdropLook(8).sky).toBe(color.panel);
   });
 
   it('ink reads on every sky, and the far layers stay paler than the terrain', () => {

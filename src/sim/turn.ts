@@ -171,6 +171,8 @@ export type MatchEvent =
       trick: string;
       /** The coming horizontal wind level, or null for a trick that is not a wind level. */
       level: number | null;
+      /** The wind level from the trick's second round, when it blows back (Duke of Crumbs), else null. */
+      backLevel: number | null;
       /** The coming updraft multiplier (1 when the trick is a wind level). */
       mul: number;
     }

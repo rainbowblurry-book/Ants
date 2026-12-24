@@ -4,7 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 import { campaignMatch, levelDef } from '../src/game/campaign.ts';
-import { windAngle, windChips } from '../src/hud/windChips.ts';
+import { signedLevel, windAngle, windChips } from '../src/hud/windChips.ts';
+import { KITE_Y, kiteSpot, kiteState } from '../src/render/kite.ts';
+import { DOOR_LOW, DOOR_TOP, DOOR_W, doorSpot, doorState } from '../src/render/screenDoor.ts';
 import { HEAD_Y, sunflowerAngle, sunflowerSpots } from '../src/render/sunflower.ts';
 import { Match } from '../src/sim/match.ts';
 
@@ -31,11 +33,15 @@ describe('wind chips (DR-125)', () => {
   it('a gust turn says "Gust", the turn before says "Gust next"', () => {
     const g = { level: 3, vertical: 0, gust: false };
     expect(windChips(g)).toEqual([]);
-    expect(windChips({ ...g, nextGust: true })).toEqual([{ kind: 'gustNext' }]);
+    // "Gust next" says how hard and to which side: a kite or a door gust can blow either way.
+    expect(windChips({ ...g, nextGust: true, next: -4 })).toEqual([
+      { kind: 'gustNext', level: -4 },
+    ]);
+    expect([-4, 0, 5].map(signedLevel)).toEqual(['−4', '0', '+5']);
     expect(windChips({ ...g, gust: true, nextGust: false })).toEqual([{ kind: 'gust' }]);
-    expect(windChips({ ...g, gust: true, nextGust: true })).toEqual([
+    expect(windChips({ ...g, gust: true, nextGust: true, next: 5 })).toEqual([
       { kind: 'gust' },
-      { kind: 'gustNext' },
+      { kind: 'gustNext', level: 5 },
     ]);
   });
 
@@ -55,10 +61,10 @@ describe('wind chips (DR-125)', () => {
     expect(windAngle(2, 2)).toBeCloseTo(-45);
   });
 
-  it('The Trail: a gust turn is always the one the turn before announced', () => {
-    const all = Array.from({ length: 8 }, (_, k) => gauges(31 + k, 14)).flatMap((g) =>
-      g.slice(1).map((x, i) => [g[i]?.nextGust, x.gust]),
-    );
+  it('a gust turn is always the one the turn before announced (Trail, Picnic Park, Porch)', () => {
+    const all = [31, 34, 37, 51, 54, 57, 58, 61, 64, 67]
+      .map((n) => gauges(n, 14))
+      .flatMap((g) => g.slice(1).map((x, i) => [g[i]?.nextGust, x.gust]));
     for (const [told, blew] of all) expect(blew).toBe(told);
     expect(all.some(([, blew]) => blew)).toBe(true);
     expect(all.some(([, blew]) => !blew)).toBe(true);
@@ -108,5 +114,64 @@ describe('the sunflowers (DR-032)', () => {
       if (now.vertical === 0 && Math.abs(now.level) >= 4) held++;
     }
     expect(held).toBeGreaterThan(0);
+  });
+});
+
+describe('the kite and the screen door (DR-032)', () => {
+  const side = (v: number) => (v > 0 ? 1 : v < 0 ? -1 : 0);
+
+  it('the kite tugs only the turn before a gust, to the side it will blow', () => {
+    let tugs = 0;
+    for (const n of [51, 53, 55, 57, 60]) {
+      const g = gauges(n, 16);
+      for (const [i, now] of g.slice(1).entries()) {
+        const k = kiteState(g[i] as (typeof g)[number]);
+        expect(k.blow).toBe(g[i]?.level);
+        expect(k.tug, `L${n} turn ${i}`).toBe(now.gust ? side(now.level) : 0);
+        if (k.tug !== 0) tugs++;
+      }
+    }
+    expect(tugs).toBeGreaterThan(5);
+  });
+
+  it('the door is shut in a calm, ajar the turn before a wind, open while it blows, on its side', () => {
+    const seen = new Set<string>();
+    for (const n of [61, 63, 66, 69]) {
+      const g = gauges(n, 16);
+      for (const [i, now] of g.slice(1).entries()) {
+        const d = doorState(g[i] as (typeof g)[number], null);
+        expect(d.open).toBe(side(g[i]?.level as number));
+        expect(d.ajar).toBe(d.open === 0 ? side(now.level) : 0);
+        seen.add(d.open ? 'open' : d.ajar ? 'ajar' : 'shut');
+      }
+    }
+    expect([...seen].sort()).toEqual(['ajar', 'open', 'shut']);
+    // Lady Latch's cue props it ajar long before the turn it blows.
+    const calm = { level: 0, vertical: 0, gust: false, next: 0 };
+    expect(doorState(calm, -3)).toEqual({ open: 0, ajar: -1 });
+    expect(doorState({ ...calm, level: 3 }, -3)).toEqual({ open: 1, ajar: 0 });
+  });
+
+  it('both stand in open air on every level that has them, the door on whole planks', () => {
+    for (let n = 51; n <= 70; n++) {
+      const g = matchOf(n).world.grid;
+      const solid = (x: number, y: number) => g.solidAt(x, y);
+      if (n <= 60) {
+        const x0 = kiteSpot(solid);
+        for (let x = x0 - 19; x <= x0 + 19; x++)
+          for (let y = KITE_Y - 24; y <= KITE_Y + 28; y++)
+            expect(solid(x, y), `L${n} kite ${x},${y}`).toBe(false);
+        // The twist levels' sunflowers do not stand in front of it.
+        if (n === 57 || n === 58)
+          for (const f of sunflowerSpots(solid)) expect(Math.abs(f - x0)).toBeGreaterThan(55);
+      } else {
+        const x0 = doorSpot(solid);
+        for (let x = x0 - DOOR_W / 2; x <= x0 + DOOR_W / 2; x++) {
+          for (let y = DOOR_TOP; y <= 260; y += 2)
+            expect(solid(x, y), `L${n} door ${x},${y}`).toBe(false);
+          expect(solid(x, DOOR_LOW), `L${n} under the door ${x}`).toBe(true);
+        }
+      }
+    }
   });
 });

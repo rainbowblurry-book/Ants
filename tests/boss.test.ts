@@ -1,7 +1,7 @@
 /**
  * The boss loop (src/sim/boss.ts; DR-053, DR-037, DR-126, PLAN §7, HANDOFF stage 9):
  * the telegraph shows one full turn before the trick, the trick sets the wind, the cluster
- * fires, phase 2 refills the escorts, the table holds bosses 1–5, Level 10 plays it, the bot
+ * fires, phase 2 refills the escorts, the table holds bosses 1–7, Level 10 plays it, the bot
  * plays boss turns, and a boss match replays exactly.
  */
 import { describe, expect, it } from 'vitest';
@@ -328,6 +328,51 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     expect(rows.filter((r) => r.turn === trick.turn - 1).at(-1)?.g.nextGust).toBe(false);
   });
 
+  /** The level that blows each turn of the first trick, and what the turn before announced. */
+  const trickTurns = (id: BossId) => {
+    const m = new Match(
+      bossConfig(id, { wind: new LevelWind({ maxAbs: 0, maxStep: 0, everyNTurns: 1 }) }),
+    );
+    const rows: { level: number; next: number | undefined; accel: number; seen: number | null }[] =
+      [];
+    let turn = -1;
+    while (m.boss?.current !== 'cluster' && !m.over) {
+      m.step();
+      if (m.turns.turn === turn || m.phase !== 'aim') continue;
+      turn = m.turns.turn;
+      const g = m.world.wind.gauge(m.tick);
+      rows.push({
+        level: g.level,
+        next: g.next,
+        accel: m.world.wind.accel(480, 200, m.tick).x,
+        seen: bossView(m.boss as NonNullable<Match['boss']>).active?.level ?? null,
+      });
+    }
+    return { m, rows };
+  };
+
+  it("the Duke of Crumbs' flag blows 4 away for a round, then 3 back for a round, told exactly", () => {
+    const { m, rows } = trickTurns('boss.biome6');
+    // The boss stands on the right: away from it is −.
+    expect(rows.map((r) => r.level).filter((v) => v !== 0)).toEqual([-4, -4, 3, 3]);
+    for (const [i, r] of rows.entries()) {
+      expect(r.accel).toBe(r.level * WIND_K);
+      expect(r.seen ?? 0).toBe(r.level);
+      if (i > 0) expect(rows[i - 1]?.next, `turn ${i}`).toBe(r.level);
+    }
+    // The cue says both gusts, for the banner.
+    const cue = eventsOf(m, 'bossTelegraph')[0];
+    expect([cue?.level, cue?.backLevel]).toEqual([-4, 3]);
+  });
+
+  it('Lady Latch props the door: 3 away for three whole rounds', () => {
+    const { m, rows } = trickTurns('boss.biome7');
+    expect(rows.map((r) => r.level).filter((v) => v !== 0)).toEqual(Array(6).fill(-3));
+    for (const [i, r] of rows.entries())
+      if (i > 0) expect(rows[i - 1]?.next, `turn ${i}`).toBe(r.level);
+    expect(eventsOf(m, 'bossTelegraph')[0]?.backLevel).toBeNull();
+  });
+
   it('peas bounce once at half the speed, then pop; gravel pops on the first hit (DR-037)', () => {
     const shoot = (id: BossId) => {
       const m = new Match(bossConfig(id, { escorts: 0 }));
@@ -367,6 +412,11 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     // Flat ground: half of the falling speed comes back up.
     expect((pea.vy[1] as number) / (pea.vy[0] as number)).toBeCloseTo(-0.5, 1);
     expect(pea.hash).toBe(1);
+    const button = shoot('boss.biome7');
+    expect(button.blasts).toBe(7);
+    expect((button.vy[1] as number) / (button.vy[0] as number)).toBeCloseTo(-0.6, 1);
+    const sesame = shoot('boss.biome6');
+    expect([sesame.blasts, sesame.bounces]).toEqual([8, 0]);
     const gravel = shoot('boss.biome4');
     expect([gravel.blasts, gravel.bounces]).toEqual([6, 0]);
   });
@@ -473,6 +523,11 @@ describe('boss rules a player relies on (CP2 review)', () => {
     ['boss.biome4', 0],
     ['boss.biome5', 2],
     ['boss.biome5', 0],
+    ['boss.biome6', 2],
+    ['boss.biome6', 0],
+    ['boss.biome7', 3],
+    ['boss.biome7', 1],
+    ['boss.biome7', 0],
   ] as const) {
     it(`${id}, ${escorts} escorts: the chips count the turns that really come`, () => {
       const m = new Match({
@@ -616,7 +671,7 @@ describe('boss state is sim state (DR-011, DR-047)', () => {
 });
 
 describe('boss table (DR-053, DR-037, PLAN §7)', () => {
-  it('holds bosses 1–5 with the docs numbers', () => {
+  it('holds bosses 1–7 with the docs numbers', () => {
     const rows = BOSS_IDS.map((id) => {
       const d = bossDef(id) as NonNullable<ReturnType<typeof bossDef>>;
       return [
@@ -633,8 +688,10 @@ describe('boss table (DR-053, DR-037, PLAN §7)', () => {
       [360, 2, 2, 2, 2],
       [390, 2, 2, 5, 1],
       [420, 2, 2, 4, 2],
+      [450, 2, 2, 4, 2],
+      [480, 2, 3, 3, 3],
     ]);
-    expect(BOSS_IDS.map((id) => bossDef(id)?.level)).toEqual([10, 20, 30, 40, 50]);
+    expect(BOSS_IDS.map((id) => bossDef(id)?.level)).toEqual([10, 20, 30, 40, 50, 60, 70]);
     expect(bossDef('boss.biome1')?.cluster).toEqual({
       count: 5,
       dmg: 8,
@@ -664,6 +721,31 @@ describe('boss table (DR-053, DR-037, PLAN §7)', () => {
       gravityMul: 1,
       bounce: 0.5,
     });
+    // Sesame: count +2, damage −2, r 14. Button: one bounce at 0.6.
+    expect(bossDef('boss.biome6')?.cluster).toEqual({
+      count: 8,
+      dmg: 8,
+      r: 14,
+      windFactor: 0.8,
+      speedMul: 0.7,
+      gravityMul: 1,
+    });
+    expect(bossDef('boss.biome7')?.cluster).toEqual({
+      count: 7,
+      dmg: 11,
+      r: 20,
+      windFactor: 0.8,
+      speedMul: 0.7,
+      gravityMul: 1,
+      bounce: 0.6,
+    });
+    // The Duke's flag: +4 then −3, and one level more each way in phase 2.
+    const flag = bossDef('boss.biome6')?.phases.map((p) => p.trick) ?? [];
+    expect(flag.map((k) => trickValue(k, -1, 0)).map((v) => [v.level, v.backLevel])).toEqual([
+      [-4, 3],
+      [-5, 4],
+    ]);
+    expect(bossDef('boss.biome7')?.phases[1]?.trick).toMatchObject({ strength: 4, rounds: 3 });
     // Phase 2: Gravel's gust is at DR-032's cap already, Rosa's vane goes to 5.
     expect(bossDef('boss.biome4')?.phases[1]).toMatchObject({ fromHp: 195, refill: true });
     expect(bossDef('boss.biome5')?.phases[1]?.trick.strength).toBe(5);

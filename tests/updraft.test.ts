@@ -37,8 +37,8 @@ describe('column zones (DR-125)', () => {
     }
     // The Camp, L21–L30.
     expect(withZone).toBe(10);
-    // The Village Garden, L41–L50.
-    expect(withChip).toBe(10);
+    // The Village Garden, L41–L50, and Picnic Park's two twist levels (its swirl again).
+    expect(withChip).toBe(12);
   });
 
   it("Captain S'more's trick shows as ×2 while it blows, and ×1 before", () => {

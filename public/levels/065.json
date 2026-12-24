@@ -1,0 +1,54 @@
+{
+  "id": 65,
+  "biome": 7,
+  "slot": "test",
+  "name": null,
+  "seed": 65,
+  "size": [960, 540],
+  "mask": "levels/065.mask",
+  "checksum": "eff02397",
+  "terrain": {
+    "kit": "porch",
+    "base": { "preset": "steps", "baseY": 278, "amp": 14, "rough": 300 },
+    "stamps": [
+      { "id": "pot", "x": 370, "y": 190, "flip": false, "w": 70, "h": 102 },
+      { "id": "mat", "x": 480, "y": 294, "flip": false, "w": 210, "h": 12 },
+      { "id": "pot", "x": 590, "y": 190, "flip": false, "w": 70, "h": 102 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 84 },
+    { "team": 0, "x": 150 },
+    { "team": 0, "x": 216 },
+    { "team": 0, "x": 282 },
+    { "team": 1, "x": 690 },
+    { "team": 1, "x": 765 },
+    { "team": 1, "x": 840 },
+    { "team": 1, "x": 908 }
+  ],
+  "rival": { "colony": "doorstep-dandies", "ai": 65 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 0, "step": 0, "every": 1 },
+      { "type": "gust", "chancePct": 35, "abs": 5 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4, "pollen": 3, "grub": 3, "roller": 3, "plop": 4 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 10,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Porch: Level 0 plus the screen door: 35% of turns gust 5 either way, creaking a turn ahead (the chance is Picnic Park's, OVR-056).",
+    "Test: a mat at the foot of the steps, a pot on each side."
+  ]
+}

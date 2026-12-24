@@ -9,7 +9,7 @@
   "mask": "levels/000-preview.mask",
   "checksum": "adf38cbe",
   "terrain": {
-    "kit": "porch-standin",
+    "kit": "porch",
     "base": { "preset": "deck", "baseY": 298, "amp": 0, "rough": 0 },
     "stamps": [
       { "id": "mat", "x": 200, "y": 286, "flip": false, "w": 260, "h": 12 },
@@ -49,7 +49,7 @@
   "boss": null,
   "suddenDeath": { "warnRound": 8, "dewFromRound": 10 },
   "notes": [
-    "Level 0 Part 2 (DR-070) on a STAND-IN Porch layout (the Porch kit is stage 9): a flat SOIL plank deck with plank gaps, a HARD flower pot mid-deck, a narrow HARD pot in front of the rivals as cover (tuned for ai-cap assert 9, OVR-023: AI 25 wins 35-60%), and a SOFT welcome mat. Door shut, no Lady Latch.",
+    "Level 0 Part 2 (DR-070) on Level 64's Porch layout: a flat SOIL plank deck with plank gaps, a HARD flower pot mid-deck, a narrow HARD pot in front of the rivals as cover (tuned for ai-cap assert 9, OVR-023: AI 25 wins 35-60%), and a SOFT welcome mat. Door shut, no Lady Latch.",
     "J50 (CP1 review A2): the whole terrain (base and stamps) is 2 px higher than first authored, so no spawn foot is under a HUD control over the DR-085 safe-area margin envelope (sides to 80, bottom to 48, the notch phone).",
     "Door gust (DR-032 Porch: Level 0 + gust turn, creak a turn ahead; DR-070: capped at 3 here): a gust turn of +-3 on 35% of turns, the frequency of the nearest DR-032 gust-turn text (Picnic Park: gust turn 35% per turn of +-3). Rolled a turn ahead, so the gauge shows it before it blows (CP1 review A5)."
   ]

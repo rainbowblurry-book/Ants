@@ -65,7 +65,7 @@ import {
 } from '../hud/readouts';
 import { trayWeapons } from '../hud/tray';
 import { WeaponIntro, type WeaponIntroResult } from '../hud/weaponIntro';
-import { windChips } from '../hud/windChips';
+import { signedLevel, windChips } from '../hud/windChips';
 import { type StringKey, t } from '../i18n';
 import {
   type Aim,
@@ -209,6 +209,13 @@ declare global {
   interface Window {
     __hud?: HudHook;
   }
+}
+
+/** The telegraph banner's line (DR-126): what the coming trick changes. */
+function cueLine(e: { level: number | null; backLevel: number | null }): StringKey {
+  // An updraft trick leaves the wind level alone.
+  if (e.level === null) return 'hud.bossTelegraphUpdraft';
+  return e.backLevel === null ? 'hud.bossTelegraph' : 'hud.bossTelegraphBack';
 }
 
 /** The small ▲ ▼ step buttons (OVR-027). */
@@ -1538,7 +1545,8 @@ export class Hud extends Phaser.Scene {
     // DR-125: the "Gust" chip on a gust turn (dashed the turn before), "Up" / "Down" in a swirl.
     for (const c of windChips(gauge)) {
       if (c.kind === 'gust') chips.push({ text: t('hud.gust'), style: 'gust' });
-      else if (c.kind === 'gustNext') chips.push({ text: t('hud.gustNext'), style: 'next' });
+      else if (c.kind === 'gustNext')
+        chips.push({ text: t('hud.gustNext', { n: signedLevel(c.level) }), style: 'next' });
       else chips.push({ text: t(`hud.${c.kind}`), style: c.kind, n: c.level });
     }
     // DR-125: the "Updraft" chip while a Column pulls, "×2" while a boss trick multiplies it.
@@ -1825,8 +1833,7 @@ export class Hud extends Phaser.Scene {
           this.notices.push(
             e.kind === 'bossTelegraph'
               ? {
-                  // An updraft trick leaves the wind level alone: the banner names what changes.
-                  text: t(e.level === null ? 'hud.bossTelegraphUpdraft' : 'hud.bossTelegraph', {
+                  text: t(cueLine(e), {
                     boss: t(b.nameKey as StringKey),
                     cue: t(b.cueKey as StringKey),
                     turns:

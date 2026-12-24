@@ -1,0 +1,65 @@
+{
+  "id": 70,
+  "biome": 7,
+  "slot": "boss",
+  "name": null,
+  "seed": 70,
+  "size": [960, 540],
+  "mask": "levels/070.mask",
+  "checksum": "820b261b",
+  "terrain": {
+    "kit": "porch",
+    "base": { "preset": "deck", "baseY": 298, "amp": 0, "rough": 300 },
+    "stamps": [
+      { "id": "mat", "x": 190, "y": 286, "flip": false, "w": 250, "h": 12 },
+      { "id": "pot", "x": 490, "y": 190, "flip": false, "w": 84, "h": 108 },
+      { "id": "plankGap", "x": 590, "y": 298, "flip": false, "w": 16, "h": 56 },
+      { "id": "potFort", "x": 800, "y": 220, "flip": false, "w": 320, "h": 150 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 84 },
+    { "team": 0, "x": 150 },
+    { "team": 0, "x": 216 },
+    { "team": 0, "x": 282 },
+    { "team": 1, "x": 680 },
+    { "team": 1, "x": 755, "boss": true },
+    { "team": 1, "x": 830 },
+    { "team": 1, "x": 905 }
+  ],
+  "rival": { "colony": "doorstep-dandies", "ai": 75 },
+  "wind": { "fields": [{ "type": "level", "max": 0, "step": 0, "every": 1 }] },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 4, "pollen": 3, "grub": 3, "roller": 3, "plop": 4 },
+  "pickups": [
+    { "kind": "seeds", "x": 300, "round": 3 },
+    { "kind": "seeds", "x": 480, "round": 6 },
+    { "kind": "seeds", "x": 620, "round": 9 },
+    { "kind": "seeds", "x": 300, "round": 12 },
+    { "kind": "seeds", "x": 480, "round": 15 },
+    { "kind": "seeds", "x": 620, "round": 18 },
+    { "kind": "seeds", "x": 300, "round": 21 },
+    { "kind": "seeds", "x": 480, "round": 24 },
+    { "kind": "seeds", "x": 620, "round": 27 },
+    { "kind": "seeds", "x": 300, "round": 30 },
+    { "kind": "seeds", "x": 480, "round": 33 },
+    { "kind": "seeds", "x": 620, "round": 36 },
+    { "kind": "seeds", "x": 300, "round": 39 }
+  ],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 14,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": { "id": "boss.biome7" },
+  "notes": [
+    "DR-032 The Porch: Level 0, without the door gust: here a creak is only ever the boss's trick (as on L40, OVR-051).",
+    "Boss (DR-053, PLAN §7): Lady Latch, 480 HP, 2 phases, 3 escorts, on a giant flower pot (HARD shell, SOFT core, the weak seam facing the player).",
+    "The boss block is just the table id; HP, phases, loop, trick, cue, cluster and escorts live in src/sim/boss.ts. Seed Bundle every 3rd round at x 300/480/620 as on L10."
+  ]
+}

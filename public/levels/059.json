@@ -1,0 +1,61 @@
+{
+  "id": 59,
+  "biome": 6,
+  "slot": "rest",
+  "name": null,
+  "seed": 59,
+  "size": [960, 540],
+  "mask": "levels/059.mask",
+  "checksum": "7687b110",
+  "terrain": {
+    "kit": "picnic",
+    "base": { "preset": "flat", "baseY": 292, "amp": 10, "rough": 300 },
+    "stamps": [
+      { "id": "jelly", "x": 380, "y": 252, "flip": false, "w": 90, "h": 42 },
+      { "id": "jelly", "x": 475, "y": 240, "flip": false, "w": 90, "h": 54 },
+      { "id": "jelly", "x": 570, "y": 252, "flip": false, "w": 90, "h": 42 },
+      { "id": "jelly", "x": 665, "y": 240, "flip": false, "w": 80, "h": 54 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 84 },
+    { "team": 0, "x": 150 },
+    { "team": 0, "x": 216 },
+    { "team": 0, "x": 282 },
+    { "team": 1, "x": 790 },
+    { "team": 1, "x": 890 }
+  ],
+  "rival": { "colony": "crumb-bandits", "ai": 51 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 1, "step": 1, "every": 1 },
+      { "type": "gust", "chancePct": 35, "abs": 3 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 9, "pollen": 6, "grub": 5, "roller": 6, "plop": 8 },
+  "pickups": [
+    { "kind": "honey", "x": 400, "round": 2 },
+    { "kind": "seeds", "x": 330, "round": 3 },
+    { "kind": "honey", "x": 560, "round": 5 },
+    { "kind": "seeds", "x": 500, "round": 6 },
+    { "kind": "honey", "x": 470, "round": 8 },
+    { "kind": "seeds", "x": 660, "round": 9 }
+  ],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 6,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 Picnic Park: Level max 1 (step 1 every turn, the builder's pick) plus the kite: 35% of turns gust 3 either way.",
+    "Rest (DR-051 'jelly bounce arena'): a row of jellies.",
+    "DR-048: 3 Honey Drops (rounds 2, 5, 8) and 3 Seed Bundles (rounds 3, 6, 9), as on L9; positions are authoring."
+  ]
+}

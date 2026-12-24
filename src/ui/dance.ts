@@ -114,6 +114,32 @@ export function playDance(
     });
     return 4 * 375; // 1500 ms
   }
+  if (id === 'dance.jiggle') {
+    // Jiggle: wide and flat, tall and thin, like jelly (4 x 375 = 1500 ms).
+    scene.tweens.chain({
+      targets: hero,
+      loop: 1,
+      tweens: [
+        { scaleX: home.sx * 1.12, scaleY: home.sy * 0.88 },
+        { scaleX: home.sx * 0.92, scaleY: home.sy * 1.08 },
+      ].map((t) => ({ ...t, duration: motionMs(375), ease: 'Sine.easeInOut' })),
+      onComplete: restore,
+    });
+    return 4 * 375; // 1500 ms
+  }
+  if (id === 'dance.bow') {
+    // Bow: one deep, polite lean forward and back up (500 down, 500 held, 500 up = 1500 ms).
+    scene.tweens.chain({
+      targets: hero,
+      tweens: [
+        { angle: 24, duration: motionMs(500), ease: 'Sine.easeInOut' },
+        { angle: 24, duration: motionMs(500) },
+        { angle: 0, duration: motionMs(500), ease: 'Sine.easeInOut' },
+      ],
+      onComplete: restore,
+    });
+    return 3 * 500; // 1500 ms
+  }
   // Wiggle (and any later dance until it has its own clip).
   scene.tweens.add({
     targets: hero,

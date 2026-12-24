@@ -29,8 +29,11 @@ export const SFX_NAMES = [
   'cue.smokeThickens',
   'cue.bikeGust',
   'cue.weatherVane',
+  'cue.napkinFlag',
+  'cue.doorPropped',
   'gust.bell',
   'gust.creak',
+  'gust.kite',
   'boss.load',
   'boss.roar',
 ] as const;
@@ -147,6 +150,18 @@ const PLANS: Record<SfxName, readonly Layer[]> = {
     osc('sawtooth', 0.5, 0.22, 560, 380, 0.2, 0.02, 0.1),
     noise(0, 0.5, 0.12, bp(1700, 2600, 6), 0.05, 0.1),
   ],
+  // The Duke of Crumbs: a stiff cloth flag, "flap-flap-flap".
+  'cue.napkinFlag': [0, 0.16, 0.32, 0.46].flatMap((at, i) => [
+    noise(at, 0.12, 0.6, bp(900, 420, 1.4), 0.004, 0.1),
+    osc('triangle', at, 0.08, 220 - i * 12, 120, 0.25, 0.002, 0.07),
+  ]),
+  // Lady Latch: the door's long rusty creak, then it knocks on its prop.
+  'cue.doorPropped': [
+    osc('sawtooth', 0, 0.8, 170, 330, 0.2, 0.08, 0.12),
+    osc('square', 0.03, 0.78, 174, 338, 0.09, 0.08, 0.12),
+    noise(0, 0.8, 0.12, bp(1100, 2100, 6), 0.08, 0.12),
+    osc('triangle', 0.86, 0.14, 150, 90, 0.5, 0.002, 0.12),
+  ],
   // The Trail's bell, the turn before a gust (DR-032): one far "ding".
   'gust.bell': [
     osc('triangle', 0, 0.5, 1568, 1568, 0.3, 0.001, 0.42),
@@ -156,6 +171,12 @@ const PLANS: Record<SfxName, readonly Layer[]> = {
   'gust.creak': [
     osc('sawtooth', 0, 0.34, 190, 300, 0.18, 0.04, 0.1),
     noise(0, 0.34, 0.1, bp(1200, 1900, 6), 0.05, 0.1),
+  ],
+  // Picnic Park's kite, the turn before a gust: the string twangs and the cloth flutters.
+  'gust.kite': [
+    osc('triangle', 0, 0.36, 440, 392, 0.34, 0.001, 0.32),
+    osc('sine', 0, 0.3, 880, 784, 0.14, 0.001, 0.26),
+    ...[0.1, 0.18, 0.26].map((at) => noise(at, 0.06, 0.28, bp(1500, 900, 1.6), 0.004, 0.05)),
   ],
   // "Cluster loading" (DR-053 R3): three rising clunks.
   'boss.load': [

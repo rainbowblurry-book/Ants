@@ -79,7 +79,7 @@ describe('the reward table (DR-071)', () => {
     expect(ids(10)).toEqual(['weapon.pollen', 'sticker.page.3']);
   });
 
-  it('L11 to L50 follow the DR-071 rhythm, with Grub at L14, Roller at L24, Plop at L34 (DR-142)', () => {
+  it('L11 to L70 follow the DR-071 rhythm, with Grub at L14, Roller at L24, Plop at L34 (DR-142)', () => {
     const ids = (n: number) => (LEVEL_REWARDS[n] ?? []).map((d) => d.id);
     // Biome 2: page on its first level, a dance mid-biome, a trinket on the rest and the boss.
     expect(ids(11)).toEqual(['sticker.page.4']);
@@ -105,8 +105,17 @@ describe('the reward table (DR-071)', () => {
     expect(ids(45)).toEqual(['dance.sway']);
     expect(ids(49)).toEqual(['trinket.carrot-pin']);
     expect(ids(50)).toEqual(['trinket.sunflower-badge']);
+    // Biomes 6 and 7.
+    expect(ids(51)).toEqual(['sticker.page.8']);
+    expect(ids(55)).toEqual(['dance.jiggle']);
+    expect(ids(59)).toEqual(['trinket.jelly-charm']);
+    expect(ids(60)).toEqual(['trinket.napkin-flag']);
+    expect(ids(61)).toEqual(['sticker.page.9']);
+    expect(ids(65)).toEqual(['dance.bow']);
+    expect(ids(69)).toEqual(['trinket.button-pin']);
+    expect(ids(70)).toEqual(['trinket.house-key']);
     for (const n of [12, 13, 16, 17, 18, 22, 23, 26, 27, 28]) expect(ids(n)).toEqual([]);
-    expect(Object.keys(LEVEL_REWARDS).length).toBe(29);
+    expect(Object.keys(LEVEL_REWARDS).length).toBe(37);
   });
 
   it('never queues more than 2 per clear, in the DR-141 order (weapon, trinket or dance, sticker, nickname)', () => {
@@ -133,7 +142,8 @@ describe('the reward table (DR-071)', () => {
       [31, 34, 35, 39, 40],
     ])
       expect(ids.map((n) => popupMs(n, plain))).toEqual([1200, 2200, 1500, 1800, 1500]);
-    expect([41, 45, 49, 50].map((n) => popupMs(n, plain))).toEqual([1200, 1500, 1800, 1500]);
+    for (const b of [40, 50, 60])
+      expect([1, 5, 9, 10].map((k) => popupMs(b + k, plain))).toEqual([1200, 1500, 1800, 1500]);
   });
 });
 
@@ -343,7 +353,7 @@ describe('the wardrobe (DR-161, DR-162, DR-163, DR-164)', () => {
     }
     expect(sourceLevel('nickname.picker')).toBe(3);
     expect(TRINKETS.map((x) => x.level)).toEqual(
-      expect.arrayContaining([19, 20, 29, 30, 39, 40, 49, 50]),
+      expect.arrayContaining([19, 20, 29, 30, 39, 40, 49, 50, 59, 60, 69, 70]),
     );
     expect(DANCES.map((x) => x.id)).toEqual([
       'dance.wiggle',
@@ -352,6 +362,8 @@ describe('the wardrobe (DR-161, DR-162, DR-163, DR-164)', () => {
       'dance.bounce',
       'dance.stomp',
       'dance.sway',
+      'dance.jiggle',
+      'dance.bow',
     ]);
   });
 
@@ -491,11 +503,13 @@ describe('save compatibility (ants.save.v1)', () => {
 });
 
 describe('the Comic (DR-110 to DR-112, STORY.md)', () => {
-  it('Biomes 1 to 5 have 3, 4, 3, 3 and 3 panels; the comic plays before a biome first level only', () => {
-    expect([1, 2, 3, 4, 5].map((b) => comicDef(b)?.panels.length)).toEqual([3, 4, 3, 3, 3]);
-    expect([1, 11, 21, 31, 41].map((id) => comicFor(id)?.biome)).toEqual([1, 2, 3, 4, 5]);
-    for (const id of [2, 5, 10, 12, 20, 22, 30, 32, 40, 50]) expect(comicFor(id)).toBeNull();
-    expect(comicFor(51)).toBeNull(); // Biome 6's panels arrive with its levels
+  it('Biomes 1 to 7 have 3 panels each, The Clearing 4; the comic plays before a biome first level only', () => {
+    const built = [1, 2, 3, 4, 5, 6, 7];
+    expect(built.map((b) => comicDef(b)?.panels.length)).toEqual([3, 4, 3, 3, 3, 3, 3]);
+    expect(built.map((b) => comicFor(b * 10 - 9)?.biome)).toEqual(built);
+    for (const id of [2, 5, 10, 12, 20, 22, 30, 32, 40, 50, 60, 70])
+      expect(comicFor(id)).toBeNull();
+    expect(comicFor(71)).toBeNull(); // Biome 8's panels arrive with its levels
     expect(comicFor(0)).toBeNull();
   });
 
@@ -517,6 +531,8 @@ describe('the Comic (DR-110 to DR-112, STORY.md)', () => {
       [3, 4],
       [4, 3],
       [5, 3],
+      [6, 3],
+      [7, 3],
     ] as const) {
       const part = story.slice(
         story.indexOf(`### Biome ${b}`),
@@ -540,7 +556,7 @@ describe('the Comic (DR-110 to DR-112, STORY.md)', () => {
   });
 
   it('a panel has a caption or a bubble, and at most 2 bubbles; the bubble tip is inside the text-safe area', () => {
-    for (const p of [1, 2, 3, 4, 5].flatMap((b) => comicDef(b)?.panels ?? [])) {
+    for (const p of [1, 2, 3, 4, 5, 6, 7].flatMap((b) => comicDef(b)?.panels ?? [])) {
       expect(p.caption !== undefined || p.bubble !== undefined).toBe(true);
       expect(p.bubble ? 1 : 0).toBeLessThanOrEqual(2);
       if (p.bubble) {

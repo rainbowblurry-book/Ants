@@ -1,0 +1,54 @@
+{
+  "id": 68,
+  "biome": 7,
+  "slot": "twist",
+  "name": null,
+  "seed": 68,
+  "size": [960, 540],
+  "mask": "levels/068.mask",
+  "checksum": "08a36ea7",
+  "terrain": {
+    "kit": "porch",
+    "base": { "preset": "steps", "baseY": 280, "amp": 12, "rough": 300 },
+    "stamps": [
+      { "id": "jelly", "x": 400, "y": 254, "flip": false, "w": 100, "h": 42 },
+      { "id": "plankGap", "x": 490, "y": 300, "flip": false, "w": 36, "h": 240 },
+      { "id": "jelly", "x": 580, "y": 254, "flip": false, "w": 100, "h": 42 }
+    ]
+  },
+  "bottom": "void",
+  "waterY": null,
+  "spawns": [
+    { "team": 0, "x": 84 },
+    { "team": 0, "x": 150 },
+    { "team": 0, "x": 216 },
+    { "team": 0, "x": 282 },
+    { "team": 1, "x": 690 },
+    { "team": 1, "x": 765 },
+    { "team": 1, "x": 840 },
+    { "team": 1, "x": 908 }
+  ],
+  "rival": { "colony": "doorstep-dandies", "ai": 68 },
+  "wind": {
+    "fields": [
+      { "type": "level", "max": 0, "step": 0, "every": 1 },
+      { "type": "gust", "chancePct": 35, "abs": 5 }
+    ]
+  },
+  "zones": [],
+  "ammo": { "seed": "inf", "dewdrop": 3, "pollen": 2, "grub": 2, "roller": 2, "plop": 4 },
+  "pickups": [],
+  "objectives": [{ "type": "eliminate" }],
+  "par": 10,
+  "timer": 30,
+  "comic": null,
+  "kit": ["seed", "dewdrop", "pollen", "grub", "roller", "plop"],
+  "reward": null,
+  "teamHp": null,
+  "maxAttempts": null,
+  "boss": null,
+  "notes": [
+    "DR-032 The Porch: Level 0 plus the screen door: 35% of turns gust 5 either way, creaking a turn ahead (the chance is Picnic Park's, OVR-056).",
+    "Twist (DR-051): door gusts, with jelly on both sides of a missing plank."
+  ]
+}

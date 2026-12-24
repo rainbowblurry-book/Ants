@@ -206,6 +206,26 @@ const TABLE: Record<number, Row> = {
   48: { slot: 'twist', you: 3, rivals: 4, ai: 48, ammo: [3, 2, 2, 2, 4], par: 10 },
   49: { slot: 'rest', you: 3, rivals: 2, ai: 41, ammo: [9, 6, 5, 6, 8], par: 6 },
   50: { slot: 'boss', you: 3, rivals: 3, ai: 55, ammo: [4, 3, 3, 3, 4], par: 14 },
+  51: { slot: 'teach', you: 4, rivals: 3, ai: 51, ammo: [5, 3, 3, 4, 5], par: 8 },
+  52: { slot: 'teach', you: 4, rivals: 3, ai: 52, ammo: [5, 3, 3, 4, 5], par: 8 },
+  53: { slot: 'teach', you: 4, rivals: 4, ai: 53, ammo: [5, 3, 3, 4, 5], par: 10 },
+  54: { slot: 'test', you: 4, rivals: 4, ai: 54, ammo: [4, 3, 3, 3, 4], par: 10 },
+  55: { slot: 'test', you: 4, rivals: 4, ai: 55, ammo: [4, 3, 3, 3, 4], par: 10 },
+  56: { slot: 'test', you: 4, rivals: 4, ai: 56, ammo: [4, 3, 3, 3, 4], par: 10 },
+  57: { slot: 'twist', you: 4, rivals: 4, ai: 57, ammo: [3, 2, 2, 2, 4], par: 10 },
+  58: { slot: 'twist', you: 4, rivals: 4, ai: 58, ammo: [3, 2, 2, 2, 4], par: 10 },
+  59: { slot: 'rest', you: 4, rivals: 2, ai: 51, ammo: [9, 6, 5, 6, 8], par: 6 },
+  60: { slot: 'boss', you: 4, rivals: 3, ai: 65, ammo: [4, 3, 3, 3, 4], par: 14 },
+  61: { slot: 'teach', you: 4, rivals: 3, ai: 61, ammo: [5, 3, 3, 4, 5], par: 8 },
+  62: { slot: 'teach', you: 4, rivals: 3, ai: 62, ammo: [5, 3, 3, 4, 5], par: 8 },
+  63: { slot: 'teach', you: 4, rivals: 4, ai: 63, ammo: [5, 3, 3, 4, 5], par: 10 },
+  64: { slot: 'test', you: 4, rivals: 4, ai: 64, ammo: [4, 3, 3, 3, 4], par: 10 },
+  65: { slot: 'test', you: 4, rivals: 4, ai: 65, ammo: [4, 3, 3, 3, 4], par: 10 },
+  66: { slot: 'test', you: 4, rivals: 4, ai: 66, ammo: [4, 3, 3, 3, 4], par: 10 },
+  67: { slot: 'twist', you: 4, rivals: 4, ai: 67, ammo: [3, 2, 2, 2, 4], par: 10 },
+  68: { slot: 'twist', you: 4, rivals: 4, ai: 68, ammo: [3, 2, 2, 2, 4], par: 10 },
+  69: { slot: 'rest', you: 4, rivals: 2, ai: 61, ammo: [9, 6, 5, 6, 8], par: 6 },
+  70: { slot: 'boss', you: 4, rivals: 4, ai: 75, ammo: [4, 3, 3, 3, 4], par: 14 },
 };
 
 /** The kit by level number (DR-052, DR-072, DR-009): Dewdrop L4, Pollen L11, Grub L14, Roller L24, Plop L34. */
@@ -228,11 +248,13 @@ const BIOME = {
   3: { kit: 'camp', colony: 'marshmallow-marauders' },
   4: { kit: 'trail', colony: 'pebble-punchers' },
   5: { kit: 'garden', colony: 'aphid-ranchers' },
+  6: { kit: 'picnic', colony: 'crumb-bandits' },
+  7: { kit: 'porch', colony: 'doorstep-dandies' },
 } as const;
 
-describe('levels: Biomes 1 to 5 data match PLAN §6', () => {
+describe('levels: Biomes 1 to 7 data match PLAN §6', () => {
   it('every built level has a row', () => {
-    expect(BUILT_LEVELS).toBe(50);
+    expect(BUILT_LEVELS).toBe(70);
     for (let id = 1; id <= BUILT_LEVELS; id++) expect(TABLE[id]).toBeDefined();
   });
 
@@ -418,7 +440,7 @@ describe('levels: Biomes 1 to 5 data match PLAN §6', () => {
     }
   });
 
-  for (const id of [19, 29, 39, 49]) {
+  for (const id of [19, 29, 39, 49, 59, 69]) {
     it(`L${id} rest: 3 Seed Bundles and 3 Honey Drops fall in (DR-048, DR-051)`, () => {
       const m = campaignMatch(def(id), false);
       const drops = m.rules?.drops ?? [];
@@ -460,6 +482,33 @@ describe('levels: Biomes 1 to 5 data match PLAN §6', () => {
         wind: 0.8,
       },
     ],
+    [
+      60,
+      {
+        id: 'boss.biome6',
+        hp: 450,
+        phases: 2,
+        escorts: 2,
+        count: 8,
+        dmg: 8,
+        flavour: 'sesame',
+        wind: 0.8,
+        r: 14,
+      },
+    ],
+    [
+      70,
+      {
+        id: 'boss.biome7',
+        hp: 480,
+        phases: 2,
+        escorts: 3,
+        count: 7,
+        dmg: 11,
+        flavour: 'button',
+        wind: 0.8,
+      },
+    ],
   ] as const) {
     it(`L${id} boss (DR-053, DR-037, PLAN §7): ${b.id}, ${b.hp} HP, ${b.escorts} escort(s)`, () => {
       const f = level(levelKey(id)).file;
@@ -470,8 +519,8 @@ describe('levels: Biomes 1 to 5 data match PLAN §6', () => {
       expect(d?.phases.length).toBe(b.phases);
       expect(d?.phases[0]?.loop).toEqual(['plain', 'telegraph', 'trick', 'cluster']);
       expect(d?.flavour).toBe(b.flavour);
-      expect(d?.cluster).toMatchObject({ count: b.count, dmg: b.dmg, r: 20 });
-      // DR-037: 0.8, ×1.2 for wood chips and puffs, ×0.5 for gravel, ×1 for peas.
+      expect(d?.cluster).toMatchObject({ count: b.count, dmg: b.dmg, r: 'r' in b ? b.r : 20 });
+      // DR-037: 0.8, ×1.2 for wood chips and puffs, ×0.5 for gravel, ×1 for peas, sesame and buttons.
       expect(d?.cluster.windFactor).toBeCloseTo('wind' in b ? b.wind : 0.96, 10);
       expect(d?.cluster.speedMul).toBe(0.7);
       const m = campaignMatch(def(id), false);
@@ -564,6 +613,115 @@ describe('levels: Biomes 1 to 5 data match PLAN §6', () => {
         });
       }
     }
+  });
+
+  /** The gauge over many turns; checks the telegraph and that the air matches the gauge. */
+  const windRun = (id: number, turns = 400) => {
+    const w = campaignMatch(def(id), false).wind;
+    const rng = Rng.fromString(`wind-${id}`);
+    const out: { level: number; vertical: number; gust: boolean }[] = [];
+    let told: number | undefined;
+    let toldGust: boolean | undefined;
+    for (let t = 0; t < turns; t++) {
+      w.onTurnStart(t, rng);
+      const g = w.gauge();
+      if (t > 0) expect([g.level, g.gust], `L${id} turn ${t}`).toEqual([told, toldGust ?? false]);
+      told = g.next;
+      toldGust = g.nextGust;
+      expect(w.accel(300, 200, 0).x).toBe(g.level * WIND_K);
+      out.push(g);
+    }
+    return out;
+  };
+
+  it('Picnic Park wind (DR-032): Level max 1 plus a kite gust of ±3 on 35% of turns; its twists swirl', () => {
+    for (let id = 51; id <= 60; id++) {
+      const f = level(levelKey(id)).file.wind.fields;
+      const twist = id === 57 || id === 58;
+      expect(f[1]).toEqual({ type: 'gust', chancePct: 35, abs: 3 });
+      if (twist) expect(f[0]).toMatchObject({ type: 'swirl', magnitude: 3 });
+      else expect(f[0]).toEqual({ type: 'level', max: 1, step: 1, every: 1 });
+      const run = windRun(id);
+      const gusts = run.filter((g) => g.gust);
+      expect(gusts.length).toBeGreaterThan(105);
+      expect(gusts.length).toBeLessThan(175);
+      expect(run.some((g) => g.vertical !== 0)).toBe(twist);
+      if (twist) continue;
+      for (const g of run) {
+        const lv = Math.abs(g.level);
+        if (g.gust) expect(lv >= 2 && lv <= 4).toBe(true);
+        else expect(lv).toBeLessThanOrEqual(1);
+      }
+      for (const s of [-1, 1]) expect(gusts.some((g) => Math.sign(g.level) === s)).toBe(true);
+    }
+  });
+
+  it('Porch wind (DR-032): calm, with a door gust of ±5 on 35% of turns, and no door gust on L70', () => {
+    const calm = { type: 'level', max: 0, step: 0, every: 1 };
+    for (let id = 61; id <= 70; id++) {
+      const f = level(levelKey(id)).file.wind.fields;
+      expect(f).toEqual(id === 70 ? [calm] : [calm, { type: 'gust', chancePct: 35, abs: 5 }]);
+      const run = windRun(id);
+      const gusts = run.filter((g) => g.gust);
+      expect(new Set(run.filter((g) => !g.gust).map((g) => g.level))).toEqual(new Set([0]));
+      if (id === 70) {
+        expect(gusts).toEqual([]);
+        continue;
+      }
+      expect(new Set(gusts.map((g) => g.level))).toEqual(new Set([-5, 5]));
+      expect(gusts.length).toBeGreaterThan(105);
+      expect(gusts.length).toBeLessThan(175);
+    }
+  });
+
+  it('L64 is the Level 70 Preview layout, stamp for stamp (DR-070)', () => {
+    const [a, b] = [level(levelKey(64)), level(levelKey(0, 'preview'))];
+    expect(a.file.terrain).toEqual(b.file.terrain);
+    expect(Buffer.from(a.mask).equals(Buffer.from(b.mask))).toBe(true);
+  });
+
+  it('kits: sandwiches are HARD crust and SOFT bread in layers, blankets SOFT, jelly BOUNCY; Porch pots HARD, mats SOFT, plank gaps open', () => {
+    const cells = new Map<number, Uint8Array>();
+    const at = (id: number, x: number, y: number) => {
+      if (!cells.has(id)) cells.set(id, compileCells(level(levelKey(id)).file));
+      return (cells.get(id) as Uint8Array)[y * W + x];
+    };
+    const each = (id: number, sid: string) => {
+      const list = level(levelKey(id)).file.terrain.stamps.filter((t) => t.id === sid);
+      expect(list.length, `L${id} ${sid}`).toBeGreaterThan(0);
+      return list as { x: number; y: number; w: number; h: number }[];
+    };
+    for (const id of [51, 52, 53, 54, 55, 56, 57, 58, 60])
+      for (const s of each(id, 'sandwich')) {
+        const layers: [number, number][] = [];
+        for (let y = s.y; y < s.y + s.h; y++) {
+          const m = at(id, s.x, y) as number;
+          const last = layers.at(-1);
+          if (last && last[0] === m) last[1]++;
+          else layers.push([m, 1]);
+        }
+        // Crust first, then bread, and so on; nothing thinner than 6 px (DR-025).
+        for (const [i, [m, n]] of layers.entries()) {
+          expect(m, `L${id} layer ${i}`).toBe(i % 2 === 0 ? Material.HARD : Material.SOFT);
+          expect(n, `L${id} layer ${i}`).toBeGreaterThanOrEqual(6);
+        }
+        expect(layers.length).toBeGreaterThanOrEqual(5);
+      }
+    for (const s of each(51, 'blanket')) expect(at(51, s.x, s.y + 4)).toBe(Material.SOFT);
+    // DR-051: the rest level is all jelly, and the Porch twists bring the jelly back.
+    for (const id of [52, 59, 67, 68, 69])
+      for (const s of each(id, 'jelly')) expect(at(id, s.x, s.y + 4)).toBe(Material.BOUNCY);
+    for (const id of [61, 63, 65, 67])
+      for (const s of each(id, 'pot')) expect(at(id, s.x, s.y + 4)).toBe(Material.HARD);
+    for (const id of [61, 65, 69])
+      for (const s of each(id, 'mat')) expect(at(id, s.x, s.y + s.h - 2)).toBe(Material.SOFT);
+    for (const s of each(61, 'plankGap')) {
+      expect(at(61, s.x, s.y + 30)).toBe(Material.EMPTY);
+      expect(at(61, s.x, s.y + s.h + 4)).toBe(Material.SOIL);
+    }
+    // A missing plank is a hole to the bottom of the world.
+    for (const id of [63, 66, 68])
+      for (const s of each(id, 'plankGap')) expect(at(id, s.x, H - 1)).toBe(Material.EMPTY);
   });
 
   it('kits: Trail pebbles ROCK, puddles WATER with dry banks, ramps BOUNCY; Garden beds SOFT, carrots and radishes HARD', () => {
@@ -712,10 +870,11 @@ describe('levels: Level 0 data (DR-070)', () => {
  * Assert 9 pin (CP1 review A7/C2). The 200-seed Level 70 Preview odds (tests/preview-odds.test.ts)
  * are too slow for the default suite, so the Preview data they were measured on is pinned here.
  * Re-run PREVIEW_ODDS=1 when this changes:
+ * (CP4 only renamed the terrain kit, 'porch-standin' to 'porch': the same mask, the same match.)
  *   PREVIEW_ODDS=1 npx vitest run tests/preview-odds.test.ts
  * then update the numbers in that file's header and these two values.
  */
-const PREVIEW_PIN = { mask: 'adf38cbe', play: '00beb59f' };
+const PREVIEW_PIN = { mask: 'adf38cbe', play: '3d406671' };
 
 /** FNV-1a of the Preview fields the odds depend on (terrain recipe, ants, bot, wind, kit, rules). */
 function previewPlayHash(f: LevelFile): string {
