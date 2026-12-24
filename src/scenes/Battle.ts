@@ -420,6 +420,7 @@ export class Battle extends Phaser.Scene {
       ? new TerrainHdView(this, grid, whole, art, this.s > 1 ? 2 : 1, this.pits())
       : new TerrainView(this, grid, flat);
     if (art) for (const img of this.terrain.images) img.setTint(mood.ground);
+    this.scenery?.fit(grid);
     this.dew = this.add.rectangle(0, 540, 960, 0, color.info).setOrigin(0, 0);
     this.pickups = new PickupSprites(this);
     this.match.ants.forEach((a, i) => {
@@ -1064,7 +1065,7 @@ export class Battle extends Phaser.Scene {
 
   private draw(time = 0, delta = 0): void {
     const m = this.match;
-    this.terrain.sync();
+    if (this.terrain.sync()) this.scenery?.fit(m.terrain);
     const aimingAnt = m.phase === 'aim' ? m.turns.ant : -1;
     m.ants.forEach((a, i) => {
       this.ants[i]?.update(a, this.prev?.ants[i], this.alpha, i === aimingAnt);

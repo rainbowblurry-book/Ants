@@ -293,7 +293,7 @@ HTML overlays on top of everything: #rotate (portrait), #fatal (crash)
 - **Aim (DR-121, DR-033, J8):**
   - Set-then-fire: nothing fires on release.
   - The dial snaps to 1°. Dragging across the dial's vertical flips facing.
-  - Steppers: a tap moves 1 step; holding repeats at 15 steps/s for 0.3 s, then coarse 5° or 5% at 10/s.
+  - Steppers: a tap moves 1 step; holding past 0.25 s (OVR-060) repeats at 15 steps/s for 0.3 s, then coarse 5° or 5% at 10/s.
   - Slingshot: a drag starting within 56 px of the ant sets aim; power = pull / 150. Any other drag pans the camera.
   - Switching weapon restores that weapon's remembered aim.
 - **FIRE (DR-122):** ready (butter ring pulse), pressed (fires on press), queued (ring sweep, fires when legal within the 12-tick buffer), rejected (shake), disabled (stone).

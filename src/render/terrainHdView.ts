@@ -71,6 +71,8 @@ export class TerrainHdView {
       const at = [(x - col * CHUNK_W) * this.k, (y - row * CHUNK_H) * this.k] as const;
       c.tex.context.putImageData(c.image, 0, 0, ...at, part.w * this.k, part.h * this.k);
       c.tex.refresh();
+      // A piece of empty sky is not drawn at all.
+      this.images[row * CHUNK_COLS + col]?.setVisible(c.px.some((v) => v >>> 24 !== 0));
     }
     return touched.length;
   }

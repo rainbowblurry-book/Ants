@@ -3435,3 +3435,12 @@ Logged by the builder. Tier T is applied at once. Tier G waits for the user's ap
 - **Tier:** T (the owner's direction).
 - **Status:** applied to Biome 1, 2026-12-24. Waiting for the owner's phone check before the other nine places.
 - **Revert plan:** take a biome out of `BIOME_ART` in `src/render/biomeArt.ts`.
+
+## OVR-060 · Steppers: a short wait before a press repeats
+- **Overrides:** DR-033 and DR-121 in one detail: the 15 steps/s start 0.25 s after the press, not at once.
+- **Reason:** repeats began 67 ms after the press, and a finger tap lasts about 100 ms, so one tap often moved the aim 2 steps. UI.md says a tap moves 1 step. Found through a CI failure on 2026-12-24.
+- **Change:** `REPEAT.waitMs = 250`. A press shorter than that is one step; then 15 steps/s for 0.3 s, then coarse steps at 10/s, as before. The same for the ▲ ▼ buttons and the keys.
+- **Impact:** `src/input/aim.ts`, `tests/input.test.ts`, `e2e/hud.spec.ts`.
+- **Tier:** T.
+- **Status:** applied 2026-12-24. The live site has the old behaviour until the next merge.
+- **Revert plan:** `waitMs: 0`.

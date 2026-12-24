@@ -189,6 +189,13 @@ for (const hand of ['right', 'left'] as const) {
     await expect.poll(async () => (await state(page)).aim.powerMille).toBe(a0.powerMille - 10);
     // The dial shows what the steppers set.
     expect((await state(page)).shown.angleDeci).toBe(a0.angleDeci + 10);
+    // A finger rests on the button for about 120 ms: still a tap, so one step (OVR-060).
+    if (!touch) {
+      const r = await rect(page, 'angleUp');
+      const p = await cssPoint(page, r.x + r.w / 2, r.y + r.h / 2);
+      await page.mouse.click(p.x, p.y, { delay: 120 });
+      expect((await state(page)).aim.angleDeci).toBe(a0.angleDeci + 20);
+    }
     expect(errors).toEqual([]);
   });
 }

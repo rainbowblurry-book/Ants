@@ -13,8 +13,9 @@
 ### The 3D look, Biome 1 (OVR-059) — built 2026-12-24
 - Blender scenery and textures for Levels 1–10 and Practice, about 290 KB. Texture memory in Level 1: 41 MB of the 96 MB budget.
 - A single blast repaints in 4.5–8 ms on this container's software renderer (budget: median 3 ms, p95 6 ms). Not measured on a phone yet.
-- Drawing one frame at 1280x720 without a graphics chip: 56 ms in Level 1, 44 ms in Level 11 (old look). If phones struggle, drop the sunbeams and corner leaves first.
+- Drawing one frame at 1280x720 without a graphics chip: 52 ms in Level 1, 45 ms in Level 11 (old look); 56–62 ms before empty sky pieces and hidden scenery were left out. If phones struggle, drop the sunbeams and corner leaves first.
 - CI on 41eb426: one desktop e2e failed twice (`bot.spec.ts`, Level 40 bot): the test had to catch a 0.9 s moment and came late. It now also accepts the bot's think phase.
+- CI on 7fb6395: the stepper e2e failed on desktop, and that was a real bug: a tap could move the aim 2 steps (OVR-060).
 - **Open:** the owner's look at Level 1 and at the 3D ant sample; Biomes 2–10; the story pictures, map and menus in the new look.
 
 ### Stage 9 batch 3 · CP4: Picnic Park and The Porch, Levels 51–70 (HARD) — built 2026-12-24

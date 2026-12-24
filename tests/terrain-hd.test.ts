@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { terrainPalette } from '../src/assets/manifest.ts';
 import { campaignMatch, levelDef } from '../src/game/campaign.ts';
 import { artUrl, BIOME_ART, groundNames, SCENERY } from '../src/render/biomeArt.ts';
-import { lean, moodOf, plantSpots, SLIDE } from '../src/render/scenery.ts';
+import { lean, lowestGap, moodOf, plantSpots, SLIDE } from '../src/render/scenery.ts';
 import {
   bakeGround,
   composeGround,
@@ -194,6 +194,14 @@ describe('the 3D backdrop', () => {
     const moods = Array.from({ length: 10 }, (_, i) => JSON.stringify(moodOf(i + 1)));
     expect(new Set(moods).size).toBe(4);
     expect(moods[9]).not.toBe(moods[8]);
+  });
+
+  it('scenery is drawn down to the deepest gap in the ground, also after a shot', () => {
+    const g = ground(80);
+    expect(lowestGap(g)).toBe(79);
+    g.erase(60, 100, 10);
+    expect(lowestGap(g)).toBeGreaterThanOrEqual(109);
+    expect(lowestGap(g)).toBeLessThan(112);
   });
 
   it('the layers never slide past their spare edge', () => {

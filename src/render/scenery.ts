@@ -7,7 +7,7 @@
  */
 import type * as Phaser from 'phaser';
 import type { Ant } from '../sim/movement';
-import type { TerrainGrid } from '../sim/terrain';
+import { isSolidMaterial, type TerrainGrid } from '../sim/terrain';
 import { color } from '../ui/theme';
 import { mix } from '../ui/tint';
 import { artKey, type SceneryName } from './biomeArt';
@@ -101,6 +101,13 @@ export function lean(wind: number, time: number, phase: number, still: boolean):
   return w * 2.4 + Math.sin(time / 620 + phase) * (1.6 + Math.abs(w) * 0.7);
 }
 
+/** The lowest row with a gap in the ground: the scenery below it can never be seen. */
+export function lowestGap(grid: TerrainGrid): number {
+  for (let i = grid.w * grid.h - 1; i >= 0; i--)
+    if (!isSolidMaterial(grid.cells[i] as number)) return Math.floor(i / grid.w);
+  return 0;
+}
+
 export class SceneryView {
   private back: Phaser.GameObjects.Image;
   private mid: Phaser.GameObjects.Image;
@@ -150,6 +157,15 @@ export class SceneryView {
       img.setDisplaySize(spot.size, spot.size);
       return { spot, img, gone: false };
     });
+  }
+
+  /** Leaves out what the ground hides. Call at the start and when the ground changes. */
+  fit(grid: TerrainGrid): void {
+    const h = Math.min(576, lowestGap(grid) + 18 + 8);
+    for (const img of [this.back, this.mid]) {
+      const f = img.frame;
+      img.setCrop(0, 0, f.width, Math.ceil((h * f.height) / 576));
+    }
   }
 
   /** `camX` is the camera's centre, `wind` the level now. */

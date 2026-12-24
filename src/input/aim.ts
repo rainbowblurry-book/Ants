@@ -24,7 +24,8 @@ export const ANGLE_STEP = { fine: 10, coarse: 50 } as const;
 export const POWER_STEP = { fine: 10, coarse: 50 } as const;
 
 /** Stepper repeat (DR-121): tap 1 step; hold 15 steps/s for 0.3 s, then coarse at 10/s. */
-export const REPEAT = { fineHz: 15, fineMs: 300, coarseHz: 10 } as const;
+/** `waitMs`: a press shorter than this is a tap, one step (OVR-060). */
+export const REPEAT = { waitMs: 250, fineHz: 15, fineMs: 300, coarseHz: 10 } as const;
 
 /** Slingshot (DR-121): grab radius 56 px, dead zone 20 px, power = pull / 150 px. */
 export const SLING = { grabR: 56, deadZone: 20, fullPull: 150 } as const;
@@ -55,9 +56,9 @@ export class AimMemory {
 }
 
 /**
- * Stepper hold repeat, driven by a clock in ms. `down` steps once (fine);
- * `update` emits the held repeats: fine at 15/s until 0.3 s, then coarse at
- * 10/s. The clock is real time: aiming is input, not sim state.
+ * Stepper hold repeat, driven by a clock in ms. `down` steps once (fine). A press held past
+ * `waitMs` repeats from `update`: fine at 15/s for 0.3 s, then coarse at 10/s. The clock is real
+ * time: aiming is input, not sim state.
  */
 export class Repeater {
   private t0 = 0;
@@ -68,9 +69,9 @@ export class Repeater {
 
   down(now: number): void {
     this.held = true;
-    this.t0 = now;
+    this.t0 = now + REPEAT.waitMs;
     this.onStep(false);
-    this.nextAt = now + 1000 / REPEAT.fineHz;
+    this.nextAt = this.t0;
   }
 
   update(now: number): void {

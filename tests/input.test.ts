@@ -77,10 +77,13 @@ describe('aim (DR-033, DR-121)', () => {
     const r = new Repeater((coarse) => steps.push(coarse));
     r.down(0);
     expect(steps).toEqual([false]);
-    r.update(299);
-    // 66.7, 133.3, 200, 266.7 -> 4 fine repeats inside the first 0.3 s.
-    expect(steps.filter((c) => !c)).toHaveLength(5);
-    r.update(1000);
+    // A tap is one step, also a slow one or one with a slow frame in it (OVR-060).
+    r.update(240);
+    expect(steps).toEqual([false]);
+    // Held: 250, 316.7, 383.3, 450, 516.7 -> 5 fine repeats in the next 0.3 s.
+    r.update(549);
+    expect(steps).toEqual(new Array(6).fill(false));
+    r.update(1250);
     const coarse = steps.filter((c) => c).length;
     expect(coarse).toBeGreaterThanOrEqual(6);
     expect(coarse).toBeLessThanOrEqual(8);
