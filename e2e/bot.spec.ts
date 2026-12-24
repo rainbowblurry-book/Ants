@@ -66,8 +66,20 @@ test('a Level 40 bot thinks, aims, fires its plan and hands the turn back', asyn
       .poll(async () => (await page.evaluate(() => window.__battle?.log() ?? [])).length)
       .toBeGreaterThan(0);
   }
-  await stepTo(page, BOT, 'turnStart');
-  const turnFrom = await page.evaluate(() => (window.__battle as BattleHook).tick());
+  // Seed 42 gives the bot the first turn. Its TurnStart lasts 0.9 s of real time (OVR-040), so a
+  // slow machine may get here in its think phase; either way nothing has been fired yet.
+  const turnFrom = await page.evaluate((team) => {
+    const b = window.__battle as BattleHook;
+    const h = window.__hud as HudHook;
+    for (let i = 0; i < 1200; i++) {
+      const s = h.state();
+      const thinking = s.phase === 'aim' && (b.bot()?.phase ?? 'think') === 'think';
+      if (s.team === team && (s.phase === 'turnStart' || thinking)) return b.tick();
+      b.stepTicks(1);
+    }
+    return -1;
+  }, BOT);
+  expect(turnFrom, "the bot's turn starts").toBeGreaterThanOrEqual(0);
   const s0 = await state(page);
   expect(s0.bot?.turn).toBe(true);
   expect(s0.gate).toBe(false);
