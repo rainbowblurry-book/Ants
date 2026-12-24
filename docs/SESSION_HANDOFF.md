@@ -44,7 +44,7 @@ Finish ANTS! to a polished, fully playable v1.0.0 (owner's "Full Project Complet
 - `levels:validate` / `levels:sheet` need `node --experimental-transform-types`.
 
 ## Next steps
-1. CP4: the 2-reviewer findings fixed, CI green, a new itch zip (Levels 1–70), then ask the owner about merging Levels 31–70 to main.
+1. CP4: review findings fixed (5972b55). Check its CI, send the itch zip (Levels 1–70), then ask the owner two things: merge Levels 31–70 to main, and make the bosses easier (Q-21 B; the refill bug it would have hit is fixed in `nextTrick`).
 2. CP5 (Biomes 8–9, Levels 71–90) on the CP4 pattern, when the owner says go. Each batch draws its story panels with the approved ants (`src/ui/comicArt.ts`) and adds a look in `src/render/backdrop.ts`.
 3. CP6, then stage 11, the rest of stage 12, stage 13 (`docs/ROADMAP.md`).
 

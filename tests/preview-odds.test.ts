@@ -9,12 +9,13 @@
  *
  * STATUS (CP1 review fixes, measured with this file's seeds): on the Porch layout (now also Level 64), now
  * lifted 2 px for J50 and with the door gust (DR-032 gust turn, capped at 3 by DR-070: ±3 on 35%
- * of turns), the AI-25 stand-in wins 98 of 200 (0.490, 2 draws) at 60 HP, inside the band. No
+ * of turns), the AI-25 stand-in wins 100 of 200 (0.500) at 60 HP, inside the band (98 before OVR-056
+ * took gusts off the first turn). No
  * retune was needed (the stage 8 calm layout gave 100 of 200).
  *
  * The 200-seed assert runs only with PREVIEW_ODDS=1 (about 4 minutes; OVR-023 keeps it out of
  * the 30 s ai-cap budget). The always-on sentinel below plays the first 24 of those seeds
- * (8 of 24 = 0.333 at this commit) in a wide band, so a change to the Preview data, the bot or
+ * (9 of 24 = 0.375 at this commit) in a wide band, so a change to the Preview data, the bot or
  * the sim that moves the odds a long way fails the default suite. tests/levels.test.ts also pins
  * the Preview recipe and mask checksum: re-run PREVIEW_ODDS=1 when it changes.
  */
