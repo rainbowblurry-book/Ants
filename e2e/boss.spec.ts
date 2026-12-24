@@ -136,7 +136,7 @@ test('Level 10: boss plate, then the cue: banner, Next chip and ghost arrow a tu
   expect(cued, 'the boss cues her trick').toBe(true);
   // The leaf gust blows 3 away from her (she is on the right): −3, shown as the ghost arrow and
   // the dashed Next chip; the banner names her and the cue.
-  await expect.poll(() => chips(page)).toContain('next:Leaf gust · in 2');
+  await expect.poll(() => chips(page)).toContain('next:Leaf gust −3 · in 2');
   const s = await bossState(page);
   expect(s?.next).toEqual({ trick: 'leafGust', level: -3, mul: 1 });
   expect(s?.ghost).toBe(-3);

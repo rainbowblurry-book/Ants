@@ -365,6 +365,30 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     expect([cue?.level, cue?.backLevel]).toEqual([-4, 3]);
   });
 
+  it('a Duke left alone blows one gust only, and the banner and the chip say so', () => {
+    const run = (escorts: number) => {
+      const m = new Match(
+        bossConfig('boss.biome6', {
+          escorts,
+          wind: new LevelWind({ maxAbs: 0, maxStep: 0, everyNTurns: 1 }),
+        }),
+      );
+      const blew = new Set<number>();
+      const told = new Set<number | null>();
+      const chip = new Set<number | null>();
+      while (m.boss?.current !== 'cluster' && !m.over) {
+        m.step();
+        const v = bossView(m.boss as NonNullable<Match['boss']>);
+        if (v.next) told.add(v.next.backLevel);
+        if (v.active) chip.add(v.active.backLevel);
+        if (m.phase === 'aim') blew.add(m.world.wind.gauge(m.tick).level);
+      }
+      return { blew: [...blew], told: [...told], chip: [...chip] };
+    };
+    expect(run(2)).toEqual({ blew: [0, -4, 3], told: [3], chip: [3, null] });
+    expect(run(0)).toEqual({ blew: [0, -4], told: [null], chip: [null] });
+  });
+
   it('Lady Latch props the door: 3 away for three whole rounds', () => {
     const { m, rows } = trickTurns('boss.biome7');
     expect(rows.map((r) => r.level).filter((v) => v !== 0)).toEqual(Array(6).fill(-3));
@@ -399,6 +423,7 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
       }
       const ev = (m.shots.at(-1) as NonNullable<Match['shot']>).events;
       return {
+        r: [...new Set(ev.flatMap((e) => (e.kind === 'blast' ? [e.blast.r] : [])))],
         bounces: ev.filter((e) => e.kind === 'bounce').length,
         blasts: ev.filter((e) => e.kind === 'blast').length,
         vy,
@@ -416,7 +441,8 @@ describe('boss loop: plain, telegraph, trick, cluster on the boss own turns (DR-
     expect(button.blasts).toBe(7);
     expect((button.vy[1] as number) / (button.vy[0] as number)).toBeCloseTo(-0.6, 1);
     const sesame = shoot('boss.biome6');
-    expect([sesame.blasts, sesame.bounces]).toEqual([8, 0]);
+    expect([sesame.blasts, sesame.bounces, sesame.r]).toEqual([8, 0, [14]]);
+    expect(button.r).toEqual([20]);
     const gravel = shoot('boss.biome4');
     expect([gravel.blasts, gravel.bounces]).toEqual([6, 0]);
   });

@@ -30,6 +30,8 @@ export interface WindGauge {
   next?: number;
   /** Next turn is a gust turn (a gust field tells it a turn ahead, DR-032). */
   nextGust?: boolean;
+  /** Next turn a boss's trick sets another level than blows now (src/sim/boss.ts `BossWind`). */
+  nextTrick?: boolean;
   /** Next turn's vertical level, when a field has one (the Garden's swirl); absent: none. */
   nextVertical?: number;
   /**

@@ -41,7 +41,13 @@ const GUST_CUE: Readonly<Record<number, SfxName>> = {
 };
 
 /** Battle start: the biome motif, a boss variant, and who counts as "you". */
-export function audioBattle(m: MatchLike, biome: number, boss: boolean, solo: boolean): void {
+export function audioBattle(
+  m: MatchLike,
+  biome: number,
+  boss: boolean,
+  solo: boolean,
+  fresh: boolean,
+): void {
   battleTrack = trackId(biome, boss);
   observer = new MatchObserver(
     m,
@@ -49,6 +55,7 @@ export function audioBattle(m: MatchLike, biome: number, boss: boolean, solo: bo
     {
       solo,
       humanTeam: 0,
+      fresh,
       ...(GUST_CUE[biome] ? { gustCue: GUST_CUE[biome] } : {}),
     },
   );

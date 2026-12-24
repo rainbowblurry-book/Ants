@@ -3,8 +3,8 @@
  * next", "Up" and "Down" chips, the gauge's angle, and the Garden's sunflowers a turn ahead.
  */
 import { describe, expect, it } from 'vitest';
-import { campaignMatch, levelDef } from '../src/game/campaign.ts';
-import { signedLevel, windAngle, windChips } from '../src/hud/windChips.ts';
+import { BUILT_LEVELS, campaignMatch, levelDef, windHintKey } from '../src/game/campaign.ts';
+import { cueLine, signedLevel, windAngle, windChips } from '../src/hud/windChips.ts';
 import { KITE_Y, kiteSpot, kiteState } from '../src/render/kite.ts';
 import { DOOR_LOW, DOOR_TOP, DOOR_W, doorSpot, doorState } from '../src/render/screenDoor.ts';
 import { HEAD_Y, sunflowerAngle, sunflowerSpots } from '../src/render/sunflower.ts';
@@ -42,6 +42,41 @@ describe('wind chips (DR-125)', () => {
     expect(windChips({ ...g, gust: true, nextGust: true, next: 5 })).toEqual([
       { kind: 'gust' },
       { kind: 'gustNext', level: 5 },
+    ]);
+  });
+
+  it('a gust that cancels the swirl out is "Calm next", not a gust of 0', () => {
+    const g = { level: -3, vertical: 0, gust: false, next: 0, nextVertical: 0, nextGust: true };
+    expect(windChips(g)).toEqual([{ kind: 'calmNext' }]);
+    expect(windChips({ level: 0, vertical: 0, gust: true })).toEqual([]);
+    // Only the sideways part is gone: it still blows down.
+    expect(windChips({ ...g, nextVertical: -3 })).toEqual([{ kind: 'gustNext', level: 0 }]);
+    const wind = { gauge: () => g } as unknown as Match['world']['wind'];
+    expect(sunflowerAngle(wind, 0)).toBe('calm');
+  });
+
+  it('the telegraph banner says two gusts only when both will blow (OVR-056)', () => {
+    expect(cueLine({ level: null, backLevel: null })).toBe('hud.bossTelegraphUpdraft');
+    expect(cueLine({ level: -3, backLevel: null })).toBe('hud.bossTelegraph');
+    expect(cueLine({ level: -4, backLevel: 3 })).toBe('hud.bossTelegraphBack');
+  });
+
+  it('no level starts on a gust, and the lessons have calm before and gusts within par', () => {
+    for (let n = 31; n <= BUILT_LEVELS; n++) {
+      const g = gauges(n, 10);
+      expect(g[0]?.gust, `L${n}`).toBe(false);
+      if (n < 51 || n % 10 === 0) continue;
+      const at = g.flatMap((x, i) => (x.gust ? [i] : []));
+      expect(at.length, `L${n} gusts in 10 turns`).toBeGreaterThanOrEqual(2);
+      // The Porch: "calm until the screen door opens", so two gusts never touch.
+      if (n > 60)
+        for (const [i, a] of at.slice(1).entries()) expect(a - (at[i] as number)).not.toBe(1);
+    }
+    // Level 61 teaches the door: two calm turns, then it creaks and blows.
+    expect(gauges(61, 3).map((x) => [x.gust, x.nextGust])).toEqual([
+      [false, false],
+      [false, true],
+      [true, false],
     ]);
   });
 
@@ -127,11 +162,19 @@ describe('the kite and the screen door (DR-032)', () => {
       for (const [i, now] of g.slice(1).entries()) {
         const k = kiteState(g[i] as (typeof g)[number]);
         expect(k.blow).toBe(g[i]?.level);
-        expect(k.tug, `L${n} turn ${i}`).toBe(now.gust ? side(now.level) : 0);
+        const told = now.gust || g[i]?.nextTrick === true;
+        expect(k.tug, `L${n} turn ${i}`).toBe(told ? side(now.level) : 0);
         if (k.tug !== 0) tugs++;
       }
     }
     expect(tugs).toBeGreaterThan(5);
+    // The Duke's flag: the kite pulls before the first gust and again before it turns round.
+    const g = gauges(60, 24);
+    const pulls = g.filter((x) => x.nextTrick).map((x) => [x.next, kiteState(x).tug]);
+    expect(pulls.slice(0, 2)).toEqual([
+      [-4, -1],
+      [3, 1],
+    ]);
   });
 
   it('the door is shut in a calm, ajar the turn before a wind, open while it blows, on its side', () => {
@@ -150,6 +193,16 @@ describe('the kite and the screen door (DR-032)', () => {
     const calm = { level: 0, vertical: 0, gust: false, next: 0 };
     expect(doorState(calm, -3)).toEqual({ open: 0, ajar: -1 });
     expect(doorState({ ...calm, level: 3 }, -3)).toEqual({ open: 1, ajar: 0 });
+  });
+
+  it('the level card names the wind that level really has', () => {
+    expect([51, 57, 58, 61, 70].map(windHintKey)).toEqual([
+      'windHint.5',
+      'windHint.kiteSwirl',
+      'windHint.kiteSwirl',
+      'windHint.6',
+      'windHint.latch',
+    ]);
   });
 
   it('both stand in open air on every level that has them, the door on whole planks', () => {

@@ -42,7 +42,8 @@
  *    walking, at the level's strongest wind blowing each way (and calm when
  *    the level has no wind), plus the level's Column fields (The Camp's smoke
  *    updraft) switched on, or for a swirl (Village Garden) in all eight directions
- *    (with a gust field too, Picnic Park's twist: also with the gust blowing each way): its best shot must deal at least
+ *    (with a gust field too, Picnic Park's twist: also with the gust blowing each way), and on a boss level also at
+ *    the strongest level its trick sets: its best shot must deal at least
  *    REACH_MIN_DAMAGE. Seed only is the weakest case: every kit has it.
  *
  * The Level 70 Preview odds (ai-cap assert 9, OVR-023) are a separate test:
@@ -56,6 +57,7 @@ import { groundY, levelAnts, levelGrid } from '../src/levels/match.ts';
 import { LEVEL_SIZE } from '../src/levels/schema.ts';
 import type { LoadedLevel } from '../src/levels/store.ts';
 import { columnFields, maxWindAbs } from '../src/levels/wind.ts';
+import { bossDef } from '../src/sim/boss.ts';
 import {
   type Ant,
   FEET,
@@ -411,6 +413,12 @@ export function bestSeedScore(
   return res.ranked[0]?.score ?? Number.NEGATIVE_INFINITY;
 }
 
+/** The strongest level a boss's tricks set, 0 without one. */
+function bossTrickAbs(id: string | undefined): number {
+  const tricks = (id ? (bossDef(id)?.phases ?? []) : []).map((p) => p.trick);
+  return Math.min(5, Math.max(0, ...tricks.map((k) => (k.kind === 'updraft' ? 0 : k.strength))));
+}
+
 /** Rule 7: every rival is reachable by a player spawn, and every player spawn by a rival. */
 export function reachProblems(level: LoadedLevel): string[] {
   const out: string[] = [];
@@ -431,6 +439,10 @@ export function reachProblems(level: LoadedLevel): string[] {
         }),
       )
     : (max === 0 ? [0] : [-max, max]).map((w) => ({ w, label: `wind ${w}` }));
+  // A boss's trick can blow harder than the level's own wind (DR-053).
+  const trick = bossTrickAbs(level.file.boss?.id);
+  if (trick > max)
+    for (const w of [-trick, trick]) winds.push({ w, label: `the boss's wind ${w}` });
   const team = (t: 0 | 1) => spawns.map((s, i) => (s.team === t ? i : -1)).filter((i) => i >= 0);
   for (const [targets, shooters, who] of [
     [team(1), team(0), 'rival'],

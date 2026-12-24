@@ -121,7 +121,7 @@ describe('audio wiring', () => {
 
   it("Pause ducks the battle's own track and never swaps it for the menu theme", () => {
     expect(r.frame()).toEqual({ track: 'biome-1', ducked: false });
-    audioBattle(MATCH, 2, true, true);
+    audioBattle(MATCH, 2, true, true, true);
     r.status.battle = 'active';
     expect(r.frame()).toEqual({ track: 'boss-2', ducked: false });
     r.status.battle = 'paused';
@@ -156,10 +156,22 @@ describe('audio wiring', () => {
 
   it("a match's cues reach the engine", () => {
     const m = { ...MATCH, events: [] as object[] };
-    audioBattle(m as unknown as MatchLike, 1, false, true);
+    audioBattle(m as unknown as MatchLike, 1, false, true, true);
     m.events.push({ tick: 1, kind: 'pickup', ant: 0, pickup: 'honey' });
     audioFrame(m as unknown as MatchLike);
     expect(r.calls).toEqual(['pickup']);
+  });
+
+  it('each gust biome has its own cue: the bell, the kite string, the door (DR-032)', () => {
+    const world = {
+      wind: { gauge: () => ({ level: 0, vertical: 0, gust: false, nextGust: true }) },
+    };
+    for (const biome of [1, 4, 5, 6, 7]) {
+      const m = { ...MATCH, world, events: [] } as unknown as MatchLike;
+      audioBattle(m, biome, false, true, true);
+      audioFrame(m);
+    }
+    expect(r.calls).toEqual(['gust.bell', 'gust.kite', 'gust.creak']);
   });
 
   it('stays silent behind the rotate overlay, whatever the page does', () => {

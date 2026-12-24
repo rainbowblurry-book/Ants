@@ -3,10 +3,10 @@
   "biome": 6,
   "slot": "twist",
   "name": null,
-  "seed": 57,
+  "seed": 10,
   "size": [960, 540],
   "mask": "levels/057.mask",
-  "checksum": "5a44a1d8",
+  "checksum": "217560b8",
   "terrain": {
     "kit": "picnic",
     "base": { "preset": "rolling", "baseY": 284, "amp": 12, "rough": 300 },

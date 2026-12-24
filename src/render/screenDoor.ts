@@ -16,7 +16,7 @@ import { airSpot } from './airSpot';
 
 export const DOOR_BIOME = 7;
 /** The doorway: its top, its width, and how far down it is drawn (the deck hides the rest). */
-export const DOOR_TOP = 176;
+export const DOOR_TOP = 196;
 export const DOOR_W = 58;
 export const DOOR_LOW = 312;
 
@@ -88,6 +88,12 @@ export class ScreenDoorView {
     const g = this.g.clear();
     const [l, r] = [this.x - DOOR_W / 2, this.x + DOOR_W / 2];
     const wood = color['acorn-shade'];
+    // The step it stands on goes deep into the ground: a crater shows wood, not a floating door.
+    g.fillStyle(color.ink, 1).fillRect(l - 9, DOOR_LOW - 8, DOOR_W + 18, 540 - DOOR_LOW + 8);
+    g.fillStyle(mix(color['acorn-shade'], color.panel, 0.3), 1);
+    g.fillRect(l - 6, DOOR_LOW - 8, DOOR_W + 12, 540 - DOOR_LOW + 8);
+    g.lineStyle(2, color.ink, 0.35);
+    for (let y = DOOR_LOW + 18; y < 540; y += 26) g.lineBetween(l - 6, y, r + 6, y);
     // The frame and the dark house behind it.
     g.fillStyle(color.ink, 1).fillRect(l - 9, DOOR_TOP - 9, DOOR_W + 18, DOOR_LOW - DOOR_TOP + 9);
     g.fillStyle(color.panel, 1).fillRect(l - 6, DOOR_TOP - 6, DOOR_W + 12, DOOR_LOW - DOOR_TOP);
@@ -121,12 +127,12 @@ export class ScreenDoorView {
     const knob = at(0.92, 0.5);
     g.fillStyle(color.ink, 1).fillCircle(knob.x, knob.y, 5);
     g.fillStyle(color.gold, 1).fillCircle(knob.x, knob.y, 3);
-    // Creak marks over an ajar door.
+    // Creak marks beside the knob of an ajar door.
     if (this.shown?.ajar && this.swing === AJAR) {
       g.lineStyle(3, color.ink, 1);
       for (const k of [0, 1, 2]) {
-        const cx = this.x - 14 + k * 14;
-        g.lineBetween(cx, DOOR_TOP - 14, cx + (k - 1) * 4, DOOR_TOP - 22);
+        const [x0, y0] = [knob.x - this.hinge * 9, knob.y + (k - 1) * 9];
+        g.lineBetween(x0, y0, x0 - this.hinge * 10, y0 + (k - 1) * 5);
       }
     }
   }

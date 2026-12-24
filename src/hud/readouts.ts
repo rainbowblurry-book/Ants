@@ -752,6 +752,12 @@ export class EffectsRow extends Phaser.GameObjects.Container {
       }
       x += w + 8;
     });
+    // A row wider than its slot shrinks about its middle, down to the caption size.
+    const k = Math.max(18 / 22, Math.min(1, this.rect.w / total));
+    this.setScale(k).setPosition(
+      (this.rect.x + this.rect.w / 2) * (1 - k),
+      (this.rect.y + this.rect.h / 2) * (1 - k),
+    );
   }
 }
 
@@ -1044,6 +1050,8 @@ export class EdgeIndicator extends Phaser.GameObjects.Container {
 /** The notice slot (DR-131): a banner (label 28) or a toast (body 22). */
 export class NoticeView extends Phaser.GameObjects.Container {
   private text = '';
+  /** The banner's lines as drawn (a cut one ends in "…"): the test hook. */
+  drawn: string[] = [];
 
   constructor(
     scene: Phaser.Scene,
@@ -1058,6 +1066,7 @@ export class NoticeView extends Phaser.GameObjects.Container {
     const key = text === null ? '' : `${kind}:${fill}:${text}`;
     if (key === this.text) return;
     this.text = key;
+    this.drawn = [];
     this.removeAll(true);
     if (text === null) {
       this.setVisible(false);
@@ -1074,10 +1083,20 @@ export class NoticeView extends Phaser.GameObjects.Container {
     });
     const tint = onColor[fill as keyof typeof onColor] ?? color.ink;
     if (kind === 'banner') {
-      const l = new BitmapLabel(this.scene, 0, shaded ? -4 : 0, text, 'label', tint);
-      l.setTextOrigin(0.5, 0.5);
-      l.fitTo(text, r.w - 32, true);
-      box.face.add(l);
+      // A telegraph has two lines: who does what, then what it changes. The longer one sets the size.
+      const lines = text.split('\n');
+      const mid = shaded ? -4 : 0;
+      const labels = lines.map((line, i) => {
+        const y = mid + (i - (lines.length - 1) / 2) * 30;
+        const l = new BitmapLabel(this.scene, 0, y, line, 'label', tint);
+        l.setTextOrigin(0.5, 0.5);
+        l.fitTo(line, r.w - 24, true);
+        return l;
+      });
+      const size = Math.min(...labels.map((l) => l.fit?.size ?? 28), lines.length > 1 ? 24 : 28);
+      if (lines.length > 1) for (const l of labels) l.setFontSize(size);
+      this.drawn = labels.map((l) => l.fit?.lines.join(' ') ?? '');
+      box.face.add(labels);
     } else {
       const css = cssOnColor[fill as keyof typeof cssOnColor] ?? cssColor.ink;
       box.face.add(bodyText(this.scene, 0, 0, text, 'body', css, r.w - 32).setOrigin(0.5, 0.5));

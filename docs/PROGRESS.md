@@ -16,6 +16,8 @@ Branch `claude/dazzling-lamport-95n15i`, on top of CP3.
 - **Rules:** the kite and door gusts, the Duke of Crumbs' two-way gust and Lady Latch's three-round one, sesame and button pellets (OVR-056).
 - **Levels:** 20 level files on the new `picnic` kit and the real `porch` kit; every level passes the validator. Level 64 is the Preview's layout. Contact sheet `ToUser/checklists/stage-09-b3-levels.png`.
 - **Screen and sound:** "Gust next" with its level and side, the kite, the screen door (OVR-057). Rewards, six story panels, two backdrops (OVR-058).
+- **Review (2 reviewers, 2026-12-24):** no crash, desync or replay break. Fixed: boss banners cut off on every boss, a silent first gust cue, gusts on the first turn, Level 61's wind, the Duke's second gust promised but cut, "Gust next 0", props moving after a resume and floating over craters, missing jelly (L51, L54) and floor gap (L65). Left: boss difficulty (Q-21, the owner's call); the album's two pages named "The Porch".
+- **Bot check:** at aim level 70 a bot wins 5 to 8 of 10 on the normal levels, 0 to 1 of 14 on L60 and L70. Nobody has played these levels by hand yet. (Measured before the wind fixes.)
 
 ### Stage 9 batch 2 · CP3: The Trail and Village Garden, Levels 31–50 (HARD) — built 2026-12-23
 Branch `claude/dazzling-lamport-95n15i` (the session's branch; DR-194's `build/stage-…` name was not used, so CI is started by hand).

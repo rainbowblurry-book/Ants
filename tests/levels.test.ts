@@ -252,6 +252,8 @@ const BIOME = {
   7: { kit: 'porch', colony: 'doorstep-dandies' },
 } as const;
 
+const PICKED_SEEDS: Readonly<Record<number, number>> = { 57: 10, 61: 12, 62: 5, 65: 11, 68: 5 };
+
 describe('levels: Biomes 1 to 7 data match PLAN §6', () => {
   it('every built level has a row', () => {
     expect(BUILT_LEVELS).toBe(70);
@@ -268,7 +270,8 @@ describe('levels: Biomes 1 to 7 data match PLAN §6', () => {
       const biome = Math.ceil(id / 10) as keyof typeof BIOME;
       expect(f.id).toBe(id);
       expect(f.biome).toBe(biome);
-      expect(f.seed).toBe(id);
+      // The seed is the level number, or one picked for a wind that teaches (OVR-056).
+      expect(f.seed).toBe(PICKED_SEEDS[id] ?? id);
       expect(f.terrain.kit).toBe(BIOME[biome].kit);
       expect(f.rival.colony).toBe(BIOME[biome].colony);
       expect(d.slot).toBe(row.slot);
@@ -656,11 +659,13 @@ describe('levels: Biomes 1 to 7 data match PLAN §6', () => {
     }
   });
 
-  it('Porch wind (DR-032): calm, with a door gust of ±5 on 35% of turns, and no door gust on L70', () => {
+  it('Porch wind (DR-032): calm, a door gust of ±5 on half the turns after a calm one, and no door gust on L70', () => {
     const calm = { type: 'level', max: 0, step: 0, every: 1 };
     for (let id = 61; id <= 70; id++) {
       const f = level(levelKey(id)).file.wind.fields;
-      expect(f).toEqual(id === 70 ? [calm] : [calm, { type: 'gust', chancePct: 35, abs: 5 }]);
+      expect(f).toEqual(
+        id === 70 ? [calm] : [calm, { type: 'gust', chancePct: 50, abs: 5, apart: true }],
+      );
       const run = windRun(id);
       const gusts = run.filter((g) => g.gust);
       expect(new Set(run.filter((g) => !g.gust).map((g) => g.level))).toEqual(new Set([0]));
@@ -711,10 +716,12 @@ describe('levels: Biomes 1 to 7 data match PLAN §6', () => {
     // DR-051: the rest level is all jelly, and the Porch twists bring the jelly back.
     for (const id of [52, 59, 67, 68, 69])
       for (const s of each(id, 'jelly')) expect(at(id, s.x, s.y + 4)).toBe(Material.BOUNCY);
+    for (const s of each(51, 'jelly')) expect(at(51, s.x, s.y + 4)).toBe(Material.BOUNCY);
+    for (const s of each(65, 'plankGap')) expect(at(65, s.x, s.y + 20)).toBe(Material.EMPTY);
     for (const id of [61, 63, 65, 67])
       for (const s of each(id, 'pot')) expect(at(id, s.x, s.y + 4)).toBe(Material.HARD);
     for (const id of [61, 65, 69])
-      for (const s of each(id, 'mat')) expect(at(id, s.x, s.y + s.h - 2)).toBe(Material.SOFT);
+      for (const s of each(id, 'mat')) expect(at(id, s.x - 40, s.y + s.h - 2)).toBe(Material.SOFT);
     for (const s of each(61, 'plankGap')) {
       expect(at(61, s.x, s.y + 30)).toBe(Material.EMPTY);
       expect(at(61, s.x, s.y + s.h + 4)).toBe(Material.SOIL);

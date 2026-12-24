@@ -80,18 +80,21 @@ export class ScriptedWind implements WindField {
  * A gust turn (DR-032, "gust turn" fields): each turn is a gust turn with a chance of
  * `chancePct`%, blowing ±`abs` (the sign drawn too) for that whole turn; other turns add 0.
  * Rolled one turn ahead on the `wind` stream, so the gauge's `next` telegraphs it (the Porch
- * door creak, "a turn ahead").
+ * door creak, "a turn ahead"). The first turn never gusts: no turn before it could have told.
+ * With `apart` two gust turns never follow each other, so every gust has a calm turn that shows
+ * its cue (the Porch: "calm until the screen door opens").
  */
 export class GustWind implements WindField {
   readonly chancePct: number;
   readonly abs: number;
   /** The gust always blows this way (The Trail's bell, along its wind); absent: either way. */
   readonly sign: 1 | -1 | undefined;
+  readonly apart: boolean;
   current = 0;
   nextLevel = 0;
   private lastTurn = -1;
 
-  constructor(chancePct: number, abs: number, sign?: 1 | -1) {
+  constructor(chancePct: number, abs: number, sign?: 1 | -1, apart = false) {
     if (!Number.isInteger(chancePct) || chancePct < 0 || chancePct > 100)
       throw new RangeError('GustWind: chancePct must be 0..100');
     if (!Number.isInteger(abs) || abs < 0 || abs > WIND_MAX_LEVEL)
@@ -99,6 +102,7 @@ export class GustWind implements WindField {
     this.chancePct = chancePct;
     this.abs = abs;
     this.sign = sign;
+    this.apart = apart;
   }
 
   private roll(rng: Rng): number {
@@ -109,8 +113,11 @@ export class GustWind implements WindField {
 
   onTurnStart(turn: number, rng: Rng): void {
     if (turn <= this.lastTurn) throw new RangeError('GustWind: turns must increase');
-    this.current = this.lastTurn < 0 ? this.roll(rng) : this.nextLevel;
-    this.nextLevel = this.roll(rng);
+    // The first turn's roll is drawn and dropped, so the turns after it keep their draws.
+    if (this.lastTurn < 0) this.roll(rng);
+    this.current = this.nextLevel;
+    const rolled = this.roll(rng);
+    this.nextLevel = this.apart && this.current !== 0 ? 0 : rolled;
     this.lastTurn = turn;
   }
 
@@ -191,7 +198,7 @@ export function columnFields(spec: LevelWindSpec): ColumnWind[] {
 
 function field(f: WindFieldSpec): WindField {
   if (f.type === 'script') return new ScriptedWind(f.levels, f.thenAbs);
-  if (f.type === 'gust') return new GustWind(f.chancePct, f.abs, f.fixedSign);
+  if (f.type === 'gust') return new GustWind(f.chancePct, f.abs, f.fixedSign, f.apart);
   if (f.type === 'swirl') return new SwirlWind({ magnitude: f.magnitude, start: f.start });
   if (f.type === 'column') return column(f);
   return new LevelWind({

@@ -6,13 +6,14 @@
   "seed": 54,
   "size": [960, 540],
   "mask": "levels/054.mask",
-  "checksum": "9d4868ab",
+  "checksum": "4548e1ae",
   "terrain": {
     "kit": "picnic",
     "base": { "preset": "ridge", "baseY": 300, "amp": 20, "rough": 300 },
     "stamps": [
       { "id": "blanket", "x": 480, "y": 264, "flip": false, "w": 240, "h": 14 },
-      { "id": "sandwich", "x": 480, "y": 170, "flip": false, "w": 80, "h": 94 }
+      { "id": "sandwich", "x": 480, "y": 170, "flip": false, "w": 80, "h": 94 },
+      { "id": "jelly", "x": 400, "y": 228, "flip": false, "w": 72, "h": 36 }
     ]
   },
   "bottom": "void",

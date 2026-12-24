@@ -149,7 +149,7 @@ export interface BattleHook {
   /** The Column zones drawn now (DR-125). */
   columns(): ColumnState;
   /** Where the Garden's sunflowers look (degrees on screen), or null without them. */
-  sunflowers(): number | null;
+  sunflowers(): number | 'calm' | null;
   /** What Picnic Park's kite and the Porch's screen door show, or null in the other biomes. */
   kite(): KiteState | null;
   door(): DoorState | null;
@@ -371,6 +371,7 @@ export class Battle extends Phaser.Scene {
       biome,
       this.level?.boss ?? false,
       this.level !== null || this.level0 !== null,
+      !this.start?.resumed,
     );
     const grid = this.match.terrain;
 
@@ -378,11 +379,10 @@ export class Battle extends Phaser.Scene {
     if (!this.staticMode) addBackdrop(this, biome);
     // Behind the terrain: a Column zone (DR-125) shows in the open air.
     this.columns = new ColumnView(this);
-    this.sunflowers = new SunflowerView(
-      this,
-      sunflowerSpots((x, y) => grid.solidAt(x, y)),
-    );
-    const solid = (x: number, y: number) => grid.solidAt(x, y);
+    // The props stand where the level's whole ground puts them, also in a resumed match.
+    const whole = this.wholeGround();
+    const solid = (x: number, y: number) => whole.solidAt(x, y);
+    this.sunflowers = new SunflowerView(this, sunflowerSpots(solid));
     this.kite = biome === KITE_BIOME ? new KiteView(this, kiteSpot(solid)) : null;
     this.door = biome === DOOR_BIOME ? new ScreenDoorView(this, doorSpot(solid)) : null;
     this.terrain = new TerrainView(this, grid, terrainPalette(biome));
@@ -423,6 +423,14 @@ export class Battle extends Phaser.Scene {
   }
 
   // ------------------------------------------------------------ stage 5
+
+  /** The ground before any shot: a resumed match brings its craters. */
+  private wholeGround(): Match['terrain'] {
+    if (this.start?.resumed && this.level) return campaignMatch(this.level, this.relaxed).terrain;
+    if (this.start?.resumed && this.start.kind === 'level0')
+      return level0Match(this.start.part, this.relaxed).terrain;
+    return this.match.terrain;
+  }
 
   /** The match of a Battle the menus started (DR-012): a campaign level or a versus setup. */
   private buildFromStart(start: BattleStart): Match {

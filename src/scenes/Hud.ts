@@ -65,7 +65,7 @@ import {
 } from '../hud/readouts';
 import { trayWeapons } from '../hud/tray';
 import { WeaponIntro, type WeaponIntroResult } from '../hud/weaponIntro';
-import { signedLevel, windChips } from '../hud/windChips';
+import { cueLine, signedLevel, windAngle, windChips } from '../hud/windChips';
 import { type StringKey, t } from '../i18n';
 import {
   type Aim,
@@ -135,6 +135,8 @@ export interface HudState {
   moveBar: boolean;
   /** The text of the notice showing, if any. */
   noticeText: string | null;
+  /** The banner's lines as drawn: a cut line ends in "…". */
+  noticeDrawn: string[];
   /** The weapon tray pop-up is open (OVR-019). */
   trayOpen: boolean;
   /** The weapons in the tray, in slot order (A3: the level's kit, plus offered Sneak Shots). */
@@ -209,13 +211,6 @@ declare global {
   interface Window {
     __hud?: HudHook;
   }
-}
-
-/** The telegraph banner's line (DR-126): what the coming trick changes. */
-function cueLine(e: { level: number | null; backLevel: number | null }): StringKey {
-  // An updraft trick leaves the wind level alone.
-  if (e.level === null) return 'hud.bossTelegraphUpdraft';
-  return e.backLevel === null ? 'hud.bossTelegraph' : 'hud.bossTelegraphBack';
 }
 
 /** The small ▲ ▼ step buttons (OVR-027). */
@@ -1523,21 +1518,27 @@ export class Hud extends Phaser.Scene {
       });
     }
     this.lastWind = windLv;
-    this.wind.show(windLv, gauge.vertical, gauge.gust ? m.turns.turn : null);
+    this.wind.show(
+      windLv,
+      gauge.vertical,
+      gauge.gust && windAngle(gauge.level, gauge.vertical) !== null ? m.turns.turn : null,
+    );
     const chips: EffectChip[] = [];
     // DR-126: the boss's Next chip leads the row until the trick fires, then a solid chip.
     if (boss?.next)
       chips.push({
-        text: t('hud.bossNext', {
+        text: t(boss.next.level === null ? 'hud.bossNext' : 'hud.bossNextAt', {
           trick: t(`bossTrick.${boss.next.name}` as StringKey),
+          v: signedLevel(boss.next.level ?? 0),
           n: boss.next.inTurns,
         }),
         style: 'next',
       });
     if (boss?.active)
       chips.push({
-        text: t('hud.bossActive', {
+        text: t(boss.active.backLevel === null ? 'hud.bossActive' : 'hud.bossActiveBack', {
           trick: t(`bossTrick.${boss.active.name}` as StringKey),
+          v: signedLevel(boss.active.backLevel ?? 0),
           n: boss.active.roundsLeft,
         }),
         style: 'solid',
@@ -1547,6 +1548,7 @@ export class Hud extends Phaser.Scene {
       if (c.kind === 'gust') chips.push({ text: t('hud.gust'), style: 'gust' });
       else if (c.kind === 'gustNext')
         chips.push({ text: t('hud.gustNext', { n: signedLevel(c.level) }), style: 'next' });
+      else if (c.kind === 'calmNext') chips.push({ text: t('hud.calmNext'), style: 'next' });
       else chips.push({ text: t(`hud.${c.kind}`), style: c.kind, n: c.level });
     }
     // DR-125: the "Updraft" chip while a Column pulls, "×2" while a boss trick multiplies it.
@@ -1556,7 +1558,8 @@ export class Hud extends Phaser.Scene {
         text: col.mul === 1 ? t('hud.updraft') : t('hud.updraftMul', { n: col.mul }),
         style: 'updraft',
       });
-    this.wind.showGhost(boss?.next?.level ?? null);
+    // Not over a gust: arrows that point against a strong wind that blows now would mislead.
+    this.wind.showGhost(gauge.gust ? null : (boss?.next?.level ?? null));
     const round = turns.round;
     const dewFrom = turns.rules.dewFromRound;
     if (round >= dewFrom) chips.push(t('hud.dewRising'));
@@ -1833,7 +1836,7 @@ export class Hud extends Phaser.Scene {
           this.notices.push(
             e.kind === 'bossTelegraph'
               ? {
-                  text: t(cueLine(e), {
+                  text: t(cueLine(b.next ?? e), {
                     boss: t(b.nameKey as StringKey),
                     cue: t(b.cueKey as StringKey),
                     turns:
@@ -2001,6 +2004,7 @@ export class Hud extends Phaser.Scene {
           tags: this.tags.map((tg) => tg.visible),
           moveBar: this.moveBar.visible,
           noticeText: this.notices.current?.text ?? null,
+          noticeDrawn: [...this.noticeView.drawn],
           trayOpen: this.trayOpen,
           tray: [...this.trayList],
           teamMax: [this.link.teamMax[0], this.link.teamMax[1]],

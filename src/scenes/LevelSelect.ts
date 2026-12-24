@@ -3,7 +3,7 @@
  * two-row path of ten nodes, a left strip, the Level 0 sign and the info card.
  *
  * Built levels (`BUILT_LEVELS`, src/game/campaign.ts): Biomes 1 to 7 (L1 to L70, stage 9); the
- * pages of Biomes 6 to 10 are viewable and locked. Level 0
+ * pages of Biomes 8 to 10 are viewable and locked. Level 0
  * (stage 8, DR-150): the sign shows its states (new: a wiggle and a bobbing arrow; Part 1 done:
  * a check; Preview tried: the reward badge; a saved Preview match: a raspberry dot) and its card
  * offers Practice (straight to Battle, never the comic), the Level 70 Preview (the DR-153 intro
@@ -12,7 +12,14 @@
  * Level names, taglines and hints are level data (stage 8): the card shows "Level N".
  */
 import * as Phaser from 'phaser';
-import { BIOME_COUNT, BUILT_LEVELS, LEVELS_PER_BIOME, level0Def, levelDef } from '../game/campaign';
+import {
+  BIOME_COUNT,
+  BUILT_LEVELS,
+  LEVELS_PER_BIOME,
+  level0Def,
+  levelDef,
+  windHintKey,
+} from '../game/campaign';
 import { comicDef, needsComic } from '../game/comic';
 import { SCENE } from '../game/flow';
 import {
@@ -607,7 +614,7 @@ export class LevelSelect extends MenuScene {
         .setDisplaySize(24, 24)
         .setTint(color.info),
     );
-    const hint = t(`windHint.${Math.floor((id - 1) / LEVELS_PER_BIOME)}` as 'windHint.0');
+    const hint = t(windHintKey(id));
     push(bodyFit(this, ix + 30, 376, hint, 'body', cssColor.ink, inner - 30));
     const again = !!save.progress[String(id)]?.done;
     push(

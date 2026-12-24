@@ -436,6 +436,7 @@ export class BossWind implements WindField {
     if (next !== null) {
       out.next = next;
       if (g.nextGust) out.nextGust = false;
+      if (next !== level) out.nextTrick = true;
     }
     if (g.nextVertical !== undefined && this.fight.nextHoldsVertical()) out.nextVertical = 0;
     const mul = this.fight.nextColumnMul();
@@ -469,12 +470,20 @@ export interface BossView {
   next: {
     name: string;
     level: number | null;
+    /** The level it turns to after its first round, null when it does not (or is cut first). */
     backLevel: number | null;
     mul: number;
     inTurns: number;
   } | null;
   /** The trick blowing now: the solid chip with rounds left. */
-  active: { name: string; level: number | null; mul: number; roundsLeft: number } | null;
+  active: {
+    name: string;
+    level: number | null;
+    /** The level it turns to after its first round (the Duke's flag), until it has. */
+    backLevel: number | null;
+    mul: number;
+    roundsLeft: number;
+  } | null;
 }
 
 /**
@@ -584,6 +593,15 @@ export class BossFight implements TurnBoss {
     return Math.min(alive, Math.ceil(this.turnsToBoss(m) / 2));
   }
 
+  /**
+   * Rounds between the boss's trick turn and its cluster turn, which ends the trick (OVR-045): one
+   * for each living rival.
+   */
+  roundsToCluster(): number {
+    const team = this.bossAnt.team;
+    return this.world.ants.filter((a) => a.team === team && isActive(a)).length;
+  }
+
   /** Rounds the trick in force still blows: the boss's cluster turn ends it early (OVR-045). */
   trickRoundsLeft(): number {
     const t = this.active;
@@ -602,10 +620,11 @@ export class BossFight implements TurnBoss {
     if (!m) return null;
     const bossNext = isActive(this.bossAnt) && this.nextAntIndex(m) === this.ant;
     if (bossNext && this.nextStep === 'cluster') return null;
-    const t = this.active;
-    if (t && t.turnsLeft > 1) return { ...t, at: trickLevelAt(t, t.turnsLeft - 1) };
+    // A trick that fires next turn takes over from one still running.
     const p = this.pending;
     if (bossNext && this.nextStep === 'trick' && p) return { ...p, at: p.level };
+    const t = this.active;
+    if (t && t.turnsLeft > 1) return { ...t, at: trickLevelAt(t, t.turnsLeft - 1) };
     return null;
   }
 
@@ -772,7 +791,7 @@ export function bossView(fight: BossFight): BossView {
       ? {
           name: p.name,
           level: p.level,
-          backLevel: p.backLevel,
+          backLevel: fight.roundsToCluster() > 1 ? p.backLevel : null,
           mul: p.mul,
           inTurns: fight.playerTurnsToTrick(),
         }
@@ -781,6 +800,10 @@ export function bossView(fight: BossFight): BossView {
       ? {
           name: t.name,
           level: trickLevelAt(t, t.turnsLeft),
+          backLevel:
+            trickLevelAt(t, t.turnsLeft) === t.level && fight.trickRoundsLeft() > 1
+              ? t.backLevel
+              : null,
           mul: t.mul,
           roundsLeft: fight.trickRoundsLeft(),
         }

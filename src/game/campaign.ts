@@ -16,6 +16,7 @@
  * Pure: no Phaser.
  */
 import { effectiveLevel } from '../ai/botParams.ts';
+import type { StringKey } from '../i18n/index.ts';
 import { levelKey } from '../levels/catalog.ts';
 import { levelMatchConfig } from '../levels/match.ts';
 import type { Level0Part, LevelFile, LevelSlot } from '../levels/schema.ts';
@@ -58,6 +59,13 @@ export interface LevelDef {
 
 export function biomeOf(id: number): number {
   return Math.floor((id - 1) / LEVELS_PER_BIOME) + 1;
+}
+
+/** The wind line of the level card: the biome's (STORY), or the level's own where that is not true. */
+export function windHintKey(id: number): StringKey {
+  if (id === 57 || id === 58) return 'windHint.kiteSwirl';
+  if (id === 70) return 'windHint.latch';
+  return `windHint.${biomeOf(id) - 1}` as StringKey;
 }
 
 export function slotOf(index: number): Slot {

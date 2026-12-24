@@ -34,7 +34,7 @@
   "wind": {
     "fields": [
       { "type": "level", "max": 0, "step": 0, "every": 1 },
-      { "type": "gust", "chancePct": 35, "abs": 5 }
+      { "type": "gust", "chancePct": 50, "abs": 5, "apart": true }
     ]
   },
   "zones": [],

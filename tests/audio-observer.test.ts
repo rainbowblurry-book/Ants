@@ -259,6 +259,24 @@ describe('match observer', () => {
     expect(cues.filter((c) => c === 'gust.bell').length).toBe(1);
   });
 
+  it('a new match opens with the cue of a gust on its second turn; a resumed one does not', () => {
+    for (const fresh of [true, false]) {
+      const { m, cues } = rig();
+      const live = Object.assign(m, {
+        tick: 0,
+        world: { wind: { gauge: () => ({ level: 0, vertical: 0, gust: false, nextGust: true }) } },
+      });
+      const o = new MatchObserver(
+        live,
+        { sfx: (n) => cues.push(n), voice: () => {} },
+        { solo: true, humanTeam: 0, gustCue: 'gust.kite', fresh },
+      );
+      o.observe(live);
+      o.observe(live);
+      expect(cues).toEqual(fresh ? ['gust.kite'] : []);
+    }
+  });
+
   it('draws the cosmetic stream whether or not the sink makes a sound', () => {
     const run = (mute: boolean) => {
       const cosmetic = Rng.fromString('7:L1:cosmetic');

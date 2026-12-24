@@ -43,6 +43,8 @@ export interface ObserveOptions {
   humanTeam: number;
   /** What is heard the turn before a gust turn: The Trail's bell, the Porch door's creak. */
   gustCue?: SfxName;
+  /** A new match, not a resumed one: its first turn's gust cue is still to be heard. */
+  fresh?: boolean;
 }
 
 /** The turn clock ticks from this many seconds left (DR-127). */
@@ -62,6 +64,8 @@ export class MatchObserver {
   private ticked = 0;
   /** An ant already said "eep" this tick: a knock-out by a blast is one yelp, not two. */
   private yelped = false;
+  /** The first turn's start is in the log before the observer is: its gust cue comes first. */
+  private firstCue: boolean;
 
   /** Starts at the current end of the log, so a resumed match is not replayed. */
   constructor(
@@ -70,6 +74,7 @@ export class MatchObserver {
     private readonly opt: ObserveOptions,
   ) {
     this.eventIndex = m.events.length;
+    this.firstCue = opt.fresh ?? false;
     for (const s of [...m.shots, ...(m.shot ? [m.shot] : [])])
       this.shotEvents.set(s, s.events.length);
     this.lastShot = m.shot;
@@ -79,6 +84,10 @@ export class MatchObserver {
   observe(m: MatchLike): void {
     this.yelped = false;
     const rng = m.streams.cosmetic;
+    if (this.firstCue) {
+      this.firstCue = false;
+      this.onGustAhead(m);
+    }
     for (; this.eventIndex < m.events.length; this.eventIndex++) {
       const e = m.events[this.eventIndex] as MatchEvent;
       this.onMatchEvent(e, rng);

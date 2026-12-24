@@ -146,8 +146,8 @@ export function localeChars(): string {
   const chars = new Set<string>();
   for (const [k, v] of Object.entries(en)) {
     if (k.startsWith('_')) continue;
-    // Placeholders such as {round} are not shown.
-    for (const ch of v.replace(/\{[a-zA-Z]+\}/g, '')) chars.add(ch);
+    // Placeholders such as {round} are not shown, and a line break is no glyph.
+    for (const ch of v.replace(/\{[a-zA-Z]+\}|\n/g, '')) chars.add(ch);
   }
   return [...chars].join('');
 }

@@ -1202,12 +1202,12 @@ function b6p1(p: Panel): void {
 /** A bandit's napkin over the lower face, tied behind the head. `p0` is the top of its head. */
 function mask(p: Panel, p0: Pt, s: number, dir: 1 | -1): void {
   const at = (dx: number, dy: number): Pt => ({ x: p0.x + dir * dx * s, y: p0.y + dy * s });
-  p.poly([at(-10, 27), at(20, 27), at(21, 34), at(6, 46), at(-8, 36)], color.action, 3);
-  p.poly([at(-9, 27), at(-24, 22), at(-20, 34)], color.action, 3);
+  p.poly([at(-13, 18), at(19, 18), at(21, 27), at(5, 41), at(-10, 30)], color.action, 3);
+  p.poly([at(-12, 18), at(-27, 13), at(-23, 25)], color.action, 3);
   for (const [dx, dy] of [
-    [0, 32],
-    [11, 32],
-    [6, 39],
+    [-2, 24],
+    [10, 24],
+    [4, 32],
   ] as const) {
     const q = at(dx, dy);
     p.g.fillStyle(WHITE, 1).fillCircle(q.x, q.y, 2.6 * s);

@@ -7,6 +7,7 @@
  * (the biome art is stage 12).
  */
 import type * as Phaser from 'phaser';
+import { windAngle } from '../hud/windChips';
 import type { WindField } from '../sim/wind';
 import { reducedMotion } from '../ui/motion';
 import { color } from '../ui/theme';
@@ -46,20 +47,22 @@ const TURN_RATE = 0.4;
 
 /**
  * Where the heads look, in degrees on screen (0 right, 90 down), or null when this wind has no
- * up-and-down part to show a turn ahead (every biome but the Garden).
+ * up-and-down part to show a turn ahead (every biome but the Garden). A dead calm next is
+ * 'calm': the faces look straight out.
  */
-export function sunflowerAngle(wind: WindField, tick: number): number | null {
+export function sunflowerAngle(wind: WindField, tick: number): number | 'calm' | null {
   const g = wind.gauge(tick);
   if (g.nextVertical === undefined || g.next === undefined) return null;
-  return (Math.atan2(0 - g.nextVertical, g.next) * 180) / Math.PI;
+  return windAngle(g.next, g.nextVertical) ?? 'calm';
 }
 
 export class SunflowerView {
   private readonly heads: Phaser.GameObjects.Graphics[] = [];
   private readonly stems: Phaser.GameObjects.Graphics;
   private at: number | null = null;
+  private calm = false;
   /** The angle the heads look at (or are turning to), null when there are none. */
-  shown: number | null = null;
+  shown: number | 'calm' | null = null;
 
   constructor(
     scene: Phaser.Scene,
@@ -75,8 +78,23 @@ export class SunflowerView {
     for (const h of this.heads) h.setVisible(on);
   }
 
-  update(target: number | null, delta: number): void {
+  update(target: number | 'calm' | null, delta: number): void {
     this.shown = target;
+    if (target === 'calm') {
+      if (this.calm) return;
+      if (this.at === null) {
+        this.drawStems();
+        this.setVisible(true);
+      }
+      this.at ??= 0;
+      this.calm = true;
+      this.drawHeads(this.at);
+      return;
+    }
+    if (this.calm) {
+      this.calm = false;
+      if (this.at !== null) this.drawHeads(this.at);
+    }
     if (target === null) {
       if (this.at !== null) this.setVisible(false);
       this.at = null;
@@ -127,10 +145,15 @@ export class SunflowerView {
       petal(3, color.ink);
       petal(0, color.secondary);
       // The face, turned to the next wind: its disc sits off-centre and looks that way.
-      const fx = ux * 6;
-      const fy = uy * 6;
+      const out = this.calm ? 0 : 6;
+      const fx = ux * out;
+      const fy = uy * out;
       g.fillStyle(color['acorn-cap'], 1).lineStyle(3, color.ink, 1);
       g.fillCircle(fx, fy, 17).strokeCircle(fx, fy, 17);
+      if (this.calm) {
+        g.fillStyle(color['meaning-white'], 1).fillCircle(fx, fy, 5);
+        continue;
+      }
       // A whole arrow, shaft and filled head: a bare chevron reads as "7" or "L" on the diagonals.
       const at = (along: number, side: number) =>
         [fx + ux * along - uy * side, fy + uy * along + ux * side] as const;

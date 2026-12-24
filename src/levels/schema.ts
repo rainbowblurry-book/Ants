@@ -87,7 +87,7 @@ export type WindFieldSpec =
    * A DR-032 gust turn: `chancePct`% of turns blow ±`abs` for the whole turn, always toward
    * `fixedSign` if it is set (The Trail's bell gust, along the trail's wind).
    */
-  | { type: 'gust'; chancePct: number; abs: number; fixedSign?: 1 | -1 }
+  | { type: 'gust'; chancePct: number; abs: number; fixedSign?: 1 | -1; apart?: boolean }
   /** The Garden's swirl (DR-032): `magnitude`, turning 45° clockwise a turn from `start` (0..7, 0 = right). */
   | { type: 'swirl'; magnitude: number; start: number }
   /**

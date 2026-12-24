@@ -118,7 +118,7 @@ test("Level 30: S'more's cue names the updraft and both chips show", async ({ pa
   // The banner first: it is gone after 1200 ms.
   await expect
     .poll(async () => page.evaluate(() => window.__hud?.state().noticeText ?? ''))
-    .toMatch(/^Captain S'more: dark smoke puffs\. Updraft grows in \d turns?/);
+    .toMatch(/^Captain S'more: dark smoke puffs\.\sUpdraft grows in \d turns?/);
   await expect
     .poll(async () => (await chips(page)).slice(0, 2))
     .toEqual([expect.stringMatching(/^next:Smoke thickens · in [123]$/), 'updraft:Updraft']);
@@ -222,21 +222,26 @@ test('Level 61: the screen door stands ajar a turn ahead and opens with the gust
   expect(errors).toEqual([]);
 });
 
-test("Level 60: the Duke's cue announces both gusts", async ({ page }, info) => {
-  const errors = await playLevel(page, 60, !!info.project.use.hasTouch);
-  const cued = await page.evaluate(() => {
-    const b = window.__battle as BattleHook;
-    const h = window.__hud as HudHook;
-    for (let i = 0; i < 6000; i++) {
-      if (h.state().boss?.next) return true;
-      b.stepTicks(10);
-    }
-    return false;
+for (const [level, lines] of [
+  [60, ['Duke of Crumbs: the napkin flag stiffens.', 'Two gusts in 3 turns']],
+  [70, ['Lady Latch: the door creaks open.', 'Wind changes in 4 turns']],
+] as const)
+  test(`Level ${level}: the boss banner is drawn whole, on two lines`, async ({ page }, info) => {
+    const errors = await playLevel(page, level, !!info.project.use.hasTouch);
+    const cued = await page.evaluate(() => {
+      const b = window.__battle as BattleHook;
+      const h = window.__hud as HudHook;
+      for (let i = 0; i < 6000; i++) {
+        if (h.state().boss?.next) return true;
+        b.stepTicks(10);
+      }
+      return false;
+    });
+    expect(cued, 'the boss cues the trick').toBe(true);
+    // As drawn, not as asked for: a line that does not fit ends in "…".
+    await expect
+      .poll(async () => page.evaluate(() => window.__hud?.state().noticeDrawn ?? []))
+      .toEqual(lines);
+    await saveShot(page, info, `boss-l${level}-cue`);
+    expect(errors).toEqual([]);
   });
-  expect(cued, 'the boss cues his trick').toBe(true);
-  await expect
-    .poll(async () => page.evaluate(() => window.__hud?.state().noticeText ?? ''))
-    .toMatch(/^Duke of Crumbs: .+\. Two gusts in \d turns?/);
-  await saveShot(page, info, 'duke-l60-cue');
-  expect(errors).toEqual([]);
-});

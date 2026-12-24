@@ -39,9 +39,10 @@ Updated: 2026-12-24. Levels 31–50 are tested and wait for your OK to go live. 
 ### Q-21 · Boss difficulty after the fort fix (non-blocking)
 - **Status:** open. The game uses option A until you answer.
 - **The question:** bosses used to shoot their own side behind the fort. That is fixed, so they are harder. A strong bot (aim level 60) playing your side won this many of 24 matches, before → after: Level 10: 14 → 12, Level 20: 18 → 12, Level 30: 11 → 4. A bot is not a person, so play Level 30 before you decide.
-- **New (2026-12-23), Levels 40 and 50:** a reviewer let strong bots play your side, 10 matches each. At aim level 70 they won 0 on Level 30, 0 on Level 40 and 0 on Level 50; at aim level 95 they won 2, 0 and 0. The bots never use Mound Plop, but this is a strong warning. Please try these two bosses early.
+- **2026-12-23, Levels 40 and 50:** a reviewer let strong bots play your side, 10 matches each. At aim level 70 they won 0 on Level 30, 0 on Level 40 and 0 on Level 50; at aim level 95 they won 2, 0 and 0. The bots never use Mound Plop, but this is a strong warning. Please try these two bosses early.
 - **A (built now):** keep the boss strength from the plan.
-- **B:** make Levels 30, 40 and 50 easier (for example, the escorts come back with half their HP in the boss's second phase, or the boss has less HP). Your answer to Q-19 (gentler smoke) changes this level too.
+- **New (2026-12-24), Levels 60 and 70:** the same picture. At aim level 70 the bots won 1 of 14 on Level 60 and 0 of 14 on Level 70, while they win about 6 of 10 on the normal levels around them.
+- **B (recommended):** make the bosses of Levels 30 to 70 easier: half the boss HP, and the escorts do not come back in the second phase. Tested on Levels 60 and 70, bots at aim level 70 then won 6 and 4 of 10. Smaller cuts did not help: with a third less HP and escorts back at half HP they still won 0. Levels 30 to 50 would get the same change and a test of their own.
 - **Your answer:**
 
 ### Q-18 · Seed Bundle on Levels 9–10 (non-blocking)

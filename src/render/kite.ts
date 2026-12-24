@@ -14,7 +14,7 @@ import { color } from '../ui/theme';
 import { airSpot } from './airSpot';
 
 /** The kite's middle sits here: under the HUD's chip row, over the sandwiches' shoulders. */
-export const KITE_Y = 210;
+export const KITE_Y = 216;
 export const KITE_BIOME = 6;
 /** A tug: how far it jumps (px) and how often (ms). */
 const TUG = 9;
@@ -23,18 +23,18 @@ const TUG_MS = 420;
 export interface KiteState {
   /** The wind level blowing now, −5..5: how the tail streams. */
   blow: number;
-  /** The side the next turn's gust blows to, or 0 when the next turn has none. */
+  /** The side the next turn's gust (or the boss's) blows to, or 0 when the next turn has none. */
   tug: -1 | 0 | 1;
 }
 
 export function kiteState(g: WindGauge): KiteState {
-  const next = g.nextGust ? (g.next ?? 0) : 0;
+  const next = g.nextGust || g.nextTrick ? (g.next ?? 0) : 0;
   return { blow: g.level, tug: next > 0 ? 1 : next < 0 ? -1 : 0 };
 }
 
 /** The kite's x on this ground: clear of the sandwiches, and of the twist levels' sunflowers. */
 export function kiteSpot(solid: (x: number, y: number) => boolean): number {
-  return airSpot(solid, { want: 440, from: 392, to: 570, half: 24, top: 182, bottom: 240 });
+  return airSpot(solid, { want: 440, from: 392, to: 570, half: 24, top: 188, bottom: 246 });
 }
 
 export class KiteView {
@@ -74,18 +74,22 @@ export class KiteView {
     const beat = reducedMotion() ? 0 : (time % TUG_MS) / TUG_MS;
     const pull = state.tug * TUG * (1 - beat);
     const drift = reducedMotion() ? 0 : Math.sin(time / 700) * 2;
-    const x = this.x + state.blow * 3 + pull;
+    // A tug shows the side to come, so it wins over the lean of the wind that blows now.
+    const x = this.x + (state.tug === 0 ? state.blow * 5 : pull);
     const y = KITE_Y + drift - (state.tug === 0 ? 0 : 3 * (1 - beat));
-    this.body.setPosition(x, y).setAngle(state.blow * 5 + state.tug * 14);
+    this.body.setPosition(x, y).setAngle(state.tug === 0 ? state.blow * 6 : state.tug * 26);
     this.drawString(x, y, state.tug !== 0);
     this.drawTail(x, y, state.blow, time);
   }
 
-  /** The string, down behind the ground: straight when it is tugged, slack when not. */
+  /** The string, to a peg that goes deep into the ground: straight when tugged, slack when not. */
   private drawString(x: number, y: number, taut: boolean): void {
     const g = this.string.clear().lineStyle(2, color.ink, 1);
-    const [ex, ey] = [this.x - 36, 330];
-    const sag = taut ? 0 : 12;
+    const [ex, ey] = [this.x, 292];
+    g.lineStyle(9, color.ink, 1).lineBetween(ex, ey, ex, 540);
+    g.lineStyle(4, color['acorn-shade'], 1).lineBetween(ex, ey + 2, ex, 540);
+    g.lineStyle(2, color.ink, 1);
+    const sag = taut ? 0 : 8;
     let [px, py] = [x, y];
     for (let i = 1; i <= 10; i++) {
       const k = i / 10;
